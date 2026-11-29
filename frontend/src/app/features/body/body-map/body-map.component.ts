@@ -41,6 +41,8 @@ let nextId = 0;
  * plan changes": the AI's swaps and set changes for the active plan, applied one at a
  * time and kept in the plan for good (owner decision).
  *
+ * Nothing is loaded until "Show my muscles" is tapped (owner request).
+ *
  * The drawing is for looking; the muscle buttons under it carry the same facts as text,
  * so nothing depends on colour or on tapping a small shape.
  */
@@ -117,16 +119,32 @@ export class BodyMapComponent {
     return v ? `${formatLong(v.weekStart)} – ${formatLong(v.weekEnd)}` : '';
   });
 
+  /** Nothing is fetched until asked (owner request): the map opens folded. */
+  protected readonly requested = signal(false);
+  protected readonly loadingVolume = signal(false);
+
   constructor() {
-    void this.ai.load();
-    void this.load();
-    // Sets logged on another device (or before the tab slept) show when the app catches up.
+    // Once shown, sets logged on another device (or before the tab slept) show when the app catches up.
     inject(SyncStore)
       .refreshes.pipe(takeUntilDestroyed())
-      .subscribe(() => void this.load());
+      .subscribe(() => {
+        if (this.requested()) void this.load();
+      });
+  }
+
+  protected show(): void {
+    if (this.requested()) return;
+    this.requested.set(true);
+    void this.ai.load();
+    void this.load();
+  }
+
+  protected retry(): void {
+    void this.load();
   }
 
   private async load(): Promise<void> {
+    this.loadingVolume.set(true);
     try {
       const v = await firstValueFrom(this.api.weeklyVolume());
       this.volume.set(v);
@@ -134,6 +152,8 @@ export class BodyMapComponent {
       if (!this.selected()) this.selected.set(this.behind()[0]?.muscle ?? 'chest');
     } catch {
       this.failed.set(true);
+    } finally {
+      this.loadingVolume.set(false);
     }
   }
 

@@ -4,10 +4,22 @@
     <span class="map__week">{{ weekLabel() }}</span>
   </div>
 
-  @if (failed()) {
-    <p class="map__muted" role="alert">
-      Couldn't load this week's sets. Pull to refresh or try again later.
+  @if (!requested()) {
+    <p class="map__muted">
+      See which muscles you trained this week, what's missed, and how to fix your plan.
     </p>
+    <button dfButton type="button" variant="secondary" (click)="show()">Show my muscles</button>
+  } @else if (failed() && !volume()) {
+    <p class="map__muted" role="alert">Couldn't load this week's sets.</p>
+    <button
+      dfButton
+      type="button"
+      variant="secondary"
+      [disabled]="loadingVolume()"
+      (click)="retry()"
+    >
+      Try again
+    </button>
   } @else if (volume()) {
     <div class="map__figures" aria-hidden="true">
       @for (side of ['f', 'b']; track side) {
