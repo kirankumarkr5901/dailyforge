@@ -34,8 +34,12 @@
         title="No weight logged yet"
         body="Log your first weight to see your BMI band and trend."
       >
-        <button dfButton type="button" variant="primary" (click)="openLogSheet()">Log weight</button>
+        <button dfButton type="button" variant="primary" (click)="openLogSheet()">
+          Log weight
+        </button>
       </df-empty-state>
+
+      <df-body-map class="body-page__chart-card" />
     } @else {
       <df-card class="body-page__summary">
         <div class="body-page__weight-row">
@@ -50,7 +54,10 @@
             <span class="body-page__bmi-value">BMI {{ body.bmi }}</span>
             <div class="body-page__bmi-scale">
               @for (band of bandOrder; track band) {
-                <span class="body-page__bmi-band" [class.body-page__bmi-band--active]="band === body.band">
+                <span
+                  class="body-page__bmi-band"
+                  [class.body-page__bmi-band--active]="band === body.band"
+                >
                   {{ bandLabels[band] }}
                 </span>
               }
@@ -64,14 +71,22 @@
           <div>
             <span class="body-page__delta-label">Since last log</span>
             <span class="body-page__delta-value">
-              <lucide-icon [img]="deltaIcon(body.deltaSinceLastLog)" [size]="14" aria-hidden="true" />
+              <lucide-icon
+                [img]="deltaIcon(body.deltaSinceLastLog)"
+                [size]="14"
+                aria-hidden="true"
+              />
               {{ deltaLabel(body.deltaSinceLastLog) }}
             </span>
           </div>
           <div>
             <span class="body-page__delta-label">Since 30 days ago</span>
             <span class="body-page__delta-value">
-              <lucide-icon [img]="deltaIcon(body.deltaSince30Days)" [size]="14" aria-hidden="true" />
+              <lucide-icon
+                [img]="deltaIcon(body.deltaSince30Days)"
+                [size]="14"
+                aria-hidden="true"
+              />
               {{ deltaLabel(body.deltaSince30Days) }}
             </span>
           </div>
@@ -84,7 +99,11 @@
               <span class="body-page__delta-label">Average, last 2 weeks</span>
               <span class="body-page__delta-value">
                 @if (body.weeklyAverageChange14Days !== null) {
-                  <lucide-icon [img]="deltaIcon(body.weeklyAverageChange14Days)" [size]="14" aria-hidden="true" />
+                  <lucide-icon
+                    [img]="deltaIcon(body.weeklyAverageChange14Days)"
+                    [size]="14"
+                    aria-hidden="true"
+                  />
                   {{ deltaLabel(body.weeklyAverageChange14Days) }}
                 } @else {
                   needs 2 weeks of logs
@@ -96,11 +115,13 @@
 
         @if (body.stalled) {
           <p class="body-page__stall" role="status">
-            Your 7-day average has barely moved in 2 weeks. If you're trying to lose weight, eat about 150–200 kcal
-            less a day.
+            Your 7-day average has barely moved in 2 weeks. If you're trying to lose weight, eat
+            about 150–200 kcal less a day.
           </p>
         }
       </df-card>
+
+      <df-body-map class="body-page__chart-card" />
 
       @if (measurementRows(body.entries); as rows) {
         @if (rows.length > 0) {
@@ -114,7 +135,8 @@
                     {{ row.value }} cm
                     @if (row.change !== null) {
                       <span class="body-page__tape-change">
-                        {{ row.change > 0 ? '+' : '' }}{{ row.change }} since {{ formatLong(row.since!) }}
+                        {{ row.change > 0 ? '+' : '' }}{{ row.change }} since
+                        {{ formatLong(row.since!) }}
                       </span>
                     }
                   </span>
@@ -163,4 +185,9 @@
   }
 }
 
-<df-body-log-sheet [open]="logSheetOpen()" [date]="todayDate()" (closed)="closeLogSheet()" (saved)="onLogged()" />
+<df-body-log-sheet
+  [open]="logSheetOpen()"
+  [date]="todayDate()"
+  (closed)="closeLogSheet()"
+  (saved)="onLogged()"
+/>

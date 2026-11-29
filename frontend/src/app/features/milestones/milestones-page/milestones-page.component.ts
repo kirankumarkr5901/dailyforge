@@ -38,6 +38,7 @@ const CATEGORY_LABELS: Record<PointsCategory, string> = {
   BADGE: 'Badge',
   FORGE: 'Forge 66',
   NUTRITION: 'Nutrition',
+  JOURNAL: 'Journal',
   ADJUSTMENT: 'Adjustment',
 };
 

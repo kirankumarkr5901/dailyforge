@@ -1,7 +1,16 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
-import { ArrowDown, ArrowUp, LucideAngularModule, Minus, Plus, Scale, Trash2 } from 'lucide-angular';
+import {
+  ArrowDown,
+  ArrowUp,
+  LucideAngularModule,
+  Minus,
+  Plus,
+  Scale,
+  Trash2,
+} from 'lucide-angular';
+import { BodyMapComponent } from '../body-map/body-map.component';
 import { BodyDirectionComponent } from '../body-direction/body-direction.component';
 
 import { AuthApi } from '../../../core/auth/auth.api';
@@ -36,6 +45,7 @@ const BAND_LABELS: Record<BmiBand, string> = {
 @Component({
   selector: 'df-body-page',
   imports: [
+    BodyMapComponent,
     BodyDirectionComponent,
     LucideAngularModule,
     DfButtonComponent,
@@ -67,7 +77,12 @@ export class BodyPageComponent {
   protected readonly flatIcon = Minus;
   protected readonly deleteIcon = Trash2;
   protected readonly bandLabels = BAND_LABELS;
-  protected readonly bandOrder: readonly BmiBand[] = ['UNDERWEIGHT', 'NORMAL', 'OVERWEIGHT', 'OBESE'];
+  protected readonly bandOrder: readonly BmiBand[] = [
+    'UNDERWEIGHT',
+    'NORMAL',
+    'OVERWEIGHT',
+    'OBESE',
+  ];
   protected readonly formatLong = formatLong;
 
   protected readonly loading = signal(true);
@@ -100,7 +115,10 @@ export class BodyPageComponent {
     this.loading.set(true);
     this.error.set(null);
     try {
-      const [today, summary] = await Promise.all([firstValueFrom(this.authApi.today()), firstValueFrom(this.api.summary())]);
+      const [today, summary] = await Promise.all([
+        firstValueFrom(this.authApi.today()),
+        firstValueFrom(this.api.summary()),
+      ]);
       this.todayDate.set(today.date);
       this.summary.set(summary);
     } catch {

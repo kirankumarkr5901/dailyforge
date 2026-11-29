@@ -12,5 +12,6 @@ public enum PointsCategory {
     BADGE,
     FORGE,
     NUTRITION,
+    JOURNAL,
     ADJUSTMENT
 }

@@ -47,4 +47,7 @@ public sealed interface ReconcileScope {
 
     /** One day's water against the target: paid once it is reached. */
     record WaterDay(UUID userId, LocalDate date) implements ReconcileScope {}
+
+    /** One day's journal entry: paid once when written on time. */
+    record JournalDay(UUID userId, LocalDate date) implements ReconcileScope {}
 }
