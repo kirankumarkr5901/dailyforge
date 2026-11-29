@@ -73,14 +73,18 @@ export const routes: Routes = [
         canActivate: [featureGuard('FORGE')],
         title: 'Forge 66 — DailyForge',
         loadComponent: () =>
-          import('./features/forge/forge-page/forge-page.component').then((m) => m.ForgePageComponent),
+          import('./features/forge/forge-page/forge-page.component').then(
+            (m) => m.ForgePageComponent,
+          ),
       },
       {
         path: 'goals',
         canActivate: [featureGuard('GOALS')],
         title: 'Goals — DailyForge',
         loadComponent: () =>
-          import('./features/goals/goals-page/goals-page.component').then((m) => m.GoalsPageComponent),
+          import('./features/goals/goals-page/goals-page.component').then(
+            (m) => m.GoalsPageComponent,
+          ),
       },
       {
         path: 'jobs',
@@ -100,27 +104,44 @@ export const routes: Routes = [
         canActivate: [featureGuard('MOBILITY')],
         title: 'Mobility — DailyForge',
         loadComponent: () =>
-          import('./features/mobility/mobility-page/mobility-page.component').then((m) => m.MobilityPageComponent),
+          import('./features/mobility/mobility-page/mobility-page.component').then(
+            (m) => m.MobilityPageComponent,
+          ),
       },
       {
         path: 'skills',
         canActivate: [featureGuard('SKILLS')],
         title: 'Skills — DailyForge',
         loadComponent: () =>
-          import('./features/skills/skills-page/skills-page.component').then((m) => m.SkillsPageComponent),
+          import('./features/skills/skills-page/skills-page.component').then(
+            (m) => m.SkillsPageComponent,
+          ),
       },
       {
         path: 'nutrition',
         canActivate: [featureGuard('NUTRITION')],
         title: 'Nutrition — DailyForge',
         loadComponent: () =>
-          import('./features/nutrition/nutrition-page/nutrition-page.component').then((m) => m.NutritionPageComponent),
+          import('./features/nutrition/nutrition-page/nutrition-page.component').then(
+            (m) => m.NutritionPageComponent,
+          ),
+      },
+      {
+        path: 'journal',
+        canActivate: [featureGuard('JOURNAL')],
+        title: 'Journal � DailyForge',
+        loadComponent: () =>
+          import('./features/journal/journal-page/journal-page.component').then(
+            (m) => m.JournalPageComponent,
+          ),
       },
       {
         path: 'rewards',
         title: 'Rewards — DailyForge',
         loadComponent: () =>
-          import('./features/rewards/rewards-page/rewards-page.component').then((m) => m.RewardsPageComponent),
+          import('./features/rewards/rewards-page/rewards-page.component').then(
+            (m) => m.RewardsPageComponent,
+          ),
       },
 
       {

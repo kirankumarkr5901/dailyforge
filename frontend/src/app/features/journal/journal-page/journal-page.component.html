@@ -1,0 +1,147 @@
+<div class="journal__header">
+  <h1 class="journal__title">Journal</h1>
+  <p class="journal__private">Private. Never sent to the AI.</p>
+</div>
+
+@if (!session.isResolved()) {
+  <df-card><df-skeleton height="12rem" /></df-card>
+} @else if (!session.isAuthenticated()) {
+  <df-empty-state
+    [icon]="icon"
+    title="You are browsing as a guest"
+    body="Sign in to keep a daily journal."
+  >
+    <button dfButton type="button" variant="primary" (click)="signIn()">Sign in</button>
+  </df-empty-state>
+} @else {
+  @if (error(); as message) {
+    <p class="journal__error" role="alert">{{ message }}</p>
+  }
+
+  @if (date(); as d) {
+    <df-card class="journal__editor">
+      <df-date-stepper
+        [value]="d"
+        (valueChange)="changeDate($event)"
+        [today]="today()!"
+        [max]="today()"
+      />
+
+      @if (loadingEntry()) {
+        <df-skeleton height="10rem" />
+      } @else {
+        <label class="journal__label" for="journal-note">{{ prompt() }}</label>
+        <textarea
+          id="journal-note"
+          class="journal__note"
+          rows="6"
+          [attr.maxlength]="maxNote"
+          placeholder="Write freely. A few lines is plenty."
+          [ngModel]="note()"
+          (ngModelChange)="note.set($event)"
+        ></textarea>
+
+        <label class="journal__label" for="journal-win">One win today?</label>
+        <input
+          id="journal-win"
+          class="journal__line"
+          type="text"
+          [attr.maxlength]="maxLine"
+          placeholder="Big or small"
+          [ngModel]="win()"
+          (ngModelChange)="win.set($event)"
+        />
+
+        <label class="journal__label" for="journal-grateful">Grateful for</label>
+        <input
+          id="journal-grateful"
+          class="journal__line"
+          type="text"
+          [attr.maxlength]="maxLine"
+          placeholder="One thing"
+          [ngModel]="grateful()"
+          (ngModelChange)="grateful.set($event)"
+        />
+
+        <p class="journal__status" [class.journal__status--earned]="saved()?.earned">
+          {{ status() }}
+        </p>
+
+        <div class="journal__actions">
+          <button
+            dfButton
+            type="button"
+            variant="primary"
+            [disabled]="saving() || !dirty()"
+            (click)="save()"
+          >
+            {{ saving() ? 'Saving…' : 'Save' }}
+          </button>
+          @if (saved()) {
+            <button dfButton type="button" variant="ghost" [disabled]="saving()" (click)="clear()">
+              Delete entry
+            </button>
+          }
+        </div>
+      }
+    </df-card>
+  } @else if (!error()) {
+    <df-card><df-skeleton height="12rem" /></df-card>
+  }
+
+  <section class="journal__past" aria-labelledby="journal-past-title">
+    <h2 class="journal__section-title" id="journal-past-title">Past entries</h2>
+    <form class="journal__search" role="search" (submit)="$event.preventDefault(); search()">
+      <label class="journal__sr" for="journal-search">Search your journal</label>
+      <input
+        id="journal-search"
+        class="journal__line"
+        type="search"
+        placeholder="Search your journal"
+        [ngModel]="query()"
+        (ngModelChange)="query.set($event)"
+        name="q"
+      />
+      <button dfButton type="submit" variant="secondary">
+        <lucide-icon [img]="searchIcon" [size]="16" aria-hidden="true" />
+        Search
+      </button>
+    </form>
+
+    @if (listLoaded()) {
+      @if (entries().length === 0) {
+        <p class="journal__muted">
+          {{
+            query().trim()
+              ? 'No entries match that.'
+              : 'Your entries will show here once you write the first one.'
+          }}
+        </p>
+      } @else {
+        <ul class="journal__list">
+          @for (e of entries(); track e.date) {
+            <li>
+              <button
+                type="button"
+                class="journal__item"
+                [class.journal__item--open]="e.date === date()"
+                (click)="pick(e)"
+              >
+                <span class="journal__item-date">{{ dayLabel(e.date) }}</span>
+                <span class="journal__item-text">{{ preview(e) }}</span>
+                @if (e.win.trim()) {
+                  <span class="journal__item-win">Win: {{ e.win }}</span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+        @if (more()) {
+          <button dfButton type="button" variant="ghost" (click)="loadList(false)">
+            Show older entries
+          </button>
+        }
+      }
+    }
+  </section>
+}

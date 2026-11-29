@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { LucideAngularModule, Quote as QuoteIcon, Target } from 'lucide-angular';
@@ -24,6 +31,7 @@ import { WeeklyVolume } from '../../../core/workouts/workouts.types';
 import { WeeklyVolumeCardComponent } from '../../workouts/weekly-volume-card/weekly-volume-card.component';
 import { TodayChecklistComponent } from '../today-checklist/today-checklist.component';
 import { WaterCardComponent } from '../water-card/water-card.component';
+import { JournalNudgeComponent } from '../journal-nudge/journal-nudge.component';
 import { WeekReviewComponent } from '../week-review/week-review.component';
 import { FutureYouComponent } from '../future-you/future-you.component';
 
@@ -40,6 +48,7 @@ const CATEGORY_LABELS: Record<PointsCategory, string> = {
   BADGE: 'Badge',
   FORGE: 'Forge 66',
   NUTRITION: 'Nutrition',
+  JOURNAL: 'Journal',
   ADJUSTMENT: 'Adjustment',
 };
 
@@ -71,6 +80,7 @@ interface DayGroup {
     WeeklyVolumeCardComponent,
     TodayChecklistComponent,
     WaterCardComponent,
+    JournalNudgeComponent,
     WeekReviewComponent,
     FutureYouComponent,
   ],
@@ -221,7 +231,9 @@ export class HomePageComponent {
     try {
       await this.session.loginDemo();
     } catch {
-      this.toasts.show('The demo could not be opened. Check your connection and try again.', { tone: 'penalty' });
+      this.toasts.show('The demo could not be opened. Check your connection and try again.', {
+        tone: 'penalty',
+      });
     } finally {
       this.demoBusy.set(false);
     }

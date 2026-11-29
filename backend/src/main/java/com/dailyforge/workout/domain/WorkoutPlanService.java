@@ -126,6 +126,38 @@ public class WorkoutPlanService {
         planExercises.delete(pe);
     }
 
+    /**
+     * Replaces one exercise in the plan with another, in the same day and place, keeping
+     * its rep range, rest and notes; {@code targetSets} null keeps the sets too. Logs stay
+     * with their exercise, so the old one's history is untouched.
+     */
+    @Transactional
+    public PlanExercise replaceExercise(UUID planId, UUID userId, UUID planExerciseId, UUID newExerciseId, Integer targetSets) {
+        requireOwned(planId, userId);
+        exerciseService.requireVisible(newExerciseId, userId);
+        PlanExercise old =
+                planExercises.findByIdAndPlanId(planExerciseId, planId).orElseThrow(() -> ApiException.notFound("That exercise"));
+        if (old.getExerciseId().equals(newExerciseId)) {
+            return old;
+        }
+        boolean already = planExercises.findAllByPlanIdAndDayIndexOrderBySortOrderAsc(planId, old.getDayIndex()).stream()
+                .anyMatch(pe -> pe.getExerciseId().equals(newExerciseId));
+        if (already) {
+            throw new ApiException(
+                    com.dailyforge.common.error.ErrorCode.CONFLICT,
+                    org.springframework.http.HttpStatus.CONFLICT,
+                    "That exercise is already on this day.");
+        }
+        PlanExercise next = PlanExercise.create(
+                planId, newExerciseId, old.getDayIndex(), old.getSortOrder(),
+                targetSets != null ? targetSets : old.getTargetSets(), old.getTargetReps(), old.getNotes());
+        next.updateRestSeconds(old.getRestSeconds());
+        next.updateTargetRepsMax(old.getTargetRepsMax());
+        planExercises.delete(old);
+        planExercises.flush();
+        return planExercises.saveAndFlush(next);
+    }
+
     /** Moves one exercise placement to another day — the "Swap" action (spec §8.2/§8.3). */
     @Transactional
     public PlanExercise moveExercise(UUID planId, UUID userId, UUID planExerciseId, int toDayIndex) {

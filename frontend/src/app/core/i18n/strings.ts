@@ -64,6 +64,7 @@ export const STRINGS = {
   'nav.skills': 'Skills',
   'nav.mobility': 'Mobility',
   'nav.rewards': 'Rewards',
+  'nav.journal': 'Journal',
   'nav.milestones': 'Milestones',
   'nav.forge': 'Forge 66',
   'nav.settings': 'Settings',

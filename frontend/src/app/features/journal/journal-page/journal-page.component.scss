@@ -1,0 +1,160 @@
+/* Phone first: one column; the editor and the past entries stack. */
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 44rem;
+}
+
+.journal__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.journal__title {
+  margin: 0;
+  font-size: var(--text-2xl);
+}
+
+.journal__private,
+.journal__muted,
+.journal__status {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.journal__status--earned {
+  color: var(--done-ink);
+}
+
+.journal__error {
+  margin: 0;
+  color: var(--penalty-ink);
+  font-size: var(--text-sm);
+}
+
+.journal__editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.journal__label {
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+
+.journal__note,
+.journal__line {
+  width: 100%;
+  min-height: var(--tap-min, 44px);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control, 10px);
+  background: var(--surface-sunken);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px; /* no zoom on focus in iOS */
+}
+
+.journal__note {
+  min-height: 9rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.journal__note:focus-visible,
+.journal__line:focus-visible {
+  outline: 2px solid var(--heat-2);
+  outline-offset: 2px;
+}
+
+.journal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.journal__past {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.journal__section-title {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.journal__search {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.journal__search .journal__line {
+  flex: 1;
+  min-width: 0;
+}
+
+.journal__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.journal__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.journal__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.journal__item--open {
+  border-color: var(--heat-2);
+}
+
+.journal__item:focus-visible {
+  outline: 2px solid var(--heat-2);
+  outline-offset: 2px;
+}
+
+.journal__item-date {
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.journal__item-text {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.journal__item-win {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}

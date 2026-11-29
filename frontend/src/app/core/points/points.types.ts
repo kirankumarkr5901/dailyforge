@@ -11,6 +11,7 @@ export type PointsCategory =
   | 'BADGE'
   | 'FORGE'
   | 'NUTRITION'
+  | 'JOURNAL'
   | 'ADJUSTMENT';
 
 export interface LedgerEntry {

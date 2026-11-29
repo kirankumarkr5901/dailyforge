@@ -1,0 +1,240 @@
+<df-card class="map">
+  <div class="map__head">
+    <h2 class="map__title">This week's muscles</h2>
+    <span class="map__week">{{ weekLabel() }}</span>
+  </div>
+
+  @if (failed()) {
+    <p class="map__muted" role="alert">
+      Couldn't load this week's sets. Pull to refresh or try again later.
+    </p>
+  } @else if (volume()) {
+    <div class="map__figures" aria-hidden="true">
+      @for (side of ['f', 'b']; track side) {
+        <figure class="map__figure">
+          <svg class="map__svg" viewBox="0 0 200 410" focusable="false">
+            <defs>
+              @if (side === 'f') {
+                <radialGradient [attr.id]="shadeId" cx="0.38" cy="0.32" r="0.8">
+                  <stop offset="0" stop-color="#fff" stop-opacity="0.3" />
+                  <stop offset="0.5" stop-color="#fff" stop-opacity="0" />
+                  <stop offset="1" stop-color="#000" stop-opacity="0.2" />
+                </radialGradient>
+                <pattern [attr.id]="fibreId" width="3" height="3" patternUnits="userSpaceOnUse">
+                  <line
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="3"
+                    stroke="#000"
+                    stroke-opacity="0.09"
+                    stroke-width="0.7"
+                  />
+                </pattern>
+              }
+              @for (s of side === 'f' ? front : back; track $index) {
+                <clipPath [attr.id]="clipId($any(side), $index)"><path [attr.d]="s.d" /></clipPath>
+              }
+            </defs>
+
+            <ellipse class="map__tendon" cx="100" cy="30" rx="16" ry="20" />
+            @for (flip of halves; track flip) {
+              <path
+                class="map__tendon"
+                [attr.d]="outline"
+                [attr.transform]="flip ? mirror : null"
+              />
+            }
+
+            @for (s of side === 'f' ? front : back; track $index; let i = $index) {
+              @for (flip of halves; track flip) {
+                <g
+                  class="map__shape"
+                  [attr.transform]="flip ? mirror : null"
+                  [attr.data-state]="stateOf(s.m)"
+                  [class.map__shape--target]="s.m !== null && s.m !== 'x'"
+                  [class.map__shape--selected]="s.m !== null && s.m === selected()"
+                  (click)="tap(s.m)"
+                >
+                  @if (s.m === null) {
+                    <path class="map__tendon" [attr.d]="s.d" />
+                  } @else {
+                    <path class="map__fill" [attr.d]="s.d" />
+                    <g [attr.clip-path]="clipUrl($any(side), i)">
+                      <rect
+                        x="-60"
+                        y="-60"
+                        width="320"
+                        height="530"
+                        [attr.fill]="fibreFill"
+                        [attr.transform]="fibreTransform(s)"
+                      />
+                    </g>
+                    <path [attr.d]="s.d" [attr.fill]="shadeFill" />
+                    <path class="map__edge" [attr.d]="s.d" />
+                  }
+                </g>
+              }
+            }
+          </svg>
+          <figcaption class="map__caption">{{ side === 'f' ? 'Front' : 'Back' }}</figcaption>
+        </figure>
+      }
+    </div>
+
+    <ul class="map__legend" aria-hidden="true">
+      <li><span class="map__swatch" data-state="none"></span>Not trained</li>
+      <li><span class="map__swatch" data-state="low"></span>Below target</li>
+      <li><span class="map__swatch" data-state="ok"></span>In range</li>
+      <li><span class="map__swatch" data-state="over"></span>Over max</li>
+    </ul>
+
+    @if (current(); as r) {
+      <div class="map__detail" aria-live="polite">
+        <div class="map__detail-head">
+          <h3 class="map__detail-name">{{ title(r.muscle) }}</h3>
+          <span class="map__pill" [attr.data-state]="r.state">{{ stateLabel(r.state) }}</span>
+        </div>
+        <div class="map__bar" aria-hidden="true">
+          <span
+            class="map__band"
+            [style.left.%]="(r.min / scale(r)) * 100"
+            [style.width.%]="((r.max - r.min) / scale(r)) * 100"
+          ></span>
+          <span
+            class="map__bar-fill"
+            [attr.data-state]="r.state"
+            [style.width.%]="(r.sets / scale(r)) * 100"
+          ></span>
+        </div>
+        <p class="map__text">
+          <strong>{{ r.sets }} sets</strong> · target {{ r.min }}–{{ r.max }} a week.
+          {{ detail(r) }}
+        </p>
+      </div>
+    }
+
+    <div class="map__chips" role="group" aria-label="Muscles this week">
+      @for (r of rows(); track r.muscle) {
+        <button
+          type="button"
+          class="map__chip"
+          [attr.data-state]="r.state"
+          [attr.aria-pressed]="selected() === r.muscle"
+          [attr.aria-label]="
+            title(r.muscle) + ': ' + r.sets + ' of ' + r.min + ' sets, ' + stateLabel(r.state)
+          "
+          (click)="selected.set(r.muscle)"
+        >
+          <span class="map__chip-dot" aria-hidden="true"></span>
+          {{ title(r.muscle) }}
+          <span class="map__chip-count">{{ r.sets }}/{{ r.min }}</span>
+        </button>
+      }
+    </div>
+
+    <p class="map__muted">
+      {{ reached() }} of {{ rows().length }} muscles at target.
+      @if (volume()!.allBonus) {
+        All of them pays {{ volume()!.allBonus }} bonus pts.
+      }
+    </p>
+
+    <section class="map__gaps" aria-labelledby="map-gaps-title">
+      <h3 class="map__gaps-title" id="map-gaps-title">Missed and under-trained</h3>
+      @if (behind().length === 0 && over().length === 0) {
+        <p class="map__muted">Every muscle is in its target range this week.</p>
+      } @else {
+        <ul class="map__gap-list">
+          @for (r of behind(); track r.muscle) {
+            <li class="map__gap">
+              <span class="map__chip-dot" [attr.data-state]="r.state" aria-hidden="true"></span>
+              <span class="map__gap-name">{{ title(r.muscle) }}</span>
+              <span class="map__gap-note">
+                {{ r.state === 'none' ? 'missed' : r.sets + ' of ' + r.min }} ·
+                {{ r.min - r.sets }} to go
+              </span>
+            </li>
+          }
+          @for (r of over(); track r.muscle) {
+            <li class="map__gap">
+              <span class="map__chip-dot" data-state="over" aria-hidden="true"></span>
+              <span class="map__gap-name">{{ title(r.muscle) }}</span>
+              <span class="map__gap-note"
+                >{{ r.sets }} sets, {{ r.sets - r.max }} over the max</span
+              >
+            </li>
+          }
+        </ul>
+      }
+
+      @if (ai.enabled() && (behind().length > 0 || over().length > 0)) {
+        <button dfButton type="button" variant="primary" [disabled]="asking()" (click)="suggest()">
+          {{
+            asking() ? 'Looking at your plan…' : fixes() ? 'Suggest again' : 'Suggest plan changes'
+          }}
+        </button>
+      }
+
+      @if (fixError(); as message) {
+        <p class="map__error" role="alert">{{ message }}</p>
+      }
+
+      @if (fixes(); as f) {
+        @if (f.summary) {
+          <p class="map__text">{{ f.summary }}</p>
+        }
+        @if (f.fixes.length === 0) {
+          <p class="map__muted">No changes needed in your plan.</p>
+        } @else {
+          <p class="map__muted">Applying a change edits your plan "{{ f.planName }}" for good.</p>
+          <ul class="map__fixes">
+            @for (fix of f.fixes; track fix.planExerciseId) {
+              @let state = done()[fix.planExerciseId];
+              <li
+                class="map__fix"
+                [class.map__fix--done]="state === 'applied' || state === 'skipped'"
+              >
+                <div class="map__fix-main">
+                  <span class="map__fix-title">{{ fixTitle(fix) }}</span>
+                  <span class="map__fix-where">{{ fixWhere(fix) }}</span>
+                  @if (fix.reason) {
+                    <span class="map__fix-reason">{{ fix.reason }}</span>
+                  }
+                </div>
+                <div class="map__fix-actions">
+                  @if (state === 'applied') {
+                    <span class="map__fix-status">In your plan</span>
+                  } @else if (state === 'skipped') {
+                    <span class="map__fix-status">Skipped</span>
+                  } @else {
+                    <button
+                      dfButton
+                      type="button"
+                      variant="primary"
+                      [disabled]="state === 'busy'"
+                      (click)="apply(fix)"
+                    >
+                      Apply
+                    </button>
+                    <button
+                      dfButton
+                      type="button"
+                      variant="ghost"
+                      [disabled]="state === 'busy'"
+                      (click)="skip(fix)"
+                    >
+                      Skip
+                    </button>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      }
+    </section>
+  } @else {
+    <p class="map__muted">Loading this week's sets…</p>
+  }
+</df-card>

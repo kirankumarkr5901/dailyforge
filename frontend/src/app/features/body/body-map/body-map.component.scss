@@ -1,0 +1,369 @@
+/* Phone first: the two figures sit side by side even at 360px; text stacks under them. */
+:host {
+  display: block;
+  /* Muscle states: the app's heat and done colours; untrained is a warm grey of the ink. */
+  --bm-none: color-mix(in srgb, var(--ink-faint) 38%, var(--surface-raised));
+  --bm-low: var(--heat-1);
+  --bm-ok: var(--done);
+  --bm-over: var(--heat-3);
+  --bm-tendon: color-mix(in srgb, var(--ink-faint) 14%, var(--surface-raised));
+  --bm-edge: color-mix(in srgb, var(--ink-faint) 55%, var(--surface-raised));
+}
+
+.map {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.map__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.map__title {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.map__week,
+.map__muted,
+.map__caption {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.map__muted {
+  margin: 0;
+}
+
+.map__figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.map__figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.map__caption {
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.map__svg {
+  display: block;
+  width: 100%;
+  max-width: 200px;
+  height: auto;
+}
+
+.map__tendon {
+  fill: var(--bm-tendon);
+}
+
+.map__shape--target {
+  cursor: pointer;
+}
+
+.map__fill {
+  fill: var(--bm-none);
+  transition: fill 0.2s ease;
+}
+
+[data-state='low'] > .map__fill {
+  fill: var(--bm-low);
+}
+
+[data-state='ok'] > .map__fill {
+  fill: var(--bm-ok);
+}
+
+[data-state='over'] > .map__fill {
+  fill: var(--bm-over);
+}
+
+.map__edge {
+  fill: none;
+  stroke: var(--bm-edge);
+  stroke-width: 0.6;
+}
+
+.map__shape--selected > .map__edge {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.map__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+}
+
+.map__legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.map__swatch,
+.map__chip-dot {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--bm-none);
+}
+
+[data-state='low'].map__swatch,
+[data-state='low'] > .map__chip-dot,
+.map__chip-dot[data-state='low'] {
+  background: var(--bm-low);
+}
+
+[data-state='ok'].map__swatch,
+[data-state='ok'] > .map__chip-dot,
+.map__chip-dot[data-state='ok'] {
+  background: var(--bm-ok);
+}
+
+[data-state='over'].map__swatch,
+[data-state='over'] > .map__chip-dot,
+.map__chip-dot[data-state='over'] {
+  background: var(--bm-over);
+}
+
+.map__detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.map__detail-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.map__detail-name {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.map__pill {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--bm-none);
+  color: var(--ink);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.map__pill[data-state='low'] {
+  background: var(--bm-low);
+  color: #14171a;
+}
+
+.map__pill[data-state='ok'] {
+  background: var(--bm-ok);
+  color: var(--ink-on-solid);
+}
+
+.map__pill[data-state='over'] {
+  background: var(--bm-over);
+  color: var(--ink-on-solid);
+}
+
+.map__bar {
+  position: relative;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--line);
+}
+
+.map__band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--done) 30%, transparent);
+}
+
+.map__bar-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 4px;
+  background: var(--bm-none);
+}
+
+.map__bar-fill[data-state='low'] {
+  background: var(--bm-low);
+}
+
+.map__bar-fill[data-state='ok'] {
+  background: var(--bm-ok);
+}
+
+.map__bar-fill[data-state='over'] {
+  background: var(--bm-over);
+}
+
+.map__text {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.map__text strong {
+  color: var(--ink);
+}
+
+.map__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.map__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.map__chip[aria-pressed='true'] {
+  border-color: var(--ink);
+}
+
+.map__chip:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.map__chip-count {
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.map__gaps {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.map__gaps-title {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.map__gap-list,
+.map__fixes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.map__gap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.map__gap-name {
+  font-weight: 600;
+}
+
+.map__gap-note {
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.map__error {
+  margin: 0;
+  color: var(--heat-3);
+  font-size: var(--text-sm);
+}
+
+.map__fix {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+
+.map__fix--done {
+  opacity: 0.7;
+}
+
+.map__fix-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.map__fix-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.map__fix-where,
+.map__fix-reason,
+.map__fix-status {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.map__fix-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map__fill {
+    transition: none;
+  }
+}
