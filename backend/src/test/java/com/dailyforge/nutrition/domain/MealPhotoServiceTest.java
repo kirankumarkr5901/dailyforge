@@ -21,9 +21,9 @@ class MealPhotoServiceTest {
     @Test
     void readsTheDishesKeepingOneDecimal() {
         var dishes = MealPhotoService.dishes(json.readTree("""
-                {"dishes":[{"name":"Dal tadka","portionG":150,"proteinG":9.4,"kcal":180,"fatG":6,"carbsG":22,"fiberG":5,"sugarG":2}]}
+                {"dishes":[{"name":"Dal tadka","portionG":150,"proteinG":9.4,"kcal":180,"fatG":6,"carbsG":22,"fiberG":5,"sugarG":2,"note":"  One bowl, about 150 g.\\n Tadka with ~1 tsp ghee. "}]}
                 """));
-        assertThat(dishes).containsExactly(new MealPhotoService.Dish("Dal tadka", 150, 9.4, 180, 6, 22, 5, 2));
+        assertThat(dishes).containsExactly(new MealPhotoService.Dish("Dal tadka", 150, 9.4, 180, 6, 22, 5, 2, "One bowl, about 150 g. Tadka with ~1 tsp ghee."));
     }
 
     @Test
@@ -32,7 +32,7 @@ class MealPhotoServiceTest {
                 {"dishes":[{"name":"Feast","portionG":900,"proteinG":250,"kcal":5000,"fatG":-3,"carbsG":80,"fiberG":4,"sugarG":10},
                            {"name":"  ","portionG":1}]}
                 """));
-        assertThat(dishes).containsExactly(new MealPhotoService.Dish("Feast", 900, 200, 3000, 0, 80, 4, 10));
+        assertThat(dishes).containsExactly(new MealPhotoService.Dish("Feast", 900, 200, 3000, 0, 80, 4, 10, ""));
     }
 
     @Test
