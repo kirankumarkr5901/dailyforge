@@ -79,7 +79,13 @@ public class GeminiClient {
 
     /** The answer as JSON, shaped by {@code schema}. {@code jpeg} may be null. */
     public JsonNode generate(String prompt, byte[] jpeg, Map<String, Object> schema) {
+        return generate(prompt, jpeg, "image/jpeg", schema);
+    }
+
+    /** As above, for an image of any type Gemini reads (JPEG, PNG, WebP, HEIC, HEIF). */
+    public JsonNode generate(String prompt, byte[] image, String mimeType, Map<String, Object> schema) {
         requireEnabled();
+        String type = mimeType == null ? "image/jpeg" : mimeType;
         List<String> attempts = new ArrayList<>(List.of(props.model(), props.model()));
         if (!props.fallbackModel().equals(props.model())) {
             attempts.add(props.fallbackModel());
@@ -89,20 +95,21 @@ public class GeminiClient {
             if (i > 0) {
                 pause(i == 1 ? 1500 : 500);
             }
-            interaction = call(attempts.get(i), prompt, jpeg, schema, i == attempts.size() - 1);
+            interaction = call(attempts.get(i), prompt, image, type, schema, i == attempts.size() - 1);
         }
         return answer(interaction);
     }
 
     /** The interaction, or null when the model is busy (or unreachable) and another try is left. */
-    private JsonNode call(String model, String prompt, byte[] jpeg, Map<String, Object> schema, boolean lastTry) {
+    private JsonNode call(
+            String model, String prompt, byte[] image, String mimeType, Map<String, Object> schema, boolean lastTry) {
         try {
             HttpResponse<String> res = http.send(
                     HttpRequest.newBuilder(URI.create(ENDPOINT))
                             .timeout(Duration.ofSeconds(45))
                             .header("Content-Type", "application/json")
                             .header("x-goog-api-key", props.apiKey())
-                            .POST(HttpRequest.BodyPublishers.ofString(requestBody(model, prompt, jpeg, schema)))
+                            .POST(HttpRequest.BodyPublishers.ofString(requestBody(model, prompt, image, mimeType, schema)))
                             .build(),
                     HttpResponse.BodyHandlers.ofString());
             if (res.statusCode() >= 300) {
@@ -124,11 +131,12 @@ public class GeminiClient {
         }
     }
 
-    private String requestBody(String model, String prompt, byte[] jpeg, Map<String, Object> schema) throws Exception {
+    private String requestBody(String model, String prompt, byte[] image, String mimeType, Map<String, Object> schema)
+            throws Exception {
         List<Object> input = new ArrayList<>();
         input.add(Map.of("type", "text", "text", prompt));
-        if (jpeg != null) {
-            input.add(Map.of("type", "image", "mime_type", "image/jpeg", "data", Base64.getEncoder().encodeToString(jpeg)));
+        if (image != null) {
+            input.add(Map.of("type", "image", "mime_type", mimeType, "data", Base64.getEncoder().encodeToString(image)));
         }
         return json.writeValueAsString(Map.of(
                 "model", model,

@@ -37,6 +37,9 @@ interface Row {
 /** Gemini doesn't need a big photo to see a plate; a small one is quicker on a phone network. */
 const PHOTO_SIDE = 1024;
 
+/** A gallery photo sent as it is (one the phone can't shrink) must stay under the server's 12 MB. */
+const MAX_ORIGINAL_BYTES = 11 * 1024 * 1024;
+
 /**
  * "Snap a meal": take or pick a photo, the server asks Google Gemini what's on the plate,
  * and the dishes come back as estimates. Each one can be renamed, its portion changed
@@ -120,9 +123,18 @@ export class MealPhotoComponent {
     inputEl.value = '';
     if (!file) return;
     await this.read(async () => {
-      const blob = await shrink(file, PHOTO_SIDE);
-      this.setPreview(URL.createObjectURL(blob));
-      return firstValueFrom(this.api.readMealPhoto(await toBase64(blob)));
+      let photo: Blob;
+      try {
+        photo = await shrink(file, PHOTO_SIDE);
+        this.setPreview(URL.createObjectURL(photo));
+      } catch (e) {
+        // The browser can't open some gallery photos (HEIC on many Android phones), so it
+        // can't shrink them; the server reads HEIC, PNG and WebP itself. No preview then.
+        if (e instanceof Error && e.message === 'too-large') throw e;
+        if (file.size > MAX_ORIGINAL_BYTES) throw new Error('too-large');
+        photo = file;
+      }
+      return firstValueFrom(this.api.readMealPhoto(await toBase64(photo)));
     });
   }
 
