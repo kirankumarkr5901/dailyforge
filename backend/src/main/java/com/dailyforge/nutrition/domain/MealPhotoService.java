@@ -25,8 +25,14 @@ import tools.jackson.databind.JsonNode;
 @Service
 public class MealPhotoService {
 
-    /** The photos the phone sends are shrunk to about 1 MB or less; this leaves room. */
-    public static final int MAX_PHOTO_BYTES = 4 * 1024 * 1024;
+    /**
+     * The phone shrinks a photo to a small JPEG when it can; a gallery photo it can't open
+     * (HEIC on many Android phones) comes as it is, so this leaves room for an original.
+     */
+    public static final int MAX_PHOTO_BYTES = 12 * 1024 * 1024;
+
+    /** A photo's bytes and the image type they turned out to be. */
+    record Photo(byte[] bytes, String mimeType) {}
     public static final int DAILY_LIMIT_PER_USER = 30;
     public static final int MAX_DESCRIPTION = 400;
     /** Not a product limit (owner request: no cap); only a guard against a runaway answer. */
@@ -57,9 +63,9 @@ public class MealPhotoService {
 
     public List<Dish> analyze(UUID userId, String photoBase64) {
         gemini.requireEnabled();
-        byte[] photo = decodeJpeg(photoBase64);
+        Photo photo = decodePhoto(photoBase64);
         gemini.countUse(userId, "meal", DAILY_LIMIT_PER_USER, "meal reads");
-        return dishes(gemini.generate(PHOTO_PROMPT, photo, schema()));
+        return dishes(gemini.generate(PHOTO_PROMPT, photo.bytes(), photo.mimeType(), schema()));
     }
 
     /** The same, from what the user typed or said. The text is theirs, not their identity. */
@@ -128,7 +134,8 @@ public class MealPhotoService {
         return (int) Math.max(0, Math.min(max, n));
     }
 
-    private static byte[] decodeJpeg(String base64) {
+    /** The photo, if it's an image type Gemini reads: JPEG, PNG, WebP, HEIC or HEIF. */
+    static Photo decodePhoto(String base64) {
         byte[] photo;
         try {
             String data = base64 == null ? "" : base64.replaceFirst("^data:[^,]*,", "");
@@ -136,12 +143,37 @@ public class MealPhotoService {
         } catch (IllegalArgumentException e) {
             throw ApiException.outOfRange("photo", "That photo didn't come through. Try again.");
         }
-        if (photo.length < 3 || (photo[0] & 0xFF) != 0xFF || (photo[1] & 0xFF) != 0xD8) {
-            throw ApiException.outOfRange("photo", "The photo must be a JPEG.");
-        }
         if (photo.length > MAX_PHOTO_BYTES) {
-            throw ApiException.outOfRange("photo", "That photo is too large.");
+            throw ApiException.outOfRange("photo", "That photo is too large. Try a smaller one or take a new photo.");
         }
-        return photo;
+        String type = imageType(photo);
+        if (type == null) {
+            throw ApiException.outOfRange("photo", "That file isn't a photo the app can read (JPEG, PNG, WebP or HEIC).");
+        }
+        return new Photo(photo, type);
+    }
+
+    /** The image type from the file's first bytes, or null when it isn't one Gemini reads. */
+    static String imageType(byte[] b) {
+        if (b.length >= 3 && (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8) {
+            return "image/jpeg";
+        }
+        if (b.length >= 8 && (b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G') {
+            return "image/png";
+        }
+        if (b.length >= 12 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F'
+                && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P') {
+            return "image/webp";
+        }
+        if (b.length >= 12 && b[4] == 'f' && b[5] == 't' && b[6] == 'y' && b[7] == 'p') {
+            String brand = new String(b, 8, 4, java.nio.charset.StandardCharsets.US_ASCII);
+            if (brand.startsWith("hei") || brand.startsWith("hev")) {
+                return "image/heic";
+            }
+            if (brand.equals("mif1") || brand.equals("msf1")) {
+                return "image/heif";
+            }
+        }
+        return null;
     }
 }

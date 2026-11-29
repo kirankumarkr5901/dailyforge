@@ -50,4 +50,19 @@ class MealPhotoServiceTest {
         assertThatThrownBy(() -> service.describe(UUID.randomUUID(), "a".repeat(MealPhotoService.MAX_DESCRIPTION + 1)))
                 .isInstanceOf(ApiException.class);
     }
+
+    /** Gallery photos the phone can't shrink (HEIC on many Android phones) go as they are. */
+    @Test
+    void recognisesTheImageTypesGeminiReads() {
+        byte[] heic = new byte[] {0, 0, 0, 24, 'f', 't', 'y', 'p', 'h', 'e', 'i', 'c'};
+        byte[] png = new byte[] {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10};
+        byte[] webp = new byte[] {'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'E', 'B', 'P'};
+        assertThat(MealPhotoService.imageType(heic)).isEqualTo("image/heic");
+        assertThat(MealPhotoService.imageType(png)).isEqualTo("image/png");
+        assertThat(MealPhotoService.imageType(webp)).isEqualTo("image/webp");
+        assertThat(MealPhotoService.imageType(new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF})).isEqualTo("image/jpeg");
+        assertThat(MealPhotoService.imageType("hello world".getBytes())).isNull();
+        assertThat(MealPhotoService.decodePhoto(java.util.Base64.getEncoder().encodeToString(heic)).mimeType())
+                .isEqualTo("image/heic");
+    }
 }
