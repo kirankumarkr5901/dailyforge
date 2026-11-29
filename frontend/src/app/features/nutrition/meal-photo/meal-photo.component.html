@@ -87,6 +87,9 @@
                   (ngModelChange)="update(i, { name: $event })"
                 />
               </div>
+              @if (row.estimate.note && !renamed(row)) {
+                <p class="snap__note">{{ row.estimate.note }}</p>
+              }
               @if (renamed(row)) {
                 <button
                   dfButton

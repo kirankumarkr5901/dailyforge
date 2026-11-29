@@ -39,6 +39,8 @@ export interface MealPhotoDish {
   carbsG: number;
   fiberG: number;
   sugarG: number;
+  /** What the AI saw and assumed, in a sentence or two; never logged. */
+  note?: string;
 }
 
 /** "What should I eat to hit protein?": `foodId` is set when it's one of the user's foods. */
