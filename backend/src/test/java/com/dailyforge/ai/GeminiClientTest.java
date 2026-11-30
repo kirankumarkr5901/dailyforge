@@ -80,9 +80,13 @@ class GeminiClientTest {
         }
 
         @Override
-        Reply post(String body) {
+        Reply post(String body) throws Exception {
             String model = body.replaceFirst("(?s).*\"model\":\"([^\"]+)\".*", "$1");
             asked.add(model);
+            if (Integer.valueOf(-1).equals(statuses.getOrDefault(model, new java.util.ArrayDeque<>()).peek())) {
+                statuses.get(model).poll();
+                throw new java.net.http.HttpTimeoutException("request timed out");
+            }
             int status = statuses.getOrDefault(model, new java.util.ArrayDeque<>()).isEmpty()
                     ? 200
                     : statuses.get(model).poll();
@@ -104,10 +108,20 @@ class GeminiClientTest {
     }
 
     @Test
-    void aBusyModelGetsOneMoreTryThenTheNext() {
-        var g = new Scripted(json, java.util.List.of("a", "b")).answer("a", 503, 503);
+    void aBusyModelHandsOverAtOnceAndIsSkippedNextTime() {
+        var g = new Scripted(json, java.util.List.of("a", "b")).answer("a", 503);
         g.generate("p", null, null, java.util.Map.of());
-        assertThat(g.asked).containsExactly("a", "a", "b");
+        assertThat(g.asked).containsExactly("a", "b");
+        g.asked.clear();
+        g.generate("p", null, null, java.util.Map.of());
+        assertThat(g.asked).containsExactly("b");
+    }
+
+    @Test
+    void aHangingModelHandsOverAndOnlyTheLastGetsASecondTry() {
+        var g = new Scripted(json, java.util.List.of("a", "b")).answer("a", -1).answer("b", 503);
+        g.generate("p", null, null, java.util.Map.of());
+        assertThat(g.asked).containsExactly("a", "b", "b");
     }
 
     @Test

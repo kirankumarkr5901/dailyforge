@@ -39,6 +39,12 @@ public class GeminiClient {
 
     private static final Logger log = LoggerFactory.getLogger(GeminiClient.class);
     private static final String ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions";
+    /** How long one request may take; a healthy answer comes well inside it. */
+    static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(25);
+    /** After this, no new model is asked: the user hears "busy" instead of waiting on. */
+    static final Duration WHOLE_READ = Duration.ofSeconds(60);
+    /** How long a busy or hanging model is skipped; demand spikes usually pass by then. */
+    private static final Duration BUSY_REST = Duration.ofMinutes(2);
     /** How long a model out of free allowance is skipped; a per-minute limit clears by then. */
     private static final Duration QUOTA_REST = Duration.ofMinutes(1);
     /** How long a model code Gemini doesn't know is skipped (a typo in GEMINI_MODELS, a retired model). */
@@ -101,10 +107,10 @@ public class GeminiClient {
     }
 
     /**
-     * Tries each model in order. A busy model gets one more try after a short pause; a
-     * model out of free allowance (429), unknown to Gemini (404) or refusing the request
-     * (400) hands over to the next one straight away. The last model's problem is what
-     * the user hears.
+     * Tries each model in order, skipping ones that were just busy, used up or unknown. A
+     * busy, hanging, used-up (429), unknown (404) or refusing (400) model hands over to the
+     * next straight away; only the last one gets a second try after a short pause. Nothing
+     * new is started after {@link #WHOLE_READ}. The last problem is what the user hears.
      */
     private JsonNode generate(
             List<String> models, String prompt, byte[] image, String mimeType, Map<String, Object> schema) {
@@ -115,8 +121,19 @@ public class GeminiClient {
             order = models; // all resting: ask anyway rather than refuse unasked
         }
         ApiException last = unavailable();
-        for (String model : order) {
-            for (int attempt = 0; attempt < 2; attempt++) {
+        Instant giveUp = Instant.now().plus(WHOLE_READ);
+        for (int i = 0; i < order.size(); i++) {
+            String model = order.get(i);
+            // Only the last model left gets a second try: before it, the next model is quicker
+            // than waiting on a busy one (owner-reported: a meal read took minutes).
+            int tries = i == order.size() - 1 ? 2 : 1;
+            for (int attempt = 0; attempt < tries; attempt++) {
+                if (Instant.now().isAfter(giveUp)) {
+                    throw last;
+                }
+                if (attempt > 0) {
+                    pauseBeforeRetry();
+                }
                 Outcome o = call(model, prompt, image, type, schema);
                 if (o.interaction() != null) {
                     return answer(o.interaction());
@@ -124,9 +141,6 @@ public class GeminiClient {
                 last = o.error();
                 if (!o.retry()) {
                     break;
-                }
-                if (attempt == 0) {
-                    pauseBeforeRetry();
                 }
             }
         }
@@ -137,8 +151,8 @@ public class GeminiClient {
     private record Outcome(JsonNode interaction, ApiException error, boolean retry) {}
 
     /**
-     * Models just found out of allowance or unknown, and until when to skip them, so each
-     * meal read doesn't first knock on every used-up Flash model.
+     * Models just found busy, hanging, out of allowance or unknown, and until when to skip
+     * them, so each meal read doesn't first wait on every troubled Flash model.
      */
     private final Map<String, Instant> restingUntil = new ConcurrentHashMap<>();
 
@@ -154,7 +168,7 @@ public class GeminiClient {
     Reply post(String requestBody) throws Exception {
         HttpResponse<String> res = http.send(
                 HttpRequest.newBuilder(URI.create(ENDPOINT))
-                        .timeout(Duration.ofSeconds(45))
+                        .timeout(REQUEST_TIMEOUT)
                         .header("Content-Type", "application/json")
                         .header("x-goog-api-key", props.apiKey())
                         .POST(HttpRequest.BodyPublishers.ofString(requestBody))
@@ -184,12 +198,15 @@ public class GeminiClient {
                 restingUntil.put(model, Instant.now().plus(QUOTA_REST));
             } else if (status == 404) {
                 restingUntil.put(model, Instant.now().plus(UNKNOWN_REST));
+            } else if (retryable(status)) {
+                restingUntil.put(model, Instant.now().plus(BUSY_REST));
             }
             return new Outcome(null, error, retryable(status));
         } catch (ApiException e) {
             throw e;
         } catch (Exception e) {
             log.warn("Gemini call to {} failed: {}", model, e.toString());
+            restingUntil.put(model, Instant.now().plus(BUSY_REST));
             return new Outcome(null, unavailable(), true);
         }
     }
