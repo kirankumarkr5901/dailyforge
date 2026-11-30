@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { HomeApi } from '../../../core/home/home.api';
@@ -13,9 +23,14 @@ function utcDay(date: LogicalDate): Date {
   return new Date(Date.UTC(y, m - 1, d));
 }
 
+/** Sunday from this hour, the week as it finishes (owner request). */
+const SUNDAY_FROM_HOUR = 18;
+/** Monday until this hour, the week just gone (owner request). */
+const MONDAY_UNTIL_HOUR = 12;
+
 /**
- * The weekly review, shown on Home on Sunday (this week, as it finishes) and Monday
- * (last week, looking back), and hidden the rest of the week. Plain numbers, no chart:
+ * The weekly review, shown on Home from Sunday 6 pm (this week, as it finishes) to
+ * Monday noon (last week, looking back), and hidden the rest of the week (owner request). Plain numbers, no chart:
  * a handful of facts reads faster on a phone than any plot of them.
  */
 @Component({
@@ -38,12 +53,19 @@ export class WeekReviewComponent {
   /** The AI coach's words on the week, under the numbers. */
   protected readonly coach = signal<WeeklyCoachReview | null>(null);
 
-  /** Sunday reviews this week; Monday reviews last week; other days show nothing. */
+  /**
+   * The phone's hour, checked each minute so the review comes and goes on time while Home
+   * stays open. The hour is only a "which part of the day" hint, as for the journal nudge.
+   */
+  private readonly hour = signal(new Date().getHours());
+
+  /** Sunday evening reviews this week; Monday morning reviews last week; otherwise nothing. */
   private readonly target = computed<{ date: LogicalDate; title: string } | null>(() => {
     const d = utcDay(this.today());
     const dow = d.getUTCDay();
-    if (dow === 0) return { date: this.today(), title: 'This week' };
-    if (dow === 1) {
+    const hour = this.hour();
+    if (dow === 0 && hour >= SUNDAY_FROM_HOUR) return { date: this.today(), title: 'This week' };
+    if (dow === 1 && hour < MONDAY_UNTIL_HOUR) {
       d.setUTCDate(d.getUTCDate() - 7);
       return { date: d.toISOString().slice(0, 10) as LogicalDate, title: 'Last week' };
     }
@@ -53,6 +75,8 @@ export class WeekReviewComponent {
   protected readonly title = computed(() => this.target()?.title ?? '');
 
   constructor() {
+    const timer = setInterval(() => this.hour.set(new Date().getHours()), 60_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
     effect(() => {
       const target = this.target();
       untracked(() => void this.load(target?.date ?? null));
