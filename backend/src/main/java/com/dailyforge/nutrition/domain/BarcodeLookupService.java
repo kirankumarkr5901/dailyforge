@@ -34,9 +34,21 @@ public class BarcodeLookupService {
         this.json = json;
     }
 
-    /** Values per 100 g; {@code servingG} is the product's own serving size, when it has one. */
+    /**
+     * Values per 100 g (or 100 ml for drinks). {@code servingG} is the product's own serving
+     * size and {@code packG} the whole pack's weight or volume, each when it has one.
+     */
     public record Product(
-            String code, String name, double proteinG, double kcal, double fatG, double carbsG, double fiberG, double sugarG, Double servingG) {}
+            String code,
+            String name,
+            double proteinG,
+            double kcal,
+            double fatG,
+            double carbsG,
+            double fiberG,
+            double sugarG,
+            Double servingG,
+            Double packG) {}
 
     /** The product, or null when Open Food Facts doesn't know the barcode. */
     public Product lookup(String rawCode) {
@@ -48,7 +60,7 @@ public class BarcodeLookupService {
         try {
             HttpResponse<String> res = http.send(
                     HttpRequest.newBuilder(URI.create("https://world.openfoodfacts.org/api/v2/product/" + code
-                                    + ".json?fields=product_name,brands,nutriments,serving_quantity"))
+                                    + ".json?fields=product_name,brands,nutriments,serving_quantity,product_quantity,product_quantity_unit"))
                             .timeout(Duration.ofSeconds(12))
                             .header("User-Agent", USER_AGENT)
                             .header("Accept", "application/json")
@@ -75,6 +87,7 @@ public class BarcodeLookupService {
         String brand = p.path("brands").asString("").split(",")[0].trim();
         String name = (brand + " " + p.path("product_name").asString("").trim()).trim();
         double serving = p.path("serving_quantity").asDouble(0);
+        Double pack = packSize(p);
         return new Product(
                 code,
                 name.isEmpty() ? "Product " + code : name.length() > 50 ? name.substring(0, 50) : name,
@@ -84,7 +97,21 @@ public class BarcodeLookupService {
                 n.path("carbohydrates_100g").asDouble(0),
                 n.path("fiber_100g").asDouble(0),
                 n.path("sugars_100g").asDouble(0),
-                serving > 0 ? serving : null);
+                serving > 0 ? serving : null,
+                pack);
+    }
+
+    /**
+     * The pack's weight in grams (or volume in ml), which Open Food Facts keeps as a plain
+     * number next to its unit; null when it's missing, in another unit or not a real size.
+     */
+    static Double packSize(JsonNode product) {
+        double q = product.path("product_quantity").asDouble(0);
+        String unit = product.path("product_quantity_unit").asString("g").trim().toLowerCase();
+        if (!(unit.isEmpty() || unit.equals("g") || unit.equals("ml")) || q <= 0 || q > 10_000) {
+            return null;
+        }
+        return Math.round(q * 10) / 10.0;
     }
 
     private static ApiException unavailable() {
