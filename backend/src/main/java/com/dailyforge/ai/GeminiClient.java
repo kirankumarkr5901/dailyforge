@@ -7,6 +7,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -29,8 +30,8 @@ import tools.jackson.databind.ObjectMapper;
  * sent: never the user's name, email or id.
  *
  * <p>Gemini answers 503 when a model is overloaded, and free-tier calls are turned away
- * first. So each call tries the chosen model, once more after a short pause, then the
- * fallback model. Each user also has a daily allowance per feature, so one runaway phone
+ * first; each model also has its own small free allowance. So each call walks a list of
+ * models (see {@link GeminiProperties}), moving on when one is busy or used up. Each user also has a daily allowance per feature, so one runaway phone
  * can't use up the project's shared free quota.
  */
 @Component
@@ -38,6 +39,10 @@ public class GeminiClient {
 
     private static final Logger log = LoggerFactory.getLogger(GeminiClient.class);
     private static final String ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions";
+    /** How long a model out of free allowance is skipped; a per-minute limit clears by then. */
+    private static final Duration QUOTA_REST = Duration.ofMinutes(1);
+    /** How long a model code Gemini doesn't know is skipped (a typo in GEMINI_MODELS, a retired model). */
+    private static final Duration UNKNOWN_REST = Duration.ofHours(1);
 
     private final GeminiProperties props;
     private final ObjectMapper json;
@@ -84,50 +89,108 @@ public class GeminiClient {
 
     /** As above, for an image of any type Gemini reads (JPEG, PNG, WebP, HEIC, HEIF). */
     public JsonNode generate(String prompt, byte[] image, String mimeType, Map<String, Object> schema) {
-        requireEnabled();
-        String type = mimeType == null ? "image/jpeg" : mimeType;
-        List<String> attempts = new ArrayList<>(List.of(props.model(), props.model()));
-        if (!props.fallbackModel().equals(props.model())) {
-            attempts.add(props.fallbackModel());
-        }
-        JsonNode interaction = null;
-        for (int i = 0; i < attempts.size() && interaction == null; i++) {
-            if (i > 0) {
-                pause(i == 1 ? 1500 : 500);
-            }
-            interaction = call(attempts.get(i), prompt, image, type, schema, i == attempts.size() - 1);
-        }
-        return answer(interaction);
+        return generate(props.models(), prompt, image, mimeType, schema);
     }
 
-    /** The interaction, or null when the model is busy (or unreachable) and another try is left. */
-    private JsonNode call(
-            String model, String prompt, byte[] image, String mimeType, Map<String, Object> schema, boolean lastTry) {
-        try {
-            HttpResponse<String> res = http.send(
-                    HttpRequest.newBuilder(URI.create(ENDPOINT))
-                            .timeout(Duration.ofSeconds(45))
-                            .header("Content-Type", "application/json")
-                            .header("x-goog-api-key", props.apiKey())
-                            .POST(HttpRequest.BodyPublishers.ofString(requestBody(model, prompt, image, mimeType, schema)))
-                            .build(),
-                    HttpResponse.BodyHandlers.ofString());
-            if (res.statusCode() >= 300) {
-                if (!lastTry && retryable(res.statusCode())) {
-                    log.info("Gemini {} answered {}; trying again", model, res.statusCode());
-                    return null;
+    /**
+     * For reading a meal (owner decision): the Flash models first, which read a plate
+     * better, then the Lite models once their free allowance is used up.
+     */
+    public JsonNode generateMeal(String prompt, byte[] image, String mimeType, Map<String, Object> schema) {
+        return generate(props.mealModels(), prompt, image, mimeType, schema);
+    }
+
+    /**
+     * Tries each model in order. A busy model gets one more try after a short pause; a
+     * model out of free allowance (429), unknown to Gemini (404) or refusing the request
+     * (400) hands over to the next one straight away. The last model's problem is what
+     * the user hears.
+     */
+    private JsonNode generate(
+            List<String> models, String prompt, byte[] image, String mimeType, Map<String, Object> schema) {
+        requireEnabled();
+        String type = mimeType == null ? "image/jpeg" : mimeType;
+        List<String> order = models.stream().filter(m -> !resting(m)).toList();
+        if (order.isEmpty()) {
+            order = models; // all resting: ask anyway rather than refuse unasked
+        }
+        ApiException last = unavailable();
+        for (String model : order) {
+            for (int attempt = 0; attempt < 2; attempt++) {
+                Outcome o = call(model, prompt, image, type, schema);
+                if (o.interaction() != null) {
+                    return answer(o.interaction());
                 }
-                throw failure(res.statusCode(), res.body());
+                last = o.error();
+                if (!o.retry()) {
+                    break;
+                }
+                if (attempt == 0) {
+                    pauseBeforeRetry();
+                }
             }
-            return json.readTree(res.body());
+        }
+        throw last;
+    }
+
+    /** A model's answer, or why not and whether the same model is worth another try. */
+    private record Outcome(JsonNode interaction, ApiException error, boolean retry) {}
+
+    /**
+     * Models just found out of allowance or unknown, and until when to skip them, so each
+     * meal read doesn't first knock on every used-up Flash model.
+     */
+    private final Map<String, Instant> restingUntil = new ConcurrentHashMap<>();
+
+    private boolean resting(String model) {
+        Instant until = restingUntil.get(model);
+        return until != null && Instant.now().isBefore(until);
+    }
+
+    /** Gemini's HTTP answer. */
+    record Reply(int status, String body) {}
+
+    /** One request to Gemini; tests stand in for it. */
+    Reply post(String requestBody) throws Exception {
+        HttpResponse<String> res = http.send(
+                HttpRequest.newBuilder(URI.create(ENDPOINT))
+                        .timeout(Duration.ofSeconds(45))
+                        .header("Content-Type", "application/json")
+                        .header("x-goog-api-key", props.apiKey())
+                        .POST(HttpRequest.BodyPublishers.ofString(requestBody))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        return new Reply(res.statusCode(), res.body());
+    }
+
+    /** The pause before a busy model's second try; tests make it instant. */
+    void pauseBeforeRetry() {
+        pause(1500);
+    }
+
+    private Outcome call(String model, String prompt, byte[] image, String mimeType, Map<String, Object> schema) {
+        try {
+            Reply res = post(requestBody(model, prompt, image, mimeType, schema));
+            int status = res.status();
+            if (status < 300) {
+                return new Outcome(json.readTree(res.body()), null, false);
+            }
+            log.info("Gemini {} answered {}", model, status);
+            ApiException error = failure(status, res.body());
+            if (status == 401 || status == 403) {
+                throw error; // the key itself: no other model will take it
+            }
+            if (status == 429) {
+                restingUntil.put(model, Instant.now().plus(QUOTA_REST));
+            } else if (status == 404) {
+                restingUntil.put(model, Instant.now().plus(UNKNOWN_REST));
+            }
+            return new Outcome(null, error, retryable(status));
         } catch (ApiException e) {
             throw e;
         } catch (Exception e) {
             log.warn("Gemini call to {} failed: {}", model, e.toString());
-            if (!lastTry) {
-                return null;
-            }
-            throw unavailable();
+            return new Outcome(null, unavailable(), true);
         }
     }
 

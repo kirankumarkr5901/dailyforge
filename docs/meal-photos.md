@@ -15,14 +15,19 @@ hidden.
    an API key. The free tier needs no billing account.
 2. On Render, open the API service, **Environment**, and add `GEMINI_API_KEY` with that
    key. Save; Render redeploys.
-3. Optional: set `GEMINI_MODEL` to use a different Gemini model. The default is
-   `gemini-3.5-flash-lite`, the model Google suggests for new projects. `gemini-3.8-flash`
-   may read busy plates better, and it is also free.
+3. Optional: the models. Each model has its own free allowance (see
+   <https://aistudio.google.com/rate-limit>), and the app walks a list, moving on when one
+   is busy, used up or unknown. Two lists, as comma-separated model codes:
+   - `GEMINI_MEAL_MODELS`, for reading a meal (photo, words, "Update nutrition"). Default:
+     `gemini-3.8-flash,gemini-3.6-flash,gemini-3-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite`:
+     the Flash models read a plate better but allow about 20 a day each, so the Lite
+     models take over once they're used up.
+   - `GEMINI_MODELS`, for every other AI feature. Default:
+     `gemini-3.5-flash-lite,gemini-3.1-flash-lite`.
 
-4. Optional: `GEMINI_FALLBACK_MODEL`. When Gemini says the model is overloaded (503,
-   "high demand"), the API tries once more after a short pause, then asks this model
-   instead. Unset, it is whichever of `gemini-3.5-flash-lite` and `gemini-3.8-flash`
-   isn't the main model.
+   A code Gemini doesn't know is skipped for an hour (the server log says
+   `Gemini <code> answered 404`); check the exact code in AI Studio. The old
+   `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL` are no longer read.
 
 Never commit the key or paste it anywhere else.
 

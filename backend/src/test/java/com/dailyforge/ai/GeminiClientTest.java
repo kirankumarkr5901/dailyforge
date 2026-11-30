@@ -49,20 +49,85 @@ class GeminiClientTest {
                 .hasMessageContaining("2 tries");
     }
 
-    /** A busy model falls back to the other one, never to itself; only server trouble is retried. */
+    /** Unset lists fall back to the defaults: Flash first for meals, Lite for the rest. */
     @Test
-    void theFallbackIsTheOtherModel() {
-        assertThat(new GeminiProperties("k", null, null).fallbackModel()).isEqualTo(GeminiProperties.DEFAULT_FALLBACK_MODEL);
-        assertThat(new GeminiProperties("k", "gemini-3.8-flash", null).fallbackModel()).isEqualTo(GeminiProperties.DEFAULT_MODEL);
-        assertThat(new GeminiProperties("k", "a", "b").fallbackModel()).isEqualTo("b");
+    void modelListsDefaultAndAreCleaned() {
+        var defaults = new GeminiProperties("k", null, null);
+        assertThat(defaults.models()).isEqualTo(GeminiProperties.DEFAULT_MODELS);
+        assertThat(defaults.mealModels()).isEqualTo(GeminiProperties.DEFAULT_MEAL_MODELS);
+        assertThat(defaults.mealModels().getFirst()).contains("flash").doesNotContain("lite");
+        assertThat(defaults.models()).allMatch(m -> m.contains("lite"));
+        var set = new GeminiProperties("k", java.util.List.of(" a ", "", "b", "a"), java.util.List.of(""));
+        assertThat(set.models()).containsExactly("a", "b");
+        assertThat(set.mealModels()).isEqualTo(GeminiProperties.DEFAULT_MEAL_MODELS);
         assertThat(GeminiClient.retryable(503)).isTrue();
         assertThat(GeminiClient.retryable(429)).isFalse();
         assertThat(GeminiClient.retryable(400)).isFalse();
     }
 
+    /** A Gemini that answers from a script, recording which model each request named. */
+    private static final class Scripted extends GeminiClient {
+        final java.util.List<String> asked = new java.util.ArrayList<>();
+        final java.util.Map<String, java.util.ArrayDeque<Integer>> statuses = new java.util.HashMap<>();
+
+        Scripted(ObjectMapper json, java.util.List<String> models) {
+            super(new GeminiProperties("k", models, models), json);
+        }
+
+        Scripted answer(String model, Integer... codes) {
+            statuses.put(model, new java.util.ArrayDeque<>(java.util.List.of(codes)));
+            return this;
+        }
+
+        @Override
+        Reply post(String body) {
+            String model = body.replaceFirst("(?s).*\"model\":\"([^\"]+)\".*", "$1");
+            asked.add(model);
+            int status = statuses.getOrDefault(model, new java.util.ArrayDeque<>()).isEmpty()
+                    ? 200
+                    : statuses.get(model).poll();
+            return new Reply(status, status == 200 ? "{\"output_text\":\"{\\\"ok\\\":true}\"}" : "{}");
+        }
+
+        @Override
+        void pauseBeforeRetry() {}
+    }
+
+    @Test
+    void usedUpModelsHandOverToTheNextAndAreSkippedForAWhile() {
+        var g = new Scripted(json, java.util.List.of("flash-a", "flash-b", "lite")).answer("flash-a", 429).answer("flash-b", 429);
+        assertThat(g.generate("p", null, null, java.util.Map.of()).path("ok").asBoolean()).isTrue();
+        assertThat(g.asked).containsExactly("flash-a", "flash-b", "lite");
+        g.asked.clear();
+        g.generate("p", null, null, java.util.Map.of());
+        assertThat(g.asked).containsExactly("lite");
+    }
+
+    @Test
+    void aBusyModelGetsOneMoreTryThenTheNext() {
+        var g = new Scripted(json, java.util.List.of("a", "b")).answer("a", 503, 503);
+        g.generate("p", null, null, java.util.Map.of());
+        assertThat(g.asked).containsExactly("a", "a", "b");
+    }
+
+    @Test
+    void whenEveryModelIsUsedUpTheUserHearsSo() {
+        var g = new Scripted(json, java.util.List.of("a", "b")).answer("a", 429).answer("b", 429);
+        assertThatThrownBy(() -> g.generate("p", null, null, java.util.Map.of()))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("allowance");
+    }
+
+    @Test
+    void aRefusedKeyStopsAtOnce() {
+        var g = new Scripted(json, java.util.List.of("a", "b")).answer("a", 401);
+        assertThatThrownBy(() -> g.generate("p", null, null, java.util.Map.of())).hasMessageContaining("GEMINI_API_KEY");
+        assertThat(g.asked).containsExactly("a");
+    }
+
     @Test
     void withoutAKeyItIsOff() {
-        var off = new GeminiClient(new GeminiProperties("  ", "", ""), json);
+        var off = new GeminiClient(new GeminiProperties("  ", null, null), json);
         assertThat(off.enabled()).isFalse();
         assertThatThrownBy(off::requireEnabled).isInstanceOf(ApiException.class);
     }

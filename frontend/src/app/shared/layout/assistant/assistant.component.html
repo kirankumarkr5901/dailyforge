@@ -1,4 +1,4 @@
-@if (session.isAuthenticated() && ai.enabled()) {
+@if (session.isAuthenticated() && ai.enabled() && session.featureEnabled('ASSISTANT')) {
   <button type="button" class="ask__fab" aria-label="Ask DailyForge" (click)="open.set(true)">
     <lucide-icon [img]="chatIcon" [size]="22" aria-hidden="true" />
   </button>

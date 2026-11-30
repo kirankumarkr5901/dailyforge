@@ -4,7 +4,7 @@
  * comes back when switched on. Home, Workout and Settings are never switchable.
  */
 export type FeatureCode =
-  'NUTRITION' | 'GOALS' | 'FORGE' | 'JOBS' | 'SKILLS' | 'MOBILITY' | 'JOURNAL';
+  'NUTRITION' | 'GOALS' | 'FORGE' | 'JOBS' | 'SKILLS' | 'MOBILITY' | 'JOURNAL' | 'ASSISTANT';
 
 export const FEATURES: readonly { code: FeatureCode; label: string; hint: string }[] = [
   {
@@ -21,5 +21,10 @@ export const FEATURES: readonly { code: FeatureCode; label: string; hint: string
     code: 'JOURNAL',
     label: 'Journal',
     hint: 'The daily journal and its evening reminder on Home.',
+  },
+  {
+    code: 'ASSISTANT',
+    label: 'Ask DailyForge',
+    hint: 'The AI chat button on every screen.',
   },
 ];
