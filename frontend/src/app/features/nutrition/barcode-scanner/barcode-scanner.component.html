@@ -29,13 +29,27 @@
             label="How much you had"
             [decimals]="1"
             suffix="g"
-            [hint]="p.servingG ? 'One serving is ' + p.servingG + ' g.' : null"
+            [hint]="p.packG ? null : p.servingG ? 'One serving is ' + p.servingG + ' g.' : null"
             [min]="1"
             [max]="2000"
             [step]="5"
             [ngModel]="servingG()"
             (ngModelChange)="servingG.set($event)"
           />
+          @if (presets().length) {
+            <div class="scan__presets" role="group" aria-label="Quick amounts">
+              @for (q of presets(); track q.label) {
+                <button
+                  type="button"
+                  class="scan__preset"
+                  [attr.aria-pressed]="servingG() === q.g"
+                  (click)="servingG.set(q.g)"
+                >
+                  {{ q.label }}
+                </button>
+              }
+            </div>
+          }
           @if (serving(); as s) {
             <p class="scan__totals">
               {{ s.grams }} g protein · {{ s.kcal }} kcal · {{ s.carbsG }} g carbs · {{ s.fatG }} g

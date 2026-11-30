@@ -31,6 +31,7 @@ interface Product {
   name: string;
   per100: NutritionAmounts;
   servingG: number | null;
+  packG: number | null;
 }
 
 /** The browser's own barcode reader, where it exists (Chrome on Android). */
@@ -107,6 +108,19 @@ export class BarcodeScannerComponent {
       fiberG: r(p.per100.fiberG),
       sugarG: r(p.per100.sugarG),
     };
+  });
+
+  /** Quick amounts under the stepper: the whole pack, one serving and 100 g, as known. */
+  protected readonly presets = computed<{ label: string; g: number }[]>(() => {
+    const p = this.product();
+    if (!p) return [];
+    const list: { label: string; g: number }[] = [];
+    if (p.packG) list.push({ label: `Whole pack · ${p.packG} g`, g: p.packG });
+    if (p.servingG && p.servingG !== p.packG) {
+      list.push({ label: `1 serving · ${p.servingG} g`, g: p.servingG });
+    }
+    if (p.packG !== 100 && p.servingG !== 100) list.push({ label: '100 g', g: 100 });
+    return list.length > 1 ? list : [];
   });
 
   private stream: MediaStream | null = null;
@@ -251,8 +265,10 @@ export class BarcodeScannerComponent {
           sugarG: p.sugarG,
         },
         servingG: p.servingG,
+        packG: p.packG ?? null,
       });
-      this.servingG.set(Math.round((p.servingG ?? 100) * 10) / 10 || 100);
+      // Owner request: start at the whole pack (75 g pack, 75 g), else one serving, else 100 g.
+      this.servingG.set(Math.round((p.packG ?? p.servingG ?? 100) * 10) / 10 || 100);
       this.status.set('found');
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 404) {

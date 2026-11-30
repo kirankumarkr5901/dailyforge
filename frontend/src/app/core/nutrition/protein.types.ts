@@ -125,4 +125,6 @@ export interface BarcodeProduct {
   sugarG: number;
   /** The product's own serving size in grams, when it has one. */
   servingG: number | null;
+  /** The whole pack's weight in grams (ml for drinks), when Open Food Facts has it. */
+  packG?: number | null;
 }
