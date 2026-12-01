@@ -231,9 +231,7 @@ public final class WorkoutDtos {
             /** The plan row this card comes from, for editing its targets; null on a freeform session. */
             UUID planExerciseId,
             /** Rest between sets for this exercise; null means the default rest. */
-            Integer restSeconds,
-            /** From the plan's Spare list: shown under "If you have time", never required. */
-            boolean spare) {}
+            Integer restSeconds) {}
 
     /** "Last time: 4 x 8 at 60 kg, every set on target. Try 62.5 kg." */
     public record ProgressionResponse(

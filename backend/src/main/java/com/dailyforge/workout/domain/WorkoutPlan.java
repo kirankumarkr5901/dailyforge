@@ -89,6 +89,9 @@ public class WorkoutPlan {
     }
 
     public String labelFor(int dayIndex) {
+        if (dayIndex == 0) {
+            return "Spare"; // the plan's extras (owner request), not a plan day
+        }
         List<String> labels = labelList();
         if (dayIndex >= 1 && dayIndex <= labels.size()) {
             String label = labels.get(dayIndex - 1);

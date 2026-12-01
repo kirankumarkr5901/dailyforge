@@ -146,8 +146,7 @@ public class WorkoutSetService {
         PointsResult reconciled = points.reconcile(userId, new ReconcileScope.ExercisePr(userId, exerciseId));
         PointsResult completion = completeOnTarget(session, exerciseId, setNumber, userId);
         PointsResult week = points.reconcile(userId, muscleWeek(userId, session.getOccurredOn()));
-        PointsResult spare = points.reconcile(userId, new ReconcileScope.SpareDay(userId, session.getOccurredOn()));
-        return new SetWrite(set, PointsResult.combine(List.of(reconciled, completion, week, spare)));
+        return new SetWrite(set, PointsResult.combine(List.of(reconciled, completion, week)));
     }
 
     @Transactional
@@ -179,8 +178,7 @@ public class WorkoutSetService {
 
         PointsResult pr = points.reconcile(userId, new ReconcileScope.ExercisePr(userId, set.getExerciseId()));
         PointsResult week = points.reconcile(userId, muscleWeek(userId, dateOf(set)));
-        PointsResult spare = points.reconcile(userId, new ReconcileScope.SpareDay(userId, dateOf(set)));
-        return PointsResult.combine(List.of(pr, week, spare));
+        return PointsResult.combine(List.of(pr, week));
     }
 
     /** The weekly sets-per-muscle targets for the week a set falls in. */

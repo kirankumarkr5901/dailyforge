@@ -10,8 +10,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import {
-  ChevronDown,
-  ChevronUp,
   LucideAngularModule,
   Plus,
   Settings2,
@@ -150,8 +148,6 @@ export class WorkoutsPageComponent {
   protected readonly settingsIcon = Settings2;
   protected readonly timerIcon = TimerReset;
   protected readonly targetIcon = Target;
-  protected readonly chevronDownIcon = ChevronDown;
-  protected readonly chevronUpIcon = ChevronUp;
   /** Templates cannot call the global String() directly. */
   protected readonly String = String;
 
@@ -228,7 +224,12 @@ export class WorkoutsPageComponent {
     if (!plan) {
       return [];
     }
-    return plan.dayLabels.map((label, i) => ({ value: String(i + 1), label }));
+    // Spare (day 0) last (owner request): the plan's extras, logged like any day but
+    // never a plan day, so it doesn't move the rotation.
+    return [
+      ...plan.dayLabels.map((label, i) => ({ value: String(i + 1), label })),
+      { value: '0', label: 'Spare' },
+    ];
   });
 
   protected readonly planOptions = computed<readonly DfSelectOption[]>(() =>
@@ -240,27 +241,8 @@ export class WorkoutsPageComponent {
    * exercise scheduled. Counted per exercise rather than per set because the plan names
    * exercises, not set totals — "4 of 6 exercises" is a fact, "12 of ? sets" is not.
    */
-  /** The day's own exercises; spare ones (owner request) are optional and kept apart. */
-  protected readonly dayExercises = computed<ExerciseBoardEntry[]>(() =>
-    (this.workoutSession()?.exercises ?? []).filter((e) => !e.spare),
-  );
-
-  /** The plan's Spare list, under "If you have time"; the muscle chips filter it too. */
-  protected readonly spareExercises = computed<ExerciseBoardEntry[]>(() => {
-    const filter = this.muscleFilter();
-    return (this.workoutSession()?.exercises ?? [])
-      .filter((e) => e.spare && (!filter || e.muscleGroups.includes(filter)))
-      .sort((a, b) => RANK[statusOf(a)] - RANK[statusOf(b)]);
-  });
-
-  /** Folded until opened, or open by itself once a spare exercise has a set. */
-  protected readonly spareOpen = signal<boolean | null>(null);
-  protected readonly spareShown = computed(
-    () => this.spareOpen() ?? this.spareExercises().some((e) => e.sets.length > 0),
-  );
-
   protected readonly dayProgress = computed(() => {
-    const exercises = this.dayExercises();
+    const exercises = this.workoutSession()?.exercises ?? [];
     // Finished, not merely started: the bar answers "how much of today is behind me",
     // and an exercise you are one set into is not behind you.
     const done = exercises.filter((e) => statusOf(e) === 'done').length;
@@ -275,7 +257,7 @@ export class WorkoutsPageComponent {
    * not yet finished, and "done by" appears only while looking at today.
    */
   protected readonly timeEstimate = computed(() => {
-    const exercises = this.dayExercises();
+    const exercises = this.workoutSession()?.exercises ?? [];
     if (exercises.length === 0) {
       return null;
     }
@@ -307,7 +289,7 @@ export class WorkoutsPageComponent {
    * say you are done with it.
    */
   protected readonly sortedExercises = computed<ExerciseBoardEntry[]>(() => {
-    const exercises = this.dayExercises();
+    const exercises = this.workoutSession()?.exercises ?? [];
     return [...exercises].sort((a, b) => RANK[statusOf(a)] - RANK[statusOf(b)]);
   });
 
@@ -520,7 +502,8 @@ export class WorkoutsPageComponent {
         pick && pick.planId === plan.id && pick.date === suggestion.date
           ? pick.dayIndex
           : suggestion.dayIndex;
-      this.selectedDayIndex.set(Math.min(Math.max(1, day), plan.dayCount));
+      // The Spare day (0) is only ever picked by hand, never suggested.
+      this.selectedDayIndex.set(day === 0 ? 0 : Math.min(Math.max(1, day), plan.dayCount));
     } catch {
       // No suggestion (offline): keep whatever day is showing.
     }
