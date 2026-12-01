@@ -72,7 +72,7 @@ public class RefreshTokenService {
     public Rotation rotate(String rawToken, String deviceLabel) {
         RefreshToken existing =
                 repository
-                        .findByTokenHash(hash(rawToken))
+                        .findForRotation(hash(rawToken))
                         .orElseThrow(
                                 () ->
                                         new ApiException(
@@ -96,10 +96,22 @@ public class RefreshTokenService {
             // that is a race, so refuse this one request and leave the winner's session
             // intact. Anything else — reused long after, or a successor already gone —
             // still looks like theft and still ends every session.
-            if (isBenignRace(existing, now)) {
+            if (existing.getRevokedAt() == null) {
+                // Merely expired, never revoked: an old device waking up, not a theft.
+                // Ending every other session for that signed people out of their phone
+                // because a tablet left in a drawer woke up.
                 throw new ApiException(
                         ErrorCode.AUTH_TOKEN_EXPIRED,
                         HttpStatus.UNAUTHORIZED,
+                        "That session has ended. Sign in again.");
+            }
+            if (isBenignRace(existing, now)) {
+                // 409, not 401: the session is fine, only this copy of the token is old.
+                // A 401 here read as "signed out" on the phone and cleared the tokens the
+                // winning refresh had just stored.
+                throw new ApiException(
+                        ErrorCode.CONFLICT,
+                        HttpStatus.CONFLICT,
                         "That token was already refreshed. Retry with the current one.");
             }
 

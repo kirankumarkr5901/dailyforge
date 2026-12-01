@@ -34,7 +34,11 @@ export class JobApi {
    * Edits an application. `version` is the copy being edited — the server refuses the
    * write if another device has changed it since (see StaleWrite on the backend).
    */
-  update(id: string, payload: UpdateApplicationPayload, version?: number): Observable<JobApplication> {
+  update(
+    id: string,
+    payload: UpdateApplicationPayload,
+    version?: number,
+  ): Observable<JobApplication> {
     return this.http.patch<JobApplication>(`${this.base}/jobs/${id}`, payload, ifMatch(version));
   }
 

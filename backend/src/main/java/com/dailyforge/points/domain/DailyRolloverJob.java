@@ -48,7 +48,13 @@ public class DailyRolloverJob {
     @Scheduled(cron = "0 5 * * * *")
     public void run() {
         for (UserZone user : users.listActive()) {
-            settleUser(user);
+            try {
+                settleUser(user);
+            } catch (RuntimeException e) {
+                // One user's bad day must not stop everyone after them; their days are
+                // retried next hour (the participants reconcile, so a replay is safe).
+                log.warn("Rollover for user {} failed: {}", user.userId(), e.toString());
+            }
         }
     }
 

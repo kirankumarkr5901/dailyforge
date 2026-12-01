@@ -53,7 +53,9 @@ export class OnboardingService {
     this._open.set(false);
     if (this.session.isAuthenticated()) {
       try {
-        const settings = await firstValueFrom(this.authApi.updateSettings({ onboardingCompleted: true }));
+        const settings = await firstValueFrom(
+          this.authApi.updateSettings({ onboardingCompleted: true }),
+        );
         const user = this.session.user();
         if (user) {
           this.session.patchUser({ ...user, settings });

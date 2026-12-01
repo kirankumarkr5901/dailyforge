@@ -3,7 +3,13 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ifMatch } from '../sync/if-match';
-import { CreateRewardPayload, Redemption, RedeemResponse, RefundResponse, Reward } from './reward.types';
+import {
+  CreateRewardPayload,
+  Redemption,
+  RedeemResponse,
+  RefundResponse,
+  Reward,
+} from './reward.types';
 
 @Injectable({ providedIn: 'root' })
 export class RewardApi {

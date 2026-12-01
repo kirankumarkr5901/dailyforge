@@ -62,7 +62,11 @@ export class PushService {
   async disableHere(): Promise<void> {
     const sub = this.swPush ? await firstValueFrom(this.swPush.subscription) : null;
     if (sub) {
-      await firstValueFrom(this.http.delete<void>(`${this.base}/push/subscriptions`, { body: { endpoint: sub.endpoint } }));
+      await firstValueFrom(
+        this.http.delete<void>(`${this.base}/push/subscriptions`, {
+          body: { endpoint: sub.endpoint },
+        }),
+      );
       await this.swPush!.unsubscribe();
     }
     this.subscribedHere.set(false);
@@ -80,7 +84,9 @@ export class PushService {
   /** Fire and forget: the in-app timer still works if this does not. */
   scheduleRest(seconds: number): void {
     if (!this.subscribedHere() || seconds < 1) return;
-    this.http.post<void>(`${this.base}/push/rest`, { seconds: Math.min(900, Math.round(seconds)) }).subscribe({ error: () => {} });
+    this.http
+      .post<void>(`${this.base}/push/rest`, { seconds: Math.min(900, Math.round(seconds)) })
+      .subscribe({ error: () => {} });
   }
 
   cancelRest(): void {

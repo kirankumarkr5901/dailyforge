@@ -48,7 +48,10 @@ export class ChallengesApi {
   }
 
   claim(id: string): Observable<{ challenge: Challenge; points: PointsEnvelope }> {
-    return this.http.post<{ challenge: Challenge; points: PointsEnvelope }>(`${this.base}/challenges/${id}/claim`, {});
+    return this.http.post<{ challenge: Challenge; points: PointsEnvelope }>(
+      `${this.base}/challenges/${id}/claim`,
+      {},
+    );
   }
 
   /** Structural: needs "Enable edit". The habit and its history stay. */

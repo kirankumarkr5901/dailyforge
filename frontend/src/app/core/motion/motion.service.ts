@@ -30,7 +30,9 @@ export class MotionService {
     if (choice !== 'SYSTEM') {
       return choice === 'REDUCED';
     }
-    return this.document.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches ?? false;
+    return (
+      this.document.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches ?? false
+    );
   }
 
   private apply(choice: MotionChoice): void {

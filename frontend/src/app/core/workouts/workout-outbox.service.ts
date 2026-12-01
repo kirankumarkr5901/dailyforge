@@ -35,6 +35,17 @@ export function isOffline(error: unknown): boolean {
 }
 
 /**
+ * Worth sending again later rather than dropping: no signal, a server waking up or busy
+ * (408, 429, 5xx), or a session being refreshed (401). Only a real refusal (400, 403,
+ * 404, 409) drops a queued write.
+ */
+export function worthRetrying(error: unknown): boolean {
+  if (!(error instanceof HttpErrorResponse)) return false;
+  const s = error.status;
+  return s === 0 || s === 401 || s === 408 || s === 429 || s >= 500;
+}
+
+/**
  * Workout writes made with no signal (a basement gym): kept on this phone, in order,
  * and sent when the connection returns. Each set carries its own id, so a send that
  * reached the server even though its answer was lost is never saved twice when retried.
@@ -94,8 +105,8 @@ export class WorkoutOutboxService {
           }
           sent++;
         } catch (error) {
-          if (isOffline(error)) {
-            break; // still no signal; try again later
+          if (worthRetrying(error)) {
+            break; // no signal, or the server is waking up: try again later
           }
           this.toasts.show(
             next.kind === 'set'

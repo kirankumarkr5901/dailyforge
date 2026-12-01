@@ -3,7 +3,14 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { LogicalDate } from '../time/logical-date';
-import { DailySummary, DayDetail, HomeSummary, Quote, WeekReview, WeeklyCoachReview } from './home.types';
+import {
+  DailySummary,
+  DayDetail,
+  HomeSummary,
+  Quote,
+  WeekReview,
+  WeeklyCoachReview,
+} from './home.types';
 
 @Injectable({ providedIn: 'root' })
 export class HomeApi {
@@ -21,12 +28,16 @@ export class HomeApi {
 
   /** The Monday-to-Sunday week containing `date`, in a few numbers. */
   week(date: LogicalDate): Observable<WeekReview> {
-    return this.http.get<WeekReview>(`${this.base}/insights/week`, { params: new HttpParams().set('date', date) });
+    return this.http.get<WeekReview>(`${this.base}/insights/week`, {
+      params: new HttpParams().set('date', date),
+    });
   }
 
   /** Null when AI is off or the week hasn't reached its Sunday yet (the server answers 204). */
   coach(date: LogicalDate): Observable<WeeklyCoachReview | null> {
-    return this.http.get<WeeklyCoachReview | null>(`${this.base}/insights/coach`, { params: new HttpParams().set('date', date) });
+    return this.http.get<WeeklyCoachReview | null>(`${this.base}/insights/coach`, {
+      params: new HttpParams().set('date', date),
+    });
   }
 
   heatmap(from: LogicalDate, to: LogicalDate): Observable<DailySummary[]> {

@@ -49,7 +49,9 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   // ever ran — so signing in again failed with the same 401 that caused the problem,
   // and the only escape was clearing site data. Locked out by the credential you were
   // trying to replace.
-  const isAuthEndpoint = /\/auth\/(login|signup|refresh|google)/.test(request.url);
+  // Every /auth/ endpoint is public. Logout sent an expired token, which the server
+  // refused before revoking anything, so the refresh token lived on after signing out.
+  const isAuthEndpoint = /\/auth\//.test(request.url);
   const authed =
     isOurApi && !isAuthEndpoint ? withToken(request, storage.read()?.accessToken) : request;
 
@@ -137,7 +139,17 @@ function retryAfterRefresh(
         // treating that as a genuine expiry, check whether storage has since moved on:
         // if another attempt already won and rotated it, this failure is stale, not
         // real, and the session is actually still fine.
-        const current = storage.read();
+        let current = storage.read();
+        if (
+          error instanceof HttpErrorResponse &&
+          error.status === 409 &&
+          current?.refreshToken === tokens.refreshToken
+        ) {
+          // Another tab or the installed app won this refresh: give it a moment to store
+          // the new tokens, then carry on with them.
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+          current = storage.read();
+        }
         if (current && current.refreshToken !== tokens.refreshToken) {
           outcome.next({ token: current.accessToken });
           return current.accessToken;
