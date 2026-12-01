@@ -57,6 +57,7 @@ public class BodyInsightService {
     private final WeeklyVolumeService volume;
     private final DayService dayService;
     private final IdentityService identity;
+    private final ScaleReadingService scale;
     private final Map<String, Direction> today = new ConcurrentHashMap<>();
 
     public BodyInsightService(
@@ -66,7 +67,9 @@ public class BodyInsightService {
             WorkoutSetRepository sets,
             WeeklyVolumeService volume,
             DayService dayService,
-            IdentityService identity) {
+            IdentityService identity,
+            ScaleReadingService scale) {
+        this.scale = scale;
         this.jdbc = jdbc;
         this.body = body;
         this.gemini = gemini;
@@ -187,6 +190,29 @@ public class BodyInsightService {
         if (fat.size() >= 2) {
             f.append("Body fat (Navy estimate): ").append(fat.get(0).pct()).append(" -> ").append(fat.get(fat.size() - 1).pct()).append(" %\n");
         }
+        // Smart-scale readings in the same window (owner request): composition, not just weight.
+        List<ScaleReadingService.Reading> scans = scale.list(userId, 60).stream()
+                .filter(r -> !r.date().isBefore(from))
+                .sorted(Comparator.comparing(ScaleReadingService.Reading::date))
+                .toList();
+        if (scans.size() >= 2) {
+            ScaleReadingService.Reading a = scans.get(0);
+            ScaleReadingService.Reading z = scans.get(scans.size() - 1);
+            f.append("Smart scale, ").append(a.date()).append(" to ").append(z.date()).append(" (").append(scans.size())
+                    .append(" readings; consumer scales are noisy, trust direction over exact values):\n");
+            scaleLine(f, "Body fat %", a.bodyFatPct(), z.bodyFatPct());
+            scaleLine(f, "Muscle mass kg", a.muscleMassKg(), z.muscleMassKg());
+            scaleLine(f, "Body water %", a.bodyWaterPct(), z.bodyWaterPct());
+            scaleLine(f, "Visceral fat level", a.visceralFat(), z.visceralFat());
+            scaleLine(f, "Subcutaneous fat %", a.subcutaneousFatPct(), z.subcutaneousFatPct());
+            scaleLine(f, "Protein %", a.proteinPct(), z.proteinPct());
+            scaleLine(f, "BMR kcal", a.bmrKcal(), z.bmrKcal());
+        } else if (scans.size() == 1) {
+            ScaleReadingService.Reading z = scans.get(0);
+            f.append("Smart scale (one reading, ").append(z.date()).append("): body fat ").append(z.bodyFatPct())
+                    .append(" %, muscle mass ").append(z.muscleMassKg()).append(" kg, visceral fat ").append(z.visceralFat())
+                    .append('\n');
+        }
         List<WorkoutSet> training = sets.findAllForUserBetween(userId, from, d);
         f.append("Training: ").append(training.size()).append(" sets in 8 weeks; this week by muscle: ")
                 .append(volume.forWeekOf(userId, d).muscles().stream().map(m -> m.group() + " " + m.sets()).toList()).append('\n');
@@ -194,7 +220,8 @@ public class BodyInsightService {
         String prompt = "You are a sensible body-composition coach. From the measured changes below, say whether this "
                 + "person is heading the right way for their goal. Waist down with weight down suggests fat loss; arms or "
                 + "chest up with stable waist suggests muscle gain; for RECOMP, waist down while arms/chest hold or rise is "
-                + "good even if weight is flat. Be honest about noise (a few entries, small changes). No medical advice.\n"
+                + "good even if weight is flat. When smart-scale readings are given, weigh body fat % and muscle mass trends "
+                + "over tape alone. Be honest about noise (a few entries, small changes). No medical advice.\n"
                 + "verdict: ON_TRACK, MIXED or OFF_TRACK. summary: 1-2 sentences. points: up to 4 short, specific "
                 + "observations or next steps.\n\n" + f;
         Map<String, Object> props = new LinkedHashMap<>();
@@ -205,6 +232,12 @@ public class BodyInsightService {
         today.keySet().removeIf(k -> k.startsWith(userId + "|"));
         today.put(key, result);
         return result;
+    }
+
+    private static void scaleLine(StringBuilder f, String name, Number from, Number to) {
+        if (from != null && to != null) {
+            f.append("  ").append(name).append(": ").append(from).append(" -> ").append(to).append('\n');
+        }
     }
 
     static Direction parse(JsonNode a) {
