@@ -71,7 +71,9 @@ public class WorkoutBoardService {
             /** Present only when last time hit every target: time to go up in weight. */
             ProgressionCalculator.Suggestion progression,
             UUID planExerciseId,
-            Integer restSeconds) {}
+            Integer restSeconds,
+            /** From the plan's Spare list (owner request): "if you have time", never required. */
+            boolean spare) {}
 
     @Transactional(readOnly = true)
     public List<BoardExercise> board(UUID userId, WorkoutSession session) {
@@ -96,7 +98,23 @@ public class WorkoutBoardService {
                         planned.put(pe.getExerciseId(), pe);
                     });
         }
-        loggedSets.forEach(s -> exerciseIds.add(s.getExerciseId()));
+        // The plan's Spare list (day 0), after the day's own exercises: optional extras for
+        // when there's time (owner request). One already on this day stays a day exercise.
+        Map<UUID, PlanExercise> spare = new java.util.LinkedHashMap<>();
+        if (session.getPlanId() != null && session.getDayIndex() != null && session.getDayIndex() != 0) {
+            planExercises
+                    .findAllByPlanIdAndDayIndexOrderBySortOrderAsc(session.getPlanId(), 0)
+                    .forEach(pe -> {
+                        if (!planned.containsKey(pe.getExerciseId())) {
+                            spare.put(pe.getExerciseId(), pe);
+                        }
+                    });
+        }
+        loggedSets.stream()
+                .map(WorkoutSet::getExerciseId)
+                .filter(id -> !spare.containsKey(id))
+                .forEach(exerciseIds::add);
+        exerciseIds.addAll(spare.keySet());
 
         List<BoardExercise> board = new ArrayList<>();
         for (UUID exerciseId : exerciseIds) {
@@ -105,7 +123,8 @@ public class WorkoutBoardService {
                 continue;
             }
             List<WorkoutSet> sets = loggedSets.stream().filter(s -> s.getExerciseId().equals(exerciseId)).toList();
-            PlanExercise pe = planned.get(exerciseId);
+            boolean isSpare = spare.containsKey(exerciseId);
+            PlanExercise pe = isSpare ? spare.get(exerciseId) : planned.get(exerciseId);
             Integer plannedSets = pe == null ? null : pe.getTargetSets();
             Integer targetSets = deloadWeek ? DeloadService.deloadSets(plannedSets) : plannedSets;
             Integer targetReps = pe == null ? null : pe.getTargetReps();
@@ -130,7 +149,8 @@ public class WorkoutBoardService {
                                             .progression(userId, exercise, targetSets, repsToProgress, session.getOccurredOn())
                                             .orElse(null),
                             pe == null ? null : pe.getId(),
-                            pe == null ? null : pe.getRestSeconds()));
+                            pe == null ? null : pe.getRestSeconds(),
+                            isSpare));
         }
         return board;
     }

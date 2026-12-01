@@ -84,7 +84,10 @@ interface GoogleWindow extends Window {
   google?: {
     accounts: {
       id: {
-        initialize(config: { client_id: string; callback: (r: GoogleCredentialResponse) => void }): void;
+        initialize(config: {
+          client_id: string;
+          callback: (r: GoogleCredentialResponse) => void;
+        }): void;
         renderButton(container: HTMLElement, options: Record<string, unknown>): void;
       };
     };

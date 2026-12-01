@@ -1,8 +1,26 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { ArchiveRestore, GripVertical, LucideAngularModule, Plus, Settings2, SquarePen, Star, Trash2 } from 'lucide-angular';
+import {
+  ArchiveRestore,
+  GripVertical,
+  LucideAngularModule,
+  Plus,
+  Settings2,
+  SquarePen,
+  Star,
+  Trash2,
+} from 'lucide-angular';
 import { AiPlanBuilderComponent } from '../ai-plan-builder/ai-plan-builder.component';
 import { AiStatusService } from '../../../core/ai/ai-status.service';
 import { SessionStore } from '../../../core/auth/session.store';
@@ -23,14 +41,17 @@ import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.compon
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
 import { DfIconButtonComponent } from '../../../shared/ui/df-icon-button/df-icon-button.component';
 import { DfInputComponent } from '../../../shared/ui/df-input/df-input.component';
-import { DfSelectComponent, DfSelectOption } from '../../../shared/ui/df-select/df-select.component';
+import {
+  DfSelectComponent,
+  DfSelectOption,
+} from '../../../shared/ui/df-select/df-select.component';
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
 import { DfStepperInputComponent } from '../../../shared/ui/df-stepper-input/df-stepper-input.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 import { ExercisePickerSheetComponent } from '../exercise-picker-sheet/exercise-picker-sheet.component';
 
 /**
- * Plans and days (spec §8.2). Day 0 is rendered as "Extras" — the bucket for exercises
+ * Plans and days (spec §8.2). Day 0 is rendered as "Spare" (owner request: done if there's time) — the bucket for exercises
  * attached to a plan but not yet placed on a real day.
  *
  * Exercises within a day are drag-reordered by their handle, and that order is what the
@@ -102,7 +123,9 @@ export class PlanManagerSheetComponent {
   protected readonly editingPlanName = signal(false);
   protected readonly planNameDraft = signal('');
 
-  protected readonly selectedPlan = computed(() => this.plans().find((p) => p.id === this.selectedPlanId()) ?? null);
+  protected readonly selectedPlan = computed(
+    () => this.plans().find((p) => p.id === this.selectedPlanId()) ?? null,
+  );
 
   /** Every place an exercise can be moved to — Extras plus every real day — for the
    * "Move to" select on each plan-exercise row. */
@@ -112,7 +135,7 @@ export class PlanManagerSheetComponent {
       return [];
     }
     return [
-      { value: '0', label: 'Extras' },
+      { value: '0', label: 'Spare' },
       ...plan.dayLabels.map((label, i) => ({ value: String(i + 1), label })),
     ];
   });
@@ -166,7 +189,9 @@ export class PlanManagerSheetComponent {
    * the order is sent afterwards, because a drag that waits on a cold API feels broken.
    * A failure reloads the plans, which puts the row back where it came from.
    */
-  protected async onExerciseDropped(event: CdkDragDrop<{ plan: WorkoutPlan; dayIndex: number }>): Promise<void> {
+  protected async onExerciseDropped(
+    event: CdkDragDrop<{ plan: WorkoutPlan; dayIndex: number }>,
+  ): Promise<void> {
     const { plan, dayIndex } = event.container.data;
     if (event.previousIndex === event.currentIndex) {
       return;
@@ -183,7 +208,13 @@ export class PlanManagerSheetComponent {
     this.plans.update((plans) => plans.map((p) => (p.id === plan.id ? updated : p)));
 
     try {
-      await firstValueFrom(this.api.reorderDay(plan.id, dayIndex, reordered.map((e) => e.id)));
+      await firstValueFrom(
+        this.api.reorderDay(
+          plan.id,
+          dayIndex,
+          reordered.map((e) => e.id),
+        ),
+      );
       this.changed.emit();
     } catch {
       this.toasts.show('Could not save that order. Putting it back.', { tone: 'penalty' });
@@ -207,7 +238,9 @@ export class PlanManagerSheetComponent {
     }
     this.creating.set(true);
     try {
-      const plan = await firstValueFrom(this.api.createPlan(this.newPlanName().trim(), this.newPlanDays()));
+      const plan = await firstValueFrom(
+        this.api.createPlan(this.newPlanName().trim(), this.newPlanDays()),
+      );
       this.newPlanName.set('');
       this.newPlanDays.set(3);
       await this.refresh();
@@ -303,7 +336,11 @@ export class PlanManagerSheetComponent {
     this.changed.emit();
   }
 
-  protected async moveToDay(planId: string, planExerciseId: string, dayIndex: string): Promise<void> {
+  protected async moveToDay(
+    planId: string,
+    planExerciseId: string,
+    dayIndex: string,
+  ): Promise<void> {
     await firstValueFrom(this.api.moveExercise(planId, planExerciseId, Number(dayIndex)));
     await this.refresh();
     this.changed.emit();
@@ -332,7 +369,9 @@ export class PlanManagerSheetComponent {
         targetSets: this.targetSetsDraft() || null,
         targetReps: this.targetRepsDraft() || null,
         targetRepsMax:
-          this.targetRepsDraft() && this.targetRepsMaxDraft() > this.targetRepsDraft() ? this.targetRepsMaxDraft() : null,
+          this.targetRepsDraft() && this.targetRepsMaxDraft() > this.targetRepsDraft()
+            ? this.targetRepsMaxDraft()
+            : null,
         notes: this.notesDraft().trim() || null,
         restSeconds: this.restDraft() || null,
       }),

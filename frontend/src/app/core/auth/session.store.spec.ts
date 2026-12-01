@@ -54,9 +54,7 @@ describe('SessionStore', () => {
   beforeEach(() => {
     api = {
       me: vi.fn(() => of(user)),
-      login: vi.fn(() =>
-        of({ accessToken: 'a', expiresInSeconds: 900, refreshToken: 'r', user }),
-      ),
+      login: vi.fn(() => of({ accessToken: 'a', expiresInSeconds: 900, refreshToken: 'r', user })),
       logout: vi.fn(() => of(void 0)),
       capabilities: vi.fn(() => of({ passwordEnabled: true, googleEnabled: false })),
     };
@@ -105,6 +103,26 @@ describe('SessionStore', () => {
     expect(store.status()).toBe('anonymous');
     // Leaving a dead token behind means every later request fails in the same way.
     expect(storage.read()).toBeNull();
+  });
+
+  it('keeps the session when the server is only out of reach, and tries again', async () => {
+    vi.useFakeTimers();
+    try {
+      storage.write({ accessToken: 'a', refreshToken: 'r' });
+      api.me
+        .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 0 })))
+        .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 503 })))
+        .mockReturnValue(of(user));
+
+      const restoring = store.restore();
+      await vi.advanceTimersByTimeAsync(10_000);
+      await restoring;
+
+      expect(store.isAuthenticated()).toBe(true);
+      expect(storage.read()).toEqual({ accessToken: 'a', refreshToken: 'r' });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('stores tokens on login and exposes the user', async () => {

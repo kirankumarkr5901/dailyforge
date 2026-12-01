@@ -7,147 +7,177 @@
     }
 
     @if (session.editingEnabled()) {
-    @if (plans().length > 0) {
-      <df-select
-        label="Plan"
-        [options]="planOptions()"
-        [ngModel]="selectedPlanId()"
-        (ngModelChange)="selectedPlanId.set($event)"
-      />
+      @if (plans().length > 0) {
+        <df-select
+          label="Plan"
+          [options]="planOptions()"
+          [ngModel]="selectedPlanId()"
+          (ngModelChange)="selectedPlanId.set($event)"
+        />
 
-      @if (selectedPlan(); as plan) {
-        @if (editingPlanName()) {
-          <div class="plan-manager__rename-row">
-            <df-input
-              label="Plan name"
-              [ngModel]="planNameDraft()"
-              (ngModelChange)="planNameDraft.set($event)"
-            />
-            <button dfButton type="button" variant="primary" (click)="savePlanName(plan.id)">Save</button>
-            <button dfButton type="button" variant="ghost" (click)="cancelRenamingPlan()">Cancel</button>
-          </div>
-        }
-
-        <div class="plan-manager__plan-actions">
-          @if (!plan.isActive) {
-            <button dfButton type="button" variant="secondary" (click)="activate(plan.id)">Make active</button>
-          }
-          <button dfButton type="button" variant="ghost" (click)="startRenamingPlan(plan.name)">
-            <lucide-icon [img]="editIcon" [size]="16" aria-hidden="true" />
-            Rename
-          </button>
-          <button dfButton type="button" variant="ghost" (click)="archive(plan.id)">Archive</button>
-        </div>
-
-        @for (label of plan.dayLabels; track $index) {
-          <df-card>
-            @if (editingDayIndex() === $index + 1) {
-              <div class="plan-manager__rename-row">
-                <df-input
-                  label="Day name"
-                  [ngModel]="dayLabelDraft()"
-                  (ngModelChange)="dayLabelDraft.set($event)"
-                />
-                <button dfButton type="button" variant="primary" (click)="saveDayLabel(plan.id)">Save</button>
-                <button dfButton type="button" variant="ghost" (click)="cancelRenamingDay()">Cancel</button>
-              </div>
-            } @else {
-              <div class="plan-manager__day-header">
-                <button
-                  type="button"
-                  class="plan-manager__day-title plan-manager__day-title--editable"
-                  (click)="startRenamingDay($index + 1, label)"
-                >
-                  {{ label }}
-                  <lucide-icon [img]="editIcon" [size]="14" aria-hidden="true" />
-                </button>
-                <button dfButton type="button" variant="ghost" (click)="openPickerForDay($index + 1)">
-                  <lucide-icon [img]="plusIcon" [size]="16" aria-hidden="true" />
-                  Add
-                </button>
-              </div>
-            }
-
-            <div
-              cdkDropList
-              [cdkDropListData]="{ plan: plan, dayIndex: $index + 1 }"
-              (cdkDropListDropped)="onExerciseDropped($event)"
-            >
-              @for (pe of exercisesForDay(plan, $index + 1); track pe.id) {
-                <div cdkDrag>
-                  <ng-container
-                    [ngTemplateOutlet]="exerciseRow"
-                    [ngTemplateOutletContext]="{ $implicit: pe, planId: plan.id }"
-                  ></ng-container>
-                  <div class="plan-manager__drag-placeholder" *cdkDragPlaceholder></div>
-                </div>
-              } @empty {
-                <p class="plan-manager__empty">Nothing here yet.</p>
-              }
+        @if (selectedPlan(); as plan) {
+          @if (editingPlanName()) {
+            <div class="plan-manager__rename-row">
+              <df-input
+                label="Plan name"
+                [ngModel]="planNameDraft()"
+                (ngModelChange)="planNameDraft.set($event)"
+              />
+              <button dfButton type="button" variant="primary" (click)="savePlanName(plan.id)">
+                Save
+              </button>
+              <button dfButton type="button" variant="ghost" (click)="cancelRenamingPlan()">
+                Cancel
+              </button>
             </div>
-          </df-card>
-        }
+          }
 
-        <df-card>
-          <div class="plan-manager__day-header">
-            <h3 class="plan-manager__day-title">Extras</h3>
-            <button dfButton type="button" variant="ghost" (click)="openPickerForDay(0)">
-              <lucide-icon [img]="plusIcon" [size]="16" aria-hidden="true" />
-              Add
+          <div class="plan-manager__plan-actions">
+            @if (!plan.isActive) {
+              <button dfButton type="button" variant="secondary" (click)="activate(plan.id)">
+                Make active
+              </button>
+            }
+            <button dfButton type="button" variant="ghost" (click)="startRenamingPlan(plan.name)">
+              <lucide-icon [img]="editIcon" [size]="16" aria-hidden="true" />
+              Rename
+            </button>
+            <button dfButton type="button" variant="ghost" (click)="archive(plan.id)">
+              Archive
             </button>
           </div>
 
-          @for (pe of extrasFor(plan); track pe.id) {
-            <ng-container
-              [ngTemplateOutlet]="exerciseRow"
-              [ngTemplateOutletContext]="{ $implicit: pe, planId: plan.id }"
-            ></ng-container>
-          } @empty {
-            <p class="plan-manager__empty">Nothing here yet — exercises land here before you assign them a day.</p>
+          @for (label of plan.dayLabels; track $index) {
+            <df-card>
+              @if (editingDayIndex() === $index + 1) {
+                <div class="plan-manager__rename-row">
+                  <df-input
+                    label="Day name"
+                    [ngModel]="dayLabelDraft()"
+                    (ngModelChange)="dayLabelDraft.set($event)"
+                  />
+                  <button dfButton type="button" variant="primary" (click)="saveDayLabel(plan.id)">
+                    Save
+                  </button>
+                  <button dfButton type="button" variant="ghost" (click)="cancelRenamingDay()">
+                    Cancel
+                  </button>
+                </div>
+              } @else {
+                <div class="plan-manager__day-header">
+                  <button
+                    type="button"
+                    class="plan-manager__day-title plan-manager__day-title--editable"
+                    (click)="startRenamingDay($index + 1, label)"
+                  >
+                    {{ label }}
+                    <lucide-icon [img]="editIcon" [size]="14" aria-hidden="true" />
+                  </button>
+                  <button
+                    dfButton
+                    type="button"
+                    variant="ghost"
+                    (click)="openPickerForDay($index + 1)"
+                  >
+                    <lucide-icon [img]="plusIcon" [size]="16" aria-hidden="true" />
+                    Add
+                  </button>
+                </div>
+              }
+
+              <div
+                cdkDropList
+                [cdkDropListData]="{ plan: plan, dayIndex: $index + 1 }"
+                (cdkDropListDropped)="onExerciseDropped($event)"
+              >
+                @for (pe of exercisesForDay(plan, $index + 1); track pe.id) {
+                  <div cdkDrag>
+                    <ng-container
+                      [ngTemplateOutlet]="exerciseRow"
+                      [ngTemplateOutletContext]="{ $implicit: pe, planId: plan.id }"
+                    ></ng-container>
+                    <div class="plan-manager__drag-placeholder" *cdkDragPlaceholder></div>
+                  </div>
+                } @empty {
+                  <p class="plan-manager__empty">Nothing here yet.</p>
+                }
+              </div>
+            </df-card>
           }
-        </df-card>
-      }
-    }
 
-
-    <df-card class="plan-manager__new">
-      <h3 class="plan-manager__day-title">New plan</h3>
-      <df-input label="Name" placeholder="e.g. Push Pull Legs" [ngModel]="newPlanName()" (ngModelChange)="newPlanName.set($event)" />
-      <df-stepper-input label="Days" [min]="1" [max]="14" [ngModel]="newPlanDays()" (ngModelChange)="newPlanDays.set($event)" />
-      <button
-        dfButton
-        type="button"
-        variant="primary"
-        [fullWidth]="true"
-        [loading]="creating()"
-        [disabled]="creating() || !newPlanName().trim()"
-        (click)="createPlan()"
-      >
-        Create plan
-      </button>
-    </df-card>
-
-    <button type="button" class="plan-manager__archived-toggle" (click)="toggleArchivedView()">
-      {{ showArchived() ? 'Hide' : 'Show' }} archived plans ({{ archivedPlans().length }})
-    </button>
-
-    @if (showArchived()) {
-      @if (archivedPlans().length > 0) {
-        <ul class="plan-manager__archived-list">
-          @for (plan of archivedPlans(); track plan.id) {
-            <li class="plan-manager__archived-item">
-              <span>{{ plan.name }}</span>
-              <button dfButton type="button" variant="secondary" (click)="restore(plan.id)">
-                <lucide-icon [img]="restoreIcon" [size]="16" aria-hidden="true" />
-                Restore
+          <df-card>
+            <div class="plan-manager__day-header">
+              <h3 class="plan-manager__day-title">Spare</h3>
+              <button dfButton type="button" variant="ghost" (click)="openPickerForDay(0)">
+                <lucide-icon [img]="plusIcon" [size]="16" aria-hidden="true" />
+                Add
               </button>
-            </li>
-          }
-        </ul>
-      } @else {
-        <p class="plan-manager__empty">No archived plans.</p>
+            </div>
+
+            @for (pe of extrasFor(plan); track pe.id) {
+              <ng-container
+                [ngTemplateOutlet]="exerciseRow"
+                [ngTemplateOutletContext]="{ $implicit: pe, planId: plan.id }"
+              ></ng-container>
+            } @empty {
+              <p class="plan-manager__empty">
+                Exercises to do if you have time. They show on every day under "If you have time",
+                and earn a small bonus.
+              </p>
+            }
+          </df-card>
+        }
       }
-    }
+
+      <df-card class="plan-manager__new">
+        <h3 class="plan-manager__day-title">New plan</h3>
+        <df-input
+          label="Name"
+          placeholder="e.g. Push Pull Legs"
+          [ngModel]="newPlanName()"
+          (ngModelChange)="newPlanName.set($event)"
+        />
+        <df-stepper-input
+          label="Days"
+          [min]="1"
+          [max]="14"
+          [ngModel]="newPlanDays()"
+          (ngModelChange)="newPlanDays.set($event)"
+        />
+        <button
+          dfButton
+          type="button"
+          variant="primary"
+          [fullWidth]="true"
+          [loading]="creating()"
+          [disabled]="creating() || !newPlanName().trim()"
+          (click)="createPlan()"
+        >
+          Create plan
+        </button>
+      </df-card>
+
+      <button type="button" class="plan-manager__archived-toggle" (click)="toggleArchivedView()">
+        {{ showArchived() ? 'Hide' : 'Show' }} archived plans ({{ archivedPlans().length }})
+      </button>
+
+      @if (showArchived()) {
+        @if (archivedPlans().length > 0) {
+          <ul class="plan-manager__archived-list">
+            @for (plan of archivedPlans(); track plan.id) {
+              <li class="plan-manager__archived-item">
+                <span>{{ plan.name }}</span>
+                <button dfButton type="button" variant="secondary" (click)="restore(plan.id)">
+                  <lucide-icon [img]="restoreIcon" [size]="16" aria-hidden="true" />
+                  Restore
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="plan-manager__empty">No archived plans.</p>
+        }
+      }
     } @else {
       <df-editing-note what="add, change or archive plans by hand" />
     }
@@ -178,7 +208,10 @@
       </span>
       @if (pe.targetSets || pe.targetReps || pe.restSeconds) {
         <span class="plan-manager__exercise-targets">
-          {{ pe.targetSets ?? '—' }} sets × {{ pe.targetReps ?? '—' }}{{ pe.targetRepsMax ? '–' + pe.targetRepsMax : '' }} reps{{ pe.restSeconds ? ' · rest ' + pe.restSeconds + 's' : '' }}
+          {{ pe.targetSets ?? '—' }} sets × {{ pe.targetReps ?? '—'
+          }}{{ pe.targetRepsMax ? '–' + pe.targetRepsMax : '' }} reps{{
+            pe.restSeconds ? ' · rest ' + pe.restSeconds + 's' : ''
+          }}
         </span>
       }
       @if (pe.notes) {
@@ -254,11 +287,19 @@
       />
       <df-input label="Notes" [ngModel]="notesDraft()" (ngModelChange)="notesDraft.set($event)" />
       <div class="plan-manager__targets-form-actions">
-        <button dfButton type="button" variant="primary" (click)="saveExerciseTargets(planId)">Save</button>
-        <button dfButton type="button" variant="ghost" (click)="cancelEditingExercise()">Cancel</button>
+        <button dfButton type="button" variant="primary" (click)="saveExerciseTargets(planId)">
+          Save
+        </button>
+        <button dfButton type="button" variant="ghost" (click)="cancelEditingExercise()">
+          Cancel
+        </button>
       </div>
     </div>
   }
 </ng-template>
 
-<df-exercise-picker-sheet [open]="pickerOpen()" (closed)="pickerOpen.set(false)" (picked)="onExercisePicked($event)" />
+<df-exercise-picker-sheet
+  [open]="pickerOpen()"
+  (closed)="pickerOpen.set(false)"
+  (picked)="onExercisePicked($event)"
+/>

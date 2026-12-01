@@ -115,6 +115,8 @@ export interface ExerciseBoardEntry {
   planExerciseId: string | null;
   /** Rest between sets for this exercise; null means the default rest. */
   restSeconds: number | null;
+  /** From the plan's Spare list: shown under "If you have time", never required. */
+  spare?: boolean;
 }
 
 /** "Last time: 4 x 8 at 60 kg, every set on target. Try 62.5 kg." Weights are totals, as the board shows them. */

@@ -1,8 +1,24 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { LucideAngularModule, Plus, Settings2, Target, TimerReset, StretchHorizontal } from 'lucide-angular';
+import {
+  ChevronDown,
+  ChevronUp,
+  LucideAngularModule,
+  Plus,
+  Settings2,
+  Target,
+  TimerReset,
+  StretchHorizontal,
+} from 'lucide-angular';
 import { WorkoutCoachComponent } from '../workout-coach/workout-coach.component';
 import { AiStatusService } from '../../../core/ai/ai-status.service';
 
@@ -30,7 +46,10 @@ import { DayDetailSheetComponent } from '../../../shared/day-detail-sheet/day-de
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfDateStepperComponent } from '../../../shared/ui/df-date-stepper/df-date-stepper.component';
 import { DfEmptyStateComponent } from '../../../shared/ui/df-empty-state/df-empty-state.component';
-import { DfSelectComponent, DfSelectOption } from '../../../shared/ui/df-select/df-select.component';
+import {
+  DfSelectComponent,
+  DfSelectOption,
+} from '../../../shared/ui/df-select/df-select.component';
 import { DfSwitchComponent } from '../../../shared/ui/df-switch/df-switch.component';
 import { DfSkeletonComponent } from '../../../shared/ui/df-skeleton/df-skeleton.component';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
@@ -46,10 +65,17 @@ import { ExerciseHistorySheetComponent } from '../exercise-history-sheet/exercis
 import { ExercisePickerSheetComponent } from '../exercise-picker-sheet/exercise-picker-sheet.component';
 import { LogSetSheetComponent } from '../log-set-sheet/log-set-sheet.component';
 import { PlanManagerSheetComponent } from '../plan-manager-sheet/plan-manager-sheet.component';
-import { ExerciseTargetsSheetComponent, TargetsContext } from '../exercise-targets-sheet/exercise-targets-sheet.component';
+import {
+  ExerciseTargetsSheetComponent,
+  TargetsContext,
+} from '../exercise-targets-sheet/exercise-targets-sheet.component';
 import { RestTimerComponent } from '../rest-timer/rest-timer.component';
 import { RestTimerService } from '../rest-timer/rest-timer.service';
-import { PendingSet, WorkoutOutboxService, isOffline } from '../../../core/workouts/workout-outbox.service';
+import {
+  PendingSet,
+  WorkoutOutboxService,
+  isOffline,
+} from '../../../core/workouts/workout-outbox.service';
 
 /** Where an exercise has got to today. */
 type ExerciseStatus = 'todo' | 'in-progress' | 'done';
@@ -124,6 +150,8 @@ export class WorkoutsPageComponent {
   protected readonly settingsIcon = Settings2;
   protected readonly timerIcon = TimerReset;
   protected readonly targetIcon = Target;
+  protected readonly chevronDownIcon = ChevronDown;
+  protected readonly chevronUpIcon = ChevronUp;
   /** Templates cannot call the global String() directly. */
   protected readonly String = String;
 
@@ -138,17 +166,24 @@ export class WorkoutsPageComponent {
     const date = this.viewedDate();
     return this.outbox
       .pending()
-      .filter((p): p is PendingSet => p.kind === 'set' && p.payload.exerciseId === exerciseId && p.payload.date === date)
+      .filter(
+        (p): p is PendingSet =>
+          p.kind === 'set' && p.payload.exerciseId === exerciseId && p.payload.date === date,
+      )
       .map((p) => p.label);
   }
 
   /** No signal: the sets wait on the phone. The rest timer still starts. */
   protected onSetsQueued(count: number): void {
-    const entry = this.workoutSession()?.exercises.find((e) => e.exerciseId === this.logSheetContext()?.id);
+    const entry = this.workoutSession()?.exercises.find(
+      (e) => e.exerciseId === this.logSheetContext()?.id,
+    );
     this.closeLogSheet();
     this.restTimer.start(typeof entry?.restSeconds === 'number' ? entry.restSeconds : undefined);
     this.toasts.show(
-      count === 1 ? 'No signal. Saved on this phone; it sends when you are back online.' : `No signal. ${count} sets saved on this phone; they send when you are back online.`,
+      count === 1
+        ? 'No signal. Saved on this phone; it sends when you are back online.'
+        : `No signal. ${count} sets saved on this phone; they send when you are back online.`,
     );
   }
   private readonly mobility = inject(MobilityApi);
@@ -164,7 +199,11 @@ export class WorkoutsPageComponent {
   protected readonly planManagerOpen = signal(false);
   protected readonly pickerOpen = signal(false);
   protected readonly logSheetOpen = signal(false);
-  protected readonly logSheetContext = signal<{ id: string; name: string; equipment: Equipment } | null>(null);
+  protected readonly logSheetContext = signal<{
+    id: string;
+    name: string;
+    equipment: Equipment;
+  } | null>(null);
   protected readonly editingSet = signal<WorkoutSet | null>(null);
   /** What the log sheet is pre-filled from when logging fresh — see openLogSheetForCard. */
   protected readonly lastSetForSheet = signal<WorkoutSet | null>(null);
@@ -172,11 +211,17 @@ export class WorkoutsPageComponent {
   /** The exercise whose edit sheet is open, or null when none is. */
   protected readonly editingExercise = signal<ExerciseEditTarget | null>(null);
   protected readonly historySheetOpen = signal(false);
-  protected readonly historyContext = signal<{ id: string; name: string; equipment: Equipment } | null>(null);
+  protected readonly historyContext = signal<{
+    id: string;
+    name: string;
+    equipment: Equipment;
+  } | null>(null);
   /** null means "every muscle group" — the default, unfiltered view. */
   protected readonly muscleFilter = signal<string | null>(null);
 
-  protected readonly selectedPlan = computed(() => this.plans().find((p) => p.id === this.selectedPlanId()) ?? null);
+  protected readonly selectedPlan = computed(
+    () => this.plans().find((p) => p.id === this.selectedPlanId()) ?? null,
+  );
 
   protected readonly dayOptions = computed<readonly DfSelectOption[]>(() => {
     const plan = this.selectedPlan();
@@ -195,8 +240,27 @@ export class WorkoutsPageComponent {
    * exercise scheduled. Counted per exercise rather than per set because the plan names
    * exercises, not set totals — "4 of 6 exercises" is a fact, "12 of ? sets" is not.
    */
+  /** The day's own exercises; spare ones (owner request) are optional and kept apart. */
+  protected readonly dayExercises = computed<ExerciseBoardEntry[]>(() =>
+    (this.workoutSession()?.exercises ?? []).filter((e) => !e.spare),
+  );
+
+  /** The plan's Spare list, under "If you have time"; the muscle chips filter it too. */
+  protected readonly spareExercises = computed<ExerciseBoardEntry[]>(() => {
+    const filter = this.muscleFilter();
+    return (this.workoutSession()?.exercises ?? [])
+      .filter((e) => e.spare && (!filter || e.muscleGroups.includes(filter)))
+      .sort((a, b) => RANK[statusOf(a)] - RANK[statusOf(b)]);
+  });
+
+  /** Folded until opened, or open by itself once a spare exercise has a set. */
+  protected readonly spareOpen = signal<boolean | null>(null);
+  protected readonly spareShown = computed(
+    () => this.spareOpen() ?? this.spareExercises().some((e) => e.sets.length > 0),
+  );
+
   protected readonly dayProgress = computed(() => {
-    const exercises = this.workoutSession()?.exercises ?? [];
+    const exercises = this.dayExercises();
     // Finished, not merely started: the bar answers "how much of today is behind me",
     // and an exercise you are one set into is not behind you.
     const done = exercises.filter((e) => statusOf(e) === 'done').length;
@@ -211,12 +275,13 @@ export class WorkoutsPageComponent {
    * not yet finished, and "done by" appears only while looking at today.
    */
   protected readonly timeEstimate = computed(() => {
-    const exercises = this.workoutSession()?.exercises ?? [];
+    const exercises = this.dayExercises();
     if (exercises.length === 0) {
       return null;
     }
     const defaultRest = this.restTimer.defaultSeconds();
-    const perSet = (e: ExerciseBoardEntry) => 40 + (typeof e.restSeconds === 'number' ? e.restSeconds : defaultRest);
+    const perSet = (e: ExerciseBoardEntry) =>
+      40 + (typeof e.restSeconds === 'number' ? e.restSeconds : defaultRest);
     const planned = (e: ExerciseBoardEntry) => e.targetSets ?? 3;
     const total = exercises.reduce((sum, e) => sum + planned(e) * perSet(e), 0);
     const left = exercises
@@ -242,22 +307,25 @@ export class WorkoutsPageComponent {
    * say you are done with it.
    */
   protected readonly sortedExercises = computed<ExerciseBoardEntry[]>(() => {
-    const exercises = this.workoutSession()?.exercises ?? [];
+    const exercises = this.dayExercises();
     return [...exercises].sort((a, b) => RANK[statusOf(a)] - RANK[statusOf(b)]);
   });
 
   /** The three buckets, in working order, each dropped when it holds nothing. */
-  protected readonly statusSections = computed<{ status: ExerciseStatus; label: string; exercises: ExerciseBoardEntry[] }[]>(() => {
+  protected readonly statusSections = computed<
+    { status: ExerciseStatus; label: string; exercises: ExerciseBoardEntry[] }[]
+  >(() => {
     const filtered = this.filteredExercises();
-    return (
-      [
-        { status: 'in-progress' as const, label: 'In progress' },
-        { status: 'todo' as const, label: 'To do' },
-        { status: 'done' as const, label: 'Completed' },
-      ]
-        .map((section) => ({ ...section, exercises: filtered.filter((e) => statusOf(e) === section.status) }))
-        .filter((section) => section.exercises.length > 0)
-    );
+    return [
+      { status: 'in-progress' as const, label: 'In progress' },
+      { status: 'todo' as const, label: 'To do' },
+      { status: 'done' as const, label: 'Completed' },
+    ]
+      .map((section) => ({
+        ...section,
+        exercises: filtered.filter((e) => statusOf(e) === section.status),
+      }))
+      .filter((section) => section.exercises.length > 0);
   });
 
   /** Every muscle group any exercise on today's board targets, for the filter chips —
@@ -285,7 +353,9 @@ export class WorkoutsPageComponent {
    * exercises (no muscle data at all) land in a trailing "Other" section instead of
    * scattering wherever they first appear. Done-sinks-to-bottom is preserved within
    * each group, since the grouping only buckets the already-sorted list. */
-  protected readonly muscleGroupSections = computed<{ group: string; exercises: ExerciseBoardEntry[] }[]>(() => {
+  protected readonly muscleGroupSections = computed<
+    { group: string; exercises: ExerciseBoardEntry[] }[]
+  >(() => {
     const order: string[] = [];
     const buckets = new Map<string, ExerciseBoardEntry[]>();
     for (const entry of this.filteredExercises()) {
@@ -320,12 +390,18 @@ export class WorkoutsPageComponent {
 
   private async loadWorkoutDates(today: LogicalDate): Promise<void> {
     try {
-      const summaries = await firstValueFrom(this.homeApi.heatmap(monthsAgoStart(today, 11), today));
+      const summaries = await firstValueFrom(
+        this.homeApi.heatmap(monthsAgoStart(today, 11), today),
+      );
       // The day's workout points stand in for "how much was logged" — they scale with
       // the sets actually done, and they are exactly what the day sheet then itemises,
       // so the shade and the sheet can never tell different stories.
       this.workoutDates.set(
-        new Map(summaries.filter((s) => s.hasWorkout).map((s) => [s.date, s.pointsByCategory.WORKOUT ?? 0])),
+        new Map(
+          summaries
+            .filter((s) => s.hasWorkout)
+            .map((s) => [s.date, s.pointsByCategory.WORKOUT ?? 0]),
+        ),
       );
     } catch {
       // The calendar just shows nothing marked; the rest of the page still works.
@@ -394,7 +470,11 @@ export class WorkoutsPageComponent {
     const plan = this.selectedPlan();
     try {
       const session = await firstValueFrom(
-        this.api.session(date ?? this.viewedDate() ?? '', plan?.id ?? null, plan ? this.selectedDayIndex() : null),
+        this.api.session(
+          date ?? this.viewedDate() ?? '',
+          plan?.id ?? null,
+          plan ? this.selectedDayIndex() : null,
+        ),
       );
       this.workoutSession.set(session);
       if (this.todayDate() === null) {
@@ -437,7 +517,9 @@ export class WorkoutsPageComponent {
       const suggestion = await firstValueFrom(this.api.suggestedDay(plan.id, date));
       const pick = this.readDayPick();
       const day =
-        pick && pick.planId === plan.id && pick.date === suggestion.date ? pick.dayIndex : suggestion.dayIndex;
+        pick && pick.planId === plan.id && pick.date === suggestion.date
+          ? pick.dayIndex
+          : suggestion.dayIndex;
       this.selectedDayIndex.set(Math.min(Math.max(1, day), plan.dayCount));
     } catch {
       // No suggestion (offline): keep whatever day is showing.
@@ -499,7 +581,11 @@ export class WorkoutsPageComponent {
    */
   protected async openLogSheetForCard(entry: ExerciseBoardEntry): Promise<void> {
     this.editingSet.set(null);
-    this.logSheetContext.set({ id: entry.exerciseId, name: entry.name, equipment: entry.equipment });
+    this.logSheetContext.set({
+      id: entry.exerciseId,
+      name: entry.name,
+      equipment: entry.equipment,
+    });
 
     const today = entry.sets[entry.sets.length - 1] ?? null;
     this.lastSetForSheet.set(today);
@@ -522,7 +608,11 @@ export class WorkoutsPageComponent {
 
   protected openEditSheet(entry: ExerciseBoardEntry, set: WorkoutSet): void {
     this.editingSet.set(set);
-    this.logSheetContext.set({ id: entry.exerciseId, name: entry.name, equipment: entry.equipment });
+    this.logSheetContext.set({
+      id: entry.exerciseId,
+      name: entry.name,
+      equipment: entry.equipment,
+    });
     this.logSheetOpen.set(true);
   }
 
@@ -560,7 +650,10 @@ export class WorkoutsPageComponent {
   protected onWarmupDone(result: MobilityCompletion): void {
     this.points.applyEnvelope(result.points);
     if (result.points.delta > 0) {
-      this.toasts.show(`Warm-up done! +${result.points.delta} pts`, { tone: 'earned', heatStep: 1 });
+      this.toasts.show(`Warm-up done! +${result.points.delta} pts`, {
+        tone: 'earned',
+        heatStep: 1,
+      });
     }
   }
 
@@ -581,7 +674,10 @@ export class WorkoutsPageComponent {
     await this.setCompletion(entry, null);
   }
 
-  private async setCompletion(entry: ExerciseBoardEntry, completedAt: string | null): Promise<void> {
+  private async setCompletion(
+    entry: ExerciseBoardEntry,
+    completedAt: string | null,
+  ): Promise<void> {
     const session = this.workoutSession();
     if (!session) {
       return;
@@ -590,7 +686,9 @@ export class WorkoutsPageComponent {
     this.patchEntry(entry.exerciseId, completedAt);
     try {
       if (completedAt) {
-        const result = await firstValueFrom(this.api.completeExercise(session.id, entry.exerciseId));
+        const result = await firstValueFrom(
+          this.api.completeExercise(session.id, entry.exerciseId),
+        );
         this.points.applyEnvelope(result.points);
         // The last exercise marked complete finishes the session.
         if (result.points.celebrations.some((c) => c.type === 'WORKOUT_COMPLETE')) {
@@ -610,7 +708,9 @@ export class WorkoutsPageComponent {
           exerciseId: entry.exerciseId,
           date: session.date,
         });
-        this.toasts.show('No signal. Marked complete on this phone; it sends when you are back online.');
+        this.toasts.show(
+          'No signal. Marked complete on this phone; it sends when you are back online.',
+        );
         return;
       }
       this.patchEntry(entry.exerciseId, previous);
@@ -623,7 +723,9 @@ export class WorkoutsPageComponent {
       session
         ? {
             ...session,
-            exercises: session.exercises.map((e) => (e.exerciseId === exerciseId ? { ...e, completedAt } : e)),
+            exercises: session.exercises.map((e) =>
+              e.exerciseId === exerciseId ? { ...e, completedAt } : e,
+            ),
           }
         : session,
     );
@@ -658,7 +760,10 @@ export class WorkoutsPageComponent {
 
   protected openAddExercise(): void {
     if (!this.session.isAuthenticated()) {
-      this.pendingAction.capture({ description: 'Sign in to add an exercise.', run: () => this.pickerOpen.set(true) });
+      this.pendingAction.capture({
+        description: 'Sign in to add an exercise.',
+        run: () => this.pickerOpen.set(true),
+      });
       this.authSheet.open('write');
       return;
     }
@@ -668,7 +773,11 @@ export class WorkoutsPageComponent {
   protected onExercisePicked(exercise: { id: string; name: string; equipment: Equipment }): void {
     this.pickerOpen.set(false);
     this.editingSet.set(null);
-    this.logSheetContext.set({ id: exercise.id, name: exercise.name, equipment: exercise.equipment });
+    this.logSheetContext.set({
+      id: exercise.id,
+      name: exercise.name,
+      equipment: exercise.equipment,
+    });
     this.logSheetOpen.set(true);
   }
 
