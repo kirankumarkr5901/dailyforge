@@ -23,6 +23,7 @@ import org.springframework.test.context.ActiveProfiles;
 class ScaleReadingTest {
 
     @Autowired private ScaleReadingService readings;
+    @Autowired private com.dailyforge.body.domain.BodyForecastService forecasts;
     @Autowired private UserRepository users;
     @Autowired private UserSettingsRepository settings;
 
@@ -60,5 +61,28 @@ class ScaleReadingTest {
                 .isInstanceOf(ApiException.class);
         assertThatThrownBy(() -> readings.save(user, reading(TODAY.plusDays(2), "21.9", 1596)))
                 .isInstanceOf(ApiException.class);
+    }
+
+    @Test
+    void theForecastUsesTheReadingsAndOwnTargetsReplaceSuggestions() {
+        UUID user = TestUsers.create(users, settings);
+        readings.save(user, reading(TODAY.minusWeeks(3), "22.8", 1580));
+        readings.save(user, reading(TODAY.minusWeeks(2), "22.5", 1585));
+        readings.save(user, reading(TODAY.minusWeeks(1), "22.2", 1590));
+        readings.save(user, reading(TODAY, "21.9", 1596));
+
+        var fat = forecasts.forecast(user).get(0);
+        assertThat(fat.metric()).isEqualTo(com.dailyforge.body.domain.BodyForecastService.Metric.BODY_FAT);
+        assertThat(fat.status()).isEqualTo(com.dailyforge.body.domain.BodyForecastService.Status.ON_TRACK);
+        assertThat(fat.target()).isEqualTo(20.0); // no sex set: the middle suggestion
+        assertThat(fat.ownTarget()).isFalse();
+
+        forecasts.saveTargets(user, new com.dailyforge.body.domain.BodyForecastService.Targets(
+                new BigDecimal("18"), null, null, null));
+        fat = forecasts.forecast(user).get(0);
+        assertThat(fat.target()).isEqualTo(18.0);
+        assertThat(fat.ownTarget()).isTrue();
+        assertThatThrownBy(() -> forecasts.saveTargets(user, new com.dailyforge.body.domain.BodyForecastService.Targets(
+                new BigDecimal("80"), null, null, null))).isInstanceOf(ApiException.class);
     }
 }

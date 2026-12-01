@@ -28,13 +28,16 @@ public class ScaleReadingController {
     private final ScaleScreenshotService screenshots;
     private final CurrentUser currentUser;
     private final com.dailyforge.body.domain.CalorieSuggestionService calories;
+    private final com.dailyforge.body.domain.BodyForecastService forecasts;
 
     public ScaleReadingController(
             ScaleReadingService readings,
             ScaleScreenshotService screenshots,
             CurrentUser currentUser,
-            com.dailyforge.body.domain.CalorieSuggestionService calories) {
+            com.dailyforge.body.domain.CalorieSuggestionService calories,
+            com.dailyforge.body.domain.BodyForecastService forecasts) {
         this.calories = calories;
+        this.forecasts = forecasts;
         this.readings = readings;
         this.screenshots = screenshots;
         this.currentUser = currentUser;
@@ -82,6 +85,24 @@ public class ScaleReadingController {
     public org.springframework.http.ResponseEntity<com.dailyforge.body.domain.CalorieSuggestionService.Suggestion> calorieSuggestion() {
         var s = calories.suggest(currentUser.require());
         return s == null ? org.springframework.http.ResponseEntity.noContent().build() : org.springframework.http.ResponseEntity.ok(s);
+    }
+
+    public record ForecastResponse(
+            List<com.dailyforge.body.domain.BodyForecastService.Forecast> forecasts,
+            com.dailyforge.body.domain.BodyForecastService.Targets ownTargets) {}
+
+    /** "Where you're heading" (owner request): trends and when each target is reached. */
+    @GetMapping("/forecast")
+    public ForecastResponse forecast() {
+        UUID userId = currentUser.require();
+        return new ForecastResponse(forecasts.forecast(userId), forecasts.targets(userId));
+    }
+
+    /** The user's own targets; a missing one goes back to the app's suggestion. */
+    @PutMapping("/targets")
+    public com.dailyforge.body.domain.BodyForecastService.Targets saveTargets(
+            @RequestBody com.dailyforge.body.domain.BodyForecastService.Targets targets) {
+        return forecasts.saveTargets(currentUser.require(), targets);
     }
 
     /** The figures on a scale app's screenshot, for checking before saving; nothing is saved. */
