@@ -68,7 +68,9 @@ export class WorkoutOutboxService {
   }
 
   newId(): string {
-    return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    return (
+      globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`
+    );
   }
 
   enqueue(write: PendingWrite): void {
@@ -109,7 +111,9 @@ export class WorkoutOutboxService {
       this.flushing = false;
     }
     if (sent > 0) {
-      this.toasts.show(sent === 1 ? 'Your offline set was sent.' : `${sent} offline writes were sent.`);
+      this.toasts.show(
+        sent === 1 ? 'Your offline set was sent.' : `${sent} offline writes were sent.`,
+      );
       this.flushed.next();
     }
   }

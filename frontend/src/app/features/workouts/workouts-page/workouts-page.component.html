@@ -5,7 +5,13 @@
     <div class="workouts-page__header-actions">
       <!-- The 8-minute warm-up from the Mobility screen, one tap from the board. -->
       @if (session.featureEnabled('MOBILITY')) {
-        <button dfButton type="button" variant="ghost" [disabled]="warmupLoading()" (click)="playWarmup()">
+        <button
+          dfButton
+          type="button"
+          variant="ghost"
+          [disabled]="warmupLoading()"
+          (click)="playWarmup()"
+        >
           <lucide-icon [img]="warmupIcon" [size]="16" aria-hidden="true" />
           Warm-up
         </button>
@@ -61,9 +67,19 @@
 
   @if (plans().length > 0) {
     <div class="workouts-page__picker-row">
-      <df-select label="Plan" [options]="planOptions()" [ngModel]="selectedPlanId()" (ngModelChange)="changePlan($event)" />
+      <df-select
+        label="Plan"
+        [options]="planOptions()"
+        [ngModel]="selectedPlanId()"
+        (ngModelChange)="changePlan($event)"
+      />
       @if (dayOptions().length > 0) {
-        <df-select label="Day" [options]="dayOptions()" [ngModel]="String(selectedDayIndex())" (ngModelChange)="changeDay($event)" />
+        <df-select
+          label="Day"
+          [options]="dayOptions()"
+          [ngModel]="String(selectedDayIndex())"
+          (ngModelChange)="changeDay($event)"
+        />
       }
     </div>
   }
@@ -78,7 +94,8 @@
       />
       @if (ws.deload) {
         <p class="workouts-page__deload-note">
-          Deload week: the sets below are already halved. Use about 10% lighter weights and leave feeling fresh.
+          Deload week: the sets below are already halved. Use about 10% lighter weights and leave
+          feeling fresh.
         </p>
       }
     </div>
@@ -96,7 +113,8 @@
     >
       <div class="workouts-page__progress-head">
         <span class="workouts-page__progress-label">
-          {{ dayProgress().done }} of {{ dayProgress().total }} {{ dayProgress().total === 1 ? 'exercise' : 'exercises' }} logged
+          {{ dayProgress().done }} of {{ dayProgress().total }}
+          {{ dayProgress().total === 1 ? 'exercise' : 'exercises' }} logged
         </span>
         <span class="workouts-page__progress-pct">{{ dayProgress().percentLabel }}</span>
       </div>
@@ -117,7 +135,12 @@
   }
 
   @if (selectedPlan(); as plan) {
-    <df-workout-coach class="workouts-page__coach" [planId]="plan.id" [dayIndex]="selectedDayIndex()" [date]="viewedDate()" />
+    <df-workout-coach
+      class="workouts-page__coach"
+      [planId]="plan.id"
+      [dayIndex]="selectedDayIndex()"
+      [date]="viewedDate()"
+    />
   }
 
   @if (todayDate()) {
@@ -190,7 +213,9 @@
         title="Nothing for that muscle group today"
         body="Try a different filter, or show every exercise."
       >
-        <button dfButton type="button" variant="secondary" (click)="setMuscleFilter(null)">Show all</button>
+        <button dfButton type="button" variant="secondary" (click)="setMuscleFilter(null)">
+          Show all
+        </button>
       </df-empty-state>
     } @else {
       <df-empty-state
@@ -204,10 +229,56 @@
         </button>
       </df-empty-state>
     }
+
+    <!-- The plan's Spare list (owner request): optional extras for when there's time,
+         folded away until wanted. Never counted in the day's progress or time. -->
+    @if (spareExercises().length > 0) {
+      <h2 class="workouts-page__status-head workouts-page__spare-head">
+        <button
+          type="button"
+          class="workouts-page__spare-toggle"
+          [attr.aria-expanded]="spareShown()"
+          (click)="spareOpen.set(!spareShown())"
+        >
+          <span class="workouts-page__group-title">If you have time</span>
+          <span class="workouts-page__status-count">{{ spareExercises().length }}</span>
+          <lucide-icon
+            [img]="spareShown() ? chevronUpIcon : chevronDownIcon"
+            [size]="16"
+            aria-hidden="true"
+          />
+        </button>
+      </h2>
+      @if (spareShown()) {
+        <p class="workouts-page__spare-note">
+          Optional. +3 pts for each one you do, up to 3 a day.
+        </p>
+        @for (entry of spareExercises(); track entry.exerciseId) {
+          <df-exercise-card
+            [entry]="entry"
+            [pendingSets]="pendingFor(entry.exerciseId)"
+            (logRequested)="openLogSheetForCard(entry)"
+            (editSetRequested)="openEditSheet(entry, $event)"
+            (deleteSetRequested)="deleteSet($event)"
+            (historyRequested)="openHistorySheet(entry)"
+            (editRequested)="openExerciseEdit(entry)"
+            (completeRequested)="completeExercise(entry)"
+            (reopenRequested)="reopenExercise(entry)"
+            (targetsRequested)="openTargets(entry)"
+          />
+        }
+      }
+    }
   </div>
 
   @if (sortedExercises().length > 0) {
-    <button dfButton type="button" variant="secondary" [fullWidth]="true" (click)="openAddExercise()">
+    <button
+      dfButton
+      type="button"
+      variant="secondary"
+      [fullWidth]="true"
+      (click)="openAddExercise()"
+    >
       <lucide-icon [img]="plusIcon" [size]="16" aria-hidden="true" />
       Add another exercise
     </button>
@@ -229,7 +300,11 @@
   (queued)="onSetsQueued($event)"
 />
 
-<df-exercise-picker-sheet [open]="pickerOpen()" (closed)="pickerOpen.set(false)" (picked)="onExercisePicked($event)" />
+<df-exercise-picker-sheet
+  [open]="pickerOpen()"
+  (closed)="pickerOpen.set(false)"
+  (picked)="onExercisePicked($event)"
+/>
 
 <df-exercise-history-sheet
   [open]="historySheetOpen()"
@@ -268,4 +343,8 @@
 
 <df-celebration [trigger]="celebrationTrigger()" label="Session complete!" />
 
-<df-mobility-player [flow]="warmupFlow()" (closed)="warmupFlow.set(null)" (completed)="onWarmupDone($event)" />
+<df-mobility-player
+  [flow]="warmupFlow()"
+  (closed)="warmupFlow.set(null)"
+  (completed)="onWarmupDone($event)"
+/>

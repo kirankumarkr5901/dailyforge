@@ -41,7 +41,11 @@ export class WorkoutsApi {
    * Edits an exercise you own. `version` is the copy being edited — the server refuses
    * the write if another device has changed it since (see StaleWrite on the backend).
    */
-  updateExercise(id: string, payload: UpdateExercisePayload, version?: number): Observable<Exercise> {
+  updateExercise(
+    id: string,
+    payload: UpdateExercisePayload,
+    version?: number,
+  ): Observable<Exercise> {
     return this.http.patch<Exercise>(`${this.base}/exercises/${id}`, payload, ifMatch(version));
   }
 
@@ -54,14 +58,23 @@ export class WorkoutsApi {
   }
 
   /** Marks the week containing `date` as a deload, or takes it back. Works with editing off. */
-  setDeload(date: LogicalDate, deload: boolean): Observable<{ weekStart: LogicalDate; deload: boolean }> {
-    return this.http.put<{ weekStart: LogicalDate; deload: boolean }>(`${this.base}/workouts/deload`, { date, deload });
+  setDeload(
+    date: LogicalDate,
+    deload: boolean,
+  ): Observable<{ weekStart: LogicalDate; deload: boolean }> {
+    return this.http.put<{ weekStart: LogicalDate; deload: boolean }>(
+      `${this.base}/workouts/deload`,
+      { date, deload },
+    );
   }
 
   /** Sets per muscle for the week containing `date`; omit it for this week. */
   /** A muscle's own weekly target range; the AI's monthly check never overwrites it. */
   setMuscleTarget(muscle: string, min: number, max: number): Observable<WeeklyVolume> {
-    return this.http.put<WeeklyVolume>(`${this.base}/workouts/muscle-targets/${muscle}`, { min, max });
+    return this.http.put<WeeklyVolume>(`${this.base}/workouts/muscle-targets/${muscle}`, {
+      min,
+      max,
+    });
   }
 
   weeklyVolume(date?: LogicalDate): Observable<WeeklyVolume> {
@@ -73,9 +86,15 @@ export class WorkoutsApi {
    * The plan day to preselect: the day trained on `date` if any, else the one after
    * the last day trained. Without a date the server uses today and says which day that is.
    */
-  suggestedDay(planId: string, date?: LogicalDate): Observable<{ dayIndex: number; date: LogicalDate }> {
+  suggestedDay(
+    planId: string,
+    date?: LogicalDate,
+  ): Observable<{ dayIndex: number; date: LogicalDate }> {
     const params = date ? new HttpParams().set('date', date) : undefined;
-    return this.http.get<{ dayIndex: number; date: LogicalDate }>(`${this.base}/workout-plans/${planId}/suggested-day`, { params });
+    return this.http.get<{ dayIndex: number; date: LogicalDate }>(
+      `${this.base}/workout-plans/${planId}/suggested-day`,
+      { params },
+    );
   }
 
   plans(): Observable<WorkoutPlan[]> {
@@ -103,7 +122,9 @@ export class WorkoutsApi {
   }
 
   relabelDay(planId: string, dayIndex: number, label: string): Observable<WorkoutPlan> {
-    return this.http.patch<WorkoutPlan>(`${this.base}/workout-plans/${planId}/days/${dayIndex}`, { label });
+    return this.http.patch<WorkoutPlan>(`${this.base}/workout-plans/${planId}/days/${dayIndex}`, {
+      label,
+    });
   }
 
   addPlanExercise(
@@ -122,13 +143,22 @@ export class WorkoutsApi {
   }
 
   removePlanExercise(planId: string, planExerciseId: string): Observable<void> {
-    return this.http.delete<void>(`${this.base}/workout-plans/${planId}/exercises/${planExerciseId}`);
+    return this.http.delete<void>(
+      `${this.base}/workout-plans/${planId}/exercises/${planExerciseId}`,
+    );
   }
 
-  moveExercise(planId: string, planExerciseId: string, toDayIndex: number): Observable<PlanExercise> {
-    return this.http.post<PlanExercise>(`${this.base}/workout-plans/${planId}/exercises/${planExerciseId}/move`, {
-      toDayIndex,
-    });
+  moveExercise(
+    planId: string,
+    planExerciseId: string,
+    toDayIndex: number,
+  ): Observable<PlanExercise> {
+    return this.http.post<PlanExercise>(
+      `${this.base}/workout-plans/${planId}/exercises/${planExerciseId}/move`,
+      {
+        toDayIndex,
+      },
+    );
   }
 
   updatePlanExercise(
@@ -142,18 +172,29 @@ export class WorkoutsApi {
       restSeconds?: number | null;
     },
   ): Observable<PlanExercise> {
-    return this.http.patch<PlanExercise>(`${this.base}/workout-plans/${planId}/exercises/${planExerciseId}`, patch);
+    return this.http.patch<PlanExercise>(
+      `${this.base}/workout-plans/${planId}/exercises/${planExerciseId}`,
+      patch,
+    );
   }
 
   /** The order exercises are worked through on one day of a plan. */
-  reorderDay(planId: string, dayIndex: number, orderedPlanExerciseIds: string[]): Observable<PlanExercise[]> {
+  reorderDay(
+    planId: string,
+    dayIndex: number,
+    orderedPlanExerciseIds: string[],
+  ): Observable<PlanExercise[]> {
     return this.http.patch<PlanExercise[]>(
       `${this.base}/workout-plans/${planId}/days/${dayIndex}/exercises/order`,
       { orderedPlanExerciseIds },
     );
   }
 
-  session(date: LogicalDate, planId?: string | null, dayIndex?: number | null): Observable<WorkoutSession> {
+  session(
+    date: LogicalDate,
+    planId?: string | null,
+    dayIndex?: number | null,
+  ): Observable<WorkoutSession> {
     let params = new HttpParams().set('date', date);
     if (planId) {
       params = params.set('planId', planId);
@@ -167,12 +208,17 @@ export class WorkoutsApi {
   /** "I am finished with this exercise for this session." Carries no points. */
   /** Can finish the whole session; the envelope then carries that celebration. */
   completeExercise(sessionId: string, exerciseId: string): Observable<{ points: PointsEnvelope }> {
-    return this.http.post<{ points: PointsEnvelope }>(`${this.base}/workouts/sessions/${sessionId}/exercises/${exerciseId}/complete`, {});
+    return this.http.post<{ points: PointsEnvelope }>(
+      `${this.base}/workouts/sessions/${sessionId}/exercises/${exerciseId}/complete`,
+      {},
+    );
   }
 
   /** Takes the mark back. */
   reopenExercise(sessionId: string, exerciseId: string): Observable<void> {
-    return this.http.delete<void>(`${this.base}/workouts/sessions/${sessionId}/exercises/${exerciseId}/complete`);
+    return this.http.delete<void>(
+      `${this.base}/workouts/sessions/${sessionId}/exercises/${exerciseId}/complete`,
+    );
   }
 
   logSet(payload: LogSetPayload): Observable<SetWriteResponse> {
@@ -180,7 +226,11 @@ export class WorkoutsApi {
   }
 
   updateSet(id: string, payload: UpdateSetPayload, version?: number): Observable<SetWriteResponse> {
-    return this.http.patch<SetWriteResponse>(`${this.base}/workouts/sets/${id}`, payload, ifMatch(version));
+    return this.http.patch<SetWriteResponse>(
+      `${this.base}/workouts/sets/${id}`,
+      payload,
+      ifMatch(version),
+    );
   }
 
   deleteSet(id: string): Observable<DeleteSetResponse> {
