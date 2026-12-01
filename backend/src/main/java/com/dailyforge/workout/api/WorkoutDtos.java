@@ -235,11 +235,12 @@ public final class WorkoutDtos {
 
     /** "Last time: 4 x 8 at 60 kg, every set on target. Try 62.5 kg." */
     public record ProgressionResponse(
-            LocalDate lastDate, BigDecimal lastWeightKg, int lastSets, int lastReps, BigDecimal suggestedWeightKg) {
+            LocalDate lastDate, BigDecimal lastWeightKg, int lastSets, int lastReps, BigDecimal suggestedWeightKg, boolean perHand) {
         public static ProgressionResponse of(com.dailyforge.workout.domain.ProgressionCalculator.Suggestion s) {
             return s == null
                     ? null
-                    : new ProgressionResponse(s.lastDate(), s.lastWeightKg(), s.lastSets(), s.lastReps(), s.suggestedWeightKg());
+                    : new ProgressionResponse(
+                            s.lastDate(), s.lastWeightKg(), s.lastSets(), s.lastReps(), s.suggestedWeightKg(), s.perHand());
         }
     }
 
