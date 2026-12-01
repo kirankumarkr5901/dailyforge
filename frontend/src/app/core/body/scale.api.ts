@@ -149,7 +149,7 @@ export const SCALE_FIELDS: readonly {
 ];
 
 export type ForecastStatus =
-  'NOT_ENOUGH_DATA' | 'REACHED' | 'ON_TRACK' | 'FLAT' | 'AWAY' | 'NO_TARGET';
+  'NOT_ENOUGH_DATA' | 'STALE' | 'REACHED' | 'ON_TRACK' | 'FLAT' | 'AWAY' | 'NO_TARGET';
 
 /** "Where you're heading": one figure's trend and when it reaches its target. */
 export interface Forecast {

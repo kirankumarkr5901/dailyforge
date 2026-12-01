@@ -61,9 +61,10 @@ dailyforge:
   # AI features (meal photos, coach, Forge plans) use Google Gemini (free tier). A blank key switches them off; see
   # docs/meal-photos.md. Optional, comma-separated model codes tried in order:
   # GEMINI_MEAL_MODELS for reading meals (Flash first, then Lite), GEMINI_MODELS for the rest.
+  # The older GEMINI_MODEL / GEMINI_FALLBACK_MODEL still work for the rest when GEMINI_MODELS is unset.
   gemini:
     api-key: ${GEMINI_API_KEY:}
-    models: ${GEMINI_MODELS:}
+    models: ${GEMINI_MODELS:${GEMINI_MODEL:},${GEMINI_FALLBACK_MODEL:}}
     meal-models: ${GEMINI_MEAL_MODELS:}
 
   push:

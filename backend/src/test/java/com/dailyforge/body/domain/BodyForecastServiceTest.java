@@ -65,7 +65,20 @@ class BodyForecastServiceTest {
         assertThat(BodyForecastService.suggestedBodyFat(BodyInsightService.Sex.FEMALE)).isEqualTo(24.0);
         assertThat(BodyForecastService.suggestedWeight(new BigDecimal("171"))).isEqualTo(64.3);
         assertThat(BodyForecastService.suggestedWeight(null)).isNull();
-        assertThat(BodyForecastService.suggestedMuscle(BodyInsightService.Goal.BUILD_MUSCLE, weekly(39.2))).isEqualTo(41.2);
-        assertThat(BodyForecastService.suggestedMuscle(BodyInsightService.Goal.LOSE_FAT, weekly(39.2))).isNull();
+        // Anchored to the first reading, so it stays put while the readings move.
+        assertThat(BodyForecastService.suggestedMuscle(BodyInsightService.Goal.BUILD_MUSCLE, weekly(39.2, 39.6, 40.0)))
+                .isEqualTo(41.2);
+        assertThat(BodyForecastService.suggestedMuscle(BodyInsightService.Goal.LOSE_FAT, weekly(39.2, 39.0))).isEqualTo(39.2);
+        assertThat(BodyForecastService.suggestedMuscle(null, List.of())).isNull();
+    }
+
+    @Test
+    void readingsTooOldAreNotProjected() {
+        List<Point> old = List.of(new Point(TODAY.minusWeeks(9), 23.0), new Point(TODAY.minusWeeks(7), 22.4),
+                new Point(TODAY.minusWeeks(6), 22.1));
+        var f = BodyForecastService.build(Metric.BODY_FAT, "Body fat", "%", old, TODAY, null, 15.0, true);
+        assertThat(f.status()).isEqualTo(Status.STALE);
+        assertThat(f.reachBy()).isNull();
+        assertThat(f.in4Weeks()).isNull();
     }
 }

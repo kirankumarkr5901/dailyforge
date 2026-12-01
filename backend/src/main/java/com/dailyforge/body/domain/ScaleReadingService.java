@@ -134,15 +134,26 @@ public class ScaleReadingService {
             throw ApiException.outOfRange("reading", "Fill in at least one figure.");
         }
         Timestamp now = Timestamp.from(Instant.now());
-        jdbc.update("DELETE FROM body_scale_reading WHERE user_id = ? AND measured_on = ?", userId, reading.date());
-        List<Object> args = new ArrayList<>(List.of(userId, reading.date()));
-        args.addAll(values);
-        args.add(now);
-        args.add(now);
-        jdbc.update(
-                "INSERT INTO body_scale_reading (user_id, measured_on, " + COLUMNS + ", created_at, updated_at) VALUES ("
-                        + "?, ?, " + "?, ".repeat(FIELDS.size()) + "?, ?)",
-                args.toArray());
+        // Update, else insert: two saves at once can't collide on the key the way a
+        // delete-then-insert could. Every figure is written, so a missing one is cleared.
+        String sets = String.join(", ", FIELDS.stream().map(f -> f.column() + " = ?").toList());
+        List<Object> updateArgs = new ArrayList<>(values);
+        updateArgs.addAll(List.of(now, userId, reading.date()));
+        String update = "UPDATE body_scale_reading SET " + sets + ", updated_at = ? WHERE user_id = ? AND measured_on = ?";
+        if (jdbc.update(update, updateArgs.toArray()) == 0) {
+            List<Object> args = new ArrayList<>(List.of(userId, reading.date()));
+            args.addAll(values);
+            args.add(now);
+            args.add(now);
+            try {
+                jdbc.update(
+                        "INSERT INTO body_scale_reading (user_id, measured_on, " + COLUMNS + ", created_at, updated_at) VALUES ("
+                                + "?, ?, " + "?, ".repeat(FIELDS.size()) + "?, ?)",
+                        args.toArray());
+            } catch (org.springframework.dao.DuplicateKeyException raced) {
+                jdbc.update(update, updateArgs.toArray());
+            }
+        }
         return list(userId, 200).stream().filter(r -> r.date().equals(reading.date())).findFirst().orElseThrow();
     }
 

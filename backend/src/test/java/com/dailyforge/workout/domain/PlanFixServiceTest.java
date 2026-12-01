@@ -71,4 +71,20 @@ class PlanFixServiceTest {
         assertThat(fix.newMuscle()).isEqualTo("hamstrings");
         assertThat(fix.sets()).isEqualTo(3);
     }
+
+    @Test
+    void aSwapToAnExerciseAlreadyOnThatDayIsNotOffered() {
+        var fly = Exercise.create(null, "Cable Fly", ExerciseKind.STRENGTH, Equipment.CABLE, List.of("chest"), false);
+        var withFly = List.of(
+                lines.get(0),
+                lines.get(1),
+                new PlanFixService.PlanLine("P3", PlanExercise.create(null, fly.getId(), 1, 1, 3, 12, null), fly, "Push"));
+        var a = JsonMapper.builder().build().readTree("""
+                {"summary":"","fixes":[
+                  {"type":"SWAP","ref":"P3","exercise":"Bench Press","muscle":"","equipment":"NONE","sets":0,"reason":"On day 1 already."},
+                  {"type":"SWAP","ref":"P2","exercise":"Bench Press","muscle":"","equipment":"NONE","sets":0,"reason":"Day 3 is fine."}]}
+                """);
+        var s = PlanFixService.parse(a, plan, withFly, List.of(bench, extension, fly), goal(), Map.of());
+        assertThat(s.fixes()).extracting(PlanFixService.Fix::planExerciseId).containsExactly(withFly.get(1).placement().getId());
+    }
 }

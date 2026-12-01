@@ -34,10 +34,12 @@ public class BodyForecastService {
     static final int MIN_SPAN_DAYS = 14;
     /** A target further away than this at the current rate isn't given a date. */
     static final int MAX_DAYS = 730;
+    /** A latest reading older than this is too old to project from: ask for a new one. */
+    static final int STALE_DAYS = 28;
 
     public enum Metric { BODY_FAT, VISCERAL_FAT, MUSCLE_MASS, WEIGHT }
 
-    public enum Status { NOT_ENOUGH_DATA, REACHED, ON_TRACK, FLAT, AWAY, NO_TARGET }
+    public enum Status { NOT_ENOUGH_DATA, STALE, REACHED, ON_TRACK, FLAT, AWAY, NO_TARGET }
 
     /** One reading: when, and the value. */
     record Point(LocalDate date, double value) {}
@@ -136,11 +138,20 @@ public class BodyForecastService {
             return new Forecast(metric, label, unit, latest, null, target, own, lowerIsBetter,
                     Status.NOT_ENOUGH_DATA, null, null, null, points.size());
         }
+        LocalDate last = points.get(points.size() - 1).date();
+        long sinceLast = ChronoUnit.DAYS.between(last, today);
         Trend t = trend(points, today);
         double now = t.now();
         double perWeek = t.perDay() * 7;
-        Double in4 = round(now + perWeek * 4);
-        Double in12 = round(now + perWeek * 12);
+        if (sinceLast > STALE_DAYS) {
+            // Projecting from readings this old would be a guess dressed up as a date.
+            return new Forecast(metric, label, unit, latest, round(perWeek), target == null ? null : round(target), own,
+                    lowerIsBetter, Status.STALE, null, null, null, points.size());
+        }
+        // "In 4 / 12 weeks" count from today, carrying the line on from the last reading.
+        double fromToday = now + t.perDay() * Math.max(0, sinceLast);
+        Double in4 = round(fromToday + perWeek * 4);
+        Double in12 = round(fromToday + perWeek * 12);
         if (target == null) {
             return new Forecast(metric, label, unit, latest, round(perWeek), null, own, lowerIsBetter,
                     Status.NO_TARGET, null, in4, in12, points.size());
@@ -163,8 +174,7 @@ public class BodyForecastService {
         } else {
             status = Status.ON_TRACK;
             long daysToGo = Math.round(gap / t.perDay());
-            // Counted from the last reading, where the line was read.
-            LocalDate last = points.get(points.size() - 1).date();
+            // Counted from the last reading, where the line was read (at most 4 weeks ago).
             LocalDate when = last.plusDays(daysToGo);
             reachBy = daysToGo > MAX_DAYS ? null : when.isAfter(today) ? when : today.plusDays(1);
         }
@@ -213,14 +223,18 @@ public class BodyForecastService {
         return Math.round(22 * m * m * 10) / 10.0;
     }
 
-    /** Building or recomp: 2 kg more than now; otherwise hold what there is. */
+    /**
+     * Anchored to the first reading of the 12 weeks, so the target stays put as readings
+     * come in (it used to be "latest + 2 kg", which moved away with every reading and could
+     * never be reached). Building or recomp: 2 kg more than that; otherwise hold it.
+     */
     static Double suggestedMuscle(BodyInsightService.Goal goal, List<Point> muscle) {
         if (muscle.isEmpty()) {
             return null;
         }
-        double latest = muscle.get(muscle.size() - 1).value();
+        double start = muscle.get(0).value();
         boolean growing = goal == BodyInsightService.Goal.BUILD_MUSCLE || goal == BodyInsightService.Goal.RECOMP;
-        return growing ? Math.round((latest + 2) * 10) / 10.0 : null;
+        return Math.round((growing ? start + 2 : start) * 10) / 10.0;
     }
 
     @Transactional(readOnly = true)
@@ -240,11 +254,26 @@ public class BodyForecastService {
         check("weightKg", t.weightKg(), 30, 300);
         check("muscleMassKg", t.muscleMassKg(), 10, 150);
         check("visceralFat", t.visceralFat(), 1, 30);
-        jdbc.update("DELETE FROM body_target WHERE user_id = ?", userId);
-        jdbc.update(
-                "INSERT INTO body_target (user_id, body_fat_pct, weight_kg, muscle_mass_kg, visceral_fat, updated_at) "
-                        + "VALUES (?, ?, ?, ?, ?, ?)",
-                userId, t.bodyFatPct(), t.weightKg(), t.muscleMassKg(), t.visceralFat(), Timestamp.from(Instant.now()));
+        Timestamp now = Timestamp.from(Instant.now());
+        // Update, else insert: two saves at once (a double tap, two tabs) can't collide on
+        // the key the way a delete-then-insert could.
+        int updated = jdbc.update(
+                "UPDATE body_target SET body_fat_pct = ?, weight_kg = ?, muscle_mass_kg = ?, visceral_fat = ?, updated_at = ? "
+                        + "WHERE user_id = ?",
+                t.bodyFatPct(), t.weightKg(), t.muscleMassKg(), t.visceralFat(), now, userId);
+        if (updated == 0) {
+            try {
+                jdbc.update(
+                        "INSERT INTO body_target (user_id, body_fat_pct, weight_kg, muscle_mass_kg, visceral_fat, updated_at) "
+                                + "VALUES (?, ?, ?, ?, ?, ?)",
+                        userId, t.bodyFatPct(), t.weightKg(), t.muscleMassKg(), t.visceralFat(), now);
+            } catch (org.springframework.dao.DuplicateKeyException raced) {
+                jdbc.update(
+                        "UPDATE body_target SET body_fat_pct = ?, weight_kg = ?, muscle_mass_kg = ?, visceral_fat = ?, "
+                                + "updated_at = ? WHERE user_id = ?",
+                        t.bodyFatPct(), t.weightKg(), t.muscleMassKg(), t.visceralFat(), now, userId);
+            }
+        }
         return targets(userId);
     }
 

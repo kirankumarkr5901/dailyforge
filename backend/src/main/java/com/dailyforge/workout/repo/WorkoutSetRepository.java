@@ -120,4 +120,10 @@ public interface WorkoutSetRepository extends JpaRepository<WorkoutSet, UUID> {
                     + "and sess.occurredOn between :from and :to")
     List<WorkoutSet> findAllForUserBetween(
             @Param("userId") UUID userId, @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    /** Every exercise this user has a live set of. */
+    @Query(
+            "select distinct s.exerciseId from WorkoutSet s, WorkoutSession sess "
+                    + "where sess.id = s.sessionId and sess.userId = :userId and s.deletedAt is null")
+    List<UUID> findLoggedExerciseIds(@Param("userId") UUID userId);
 }

@@ -162,6 +162,8 @@ export class ForecastCardComponent {
     switch (f.status) {
       case 'NOT_ENOUGH_DATA':
         return `Needs 3 readings over 2 weeks or more (${f.readings} so far).`;
+      case 'STALE':
+        return 'Last reading is over 4 weeks old. Add a new one to see where you’re heading.';
       case 'REACHED':
         return `At your target of ${target}.`;
       case 'ON_TRACK':
