@@ -146,6 +146,20 @@
             <button dfButton type="button" variant="primary" [disabled]="saving()" (click)="saveHeight()">Save height</button>
           }
         </div>
+        <div class="settings__height settings__steps">
+          <df-stepper-input
+            label="Daily steps target"
+            hint="Reaching it earns points on the Steps card."
+            [min]="1000"
+            [max]="50000"
+            [step]="500"
+            [ngModel]="stepsTargetDraft()"
+            (ngModelChange)="stepsTargetDraft.set($event)"
+          />
+          @if (stepsTargetDraft() !== savedStepsTarget()) {
+            <button dfButton type="button" variant="primary" [disabled]="saving()" (click)="saveStepsTarget()">Save target</button>
+          }
+        </div>
         <df-select
           class="settings__sex"
           label="Sex"

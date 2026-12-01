@@ -20,6 +20,7 @@ const user: CurrentUser = {
     weekStart: 'MONDAY',
     commitmentBonus: 0,
     heightCm: null,
+    stepsTarget: 8000,
     reminderTime: null,
     onboardingCompletedAt: null,
     editingEnabled: false,

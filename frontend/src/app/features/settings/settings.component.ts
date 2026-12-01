@@ -116,6 +116,12 @@ export class SettingsComponent {
   protected readonly savedHeight = computed(() => this.session.user()?.settings.heightCm ?? null);
   protected readonly heightDraft = linkedSignal(() => this.savedHeight() ?? 170);
 
+  /** Daily steps target (owner request: changeable, like water). */
+  protected readonly savedStepsTarget = computed(
+    () => this.session.user()?.settings.stepsTarget ?? 8000,
+  );
+  protected readonly stepsTargetDraft = linkedSignal(() => this.savedStepsTarget());
+
   /**
    * Sex lives here, not on Body (owner request: it doesn't change). It picks the body-fat
    * formula and the healthy body-fat target. Stored with the Body goal, which is kept.
@@ -245,6 +251,10 @@ export class SettingsComponent {
 
   protected saveHeight(): void {
     void this.persist({ heightCm: this.heightDraft() });
+  }
+
+  protected saveStepsTarget(): void {
+    void this.persist({ stepsTarget: Math.round(this.stepsTargetDraft()) });
   }
 
   protected setRestTimerDefault(seconds: number): void {

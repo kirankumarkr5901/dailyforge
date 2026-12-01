@@ -1,4 +1,4 @@
-@if (date()) {
+@if (date(); as d) {
   <df-card class="steps" [class.steps--nudge]="nudge()">
     @if (nudge()) {
       <p class="steps__nudge" role="status">Add today's steps before midnight.</p>
@@ -10,6 +10,9 @@
         <span class="steps__target">/ {{ format(target()) }}</span>
       </span>
     </div>
+    @if (today(); as t) {
+      <df-date-stepper [value]="d" (valueChange)="pick($event)" [today]="t" [max]="t" />
+    }
     <div
       class="steps__meter"
       [class.steps__meter--reached]="reached()"
@@ -22,15 +25,15 @@
       <span class="steps__fill" [style.transform]="'scaleX(' + percent() / 100 + ')'"></span>
     </div>
     <form class="steps__entry" (submit)="$event.preventDefault(); saveDraft()">
-      <label class="steps__sr" for="steps-today">Today's steps from your phone</label>
+      <label class="steps__sr" for="steps-count">Steps for this day, from your phone</label>
       <input
-        id="steps-today"
+        id="steps-count"
         class="steps__input"
         type="number"
         inputmode="numeric"
         min="0"
         max="100000"
-        placeholder="Today's count"
+        [placeholder]="steps() ? format(steps()) : 'Steps from your phone'"
         name="steps"
         [ngModel]="draft()"
         (ngModelChange)="draft.set($event)"
@@ -39,22 +42,10 @@
         Save
       </button>
     </form>
-    <div class="steps__buttons">
-      <button dfButton type="button" variant="secondary" [disabled]="busy()" (click)="add(1000)">
-        +1,000
-      </button>
-      <button dfButton type="button" variant="secondary" [disabled]="busy()" (click)="add(5000)">
-        +5,000
-      </button>
-      <button
-        dfButton
-        type="button"
-        variant="ghost"
-        [disabled]="busy() || steps() === 0"
-        (click)="add(-1000)"
-      >
-        −1,000
-      </button>
-    </div>
+    @if (!earnsPoints()) {
+      <p class="steps__muted">
+        Saved for your daily burn. Days before yesterday don't earn points.
+      </p>
+    }
   </df-card>
 }
