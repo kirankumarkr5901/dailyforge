@@ -6,6 +6,7 @@ import {
   effect,
   inject,
   input,
+  output,
   signal,
   untracked,
 } from '@angular/core';
@@ -59,6 +60,8 @@ export class ScaleCardComponent {
   protected readonly ai = inject(AiStatusService);
 
   readonly today = input.required<LogicalDate>();
+  /** A reading was saved: the page refreshes what depends on it. */
+  readonly saved = output<void>();
 
   protected readonly fields = SCALE_FIELDS;
   protected readonly readings = signal<ScaleReading[] | null>(null);
@@ -187,6 +190,7 @@ export class ScaleCardComponent {
       this.toasts.show('Scale reading saved.', { tone: 'earned' });
       this.open.set(false);
       await this.load();
+      this.saved.emit();
     } catch (e) {
       this.error.set(messageFor(e, 'That did not save. Check your connection and try again.'));
     } finally {

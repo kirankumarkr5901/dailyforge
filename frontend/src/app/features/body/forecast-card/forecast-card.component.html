@@ -1,0 +1,58 @@
+@if (visible()) {
+  <df-card class="ahead">
+    <div class="ahead__head">
+      <h2 class="ahead__title">Where you're heading</h2>
+      <button dfButton type="button" variant="ghost" (click)="startEdit()">Targets</button>
+    </div>
+    <p class="ahead__muted">
+      Your trend over the last 12 weeks, if it carries on. Home scales are noisy, so read it as a
+      direction, not a promise.
+    </p>
+    <ul class="ahead__list">
+      @for (f of forecasts(); track f.metric) {
+        <li class="ahead__row">
+          <div class="ahead__top">
+            <span class="ahead__label">{{ f.label }}</span>
+            <span class="ahead__now">{{ value(f.current, f.unit) }}</span>
+          </div>
+          @if (f.perWeek !== null) {
+            <span class="ahead__rate" [attr.data-tone]="tone(f)">{{ rate(f) }}</span>
+          }
+          <span class="ahead__line">{{ line(f) }}</span>
+        </li>
+      }
+    </ul>
+  </df-card>
+}
+
+<df-sheet [open]="editing()" (openChange)="editing.set($event)" heading="Targets">
+  <div class="ahead-form">
+    <p class="ahead__muted">
+      Leave one at 0 to use the app's healthy suggestion: body fat in the healthy middle for your
+      sex, weight at a BMI of 22 for your height, visceral fat 9 or under.
+    </p>
+    @for (t of fields; track t.key) {
+      <df-stepper-input
+        [label]="t.label"
+        [suffix]="t.unit"
+        [hint]="suggestionFor(t.metric)"
+        [min]="0"
+        [max]="t.max"
+        [step]="t.step"
+        [decimals]="t.decimals"
+        [ngModel]="drafts()[t.key]"
+        (ngModelChange)="setDraft(t.key, $event)"
+      />
+    }
+    <button
+      dfButton
+      type="button"
+      variant="primary"
+      [fullWidth]="true"
+      [disabled]="saving()"
+      (click)="saveTargets()"
+    >
+      {{ saving() ? 'Saving…' : 'Save targets' }}
+    </button>
+  </div>
+</df-sheet>

@@ -12,6 +12,7 @@ import {
 } from 'lucide-angular';
 import { BodyMapComponent } from '../body-map/body-map.component';
 import { ScaleCardComponent } from '../scale-card/scale-card.component';
+import { ForecastCardComponent } from '../forecast-card/forecast-card.component';
 import { BodyDirectionComponent } from '../body-direction/body-direction.component';
 
 import { AuthApi } from '../../../core/auth/auth.api';
@@ -54,6 +55,7 @@ const BAND_LABELS: Record<BmiBand, string> = {
   imports: [
     BodyMapComponent,
     ScaleCardComponent,
+    ForecastCardComponent,
     BodyDirectionComponent,
     LucideAngularModule,
     DfButtonComponent,
@@ -148,7 +150,15 @@ export class BodyPageComponent {
     this.logSheetOpen.set(false);
   }
 
+  /** Bumped when a reading or weigh-in is saved, so "Where you're heading" looks again. */
+  protected readonly forecastVersion = signal(0);
+
+  protected refreshForecast(): void {
+    this.forecastVersion.update((v) => v + 1);
+  }
+
   protected async onLogged(): Promise<void> {
+    this.refreshForecast();
     this.closeLogSheet();
     await this.refresh();
     this.toasts.show('Weight logged.');

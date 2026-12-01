@@ -146,6 +146,14 @@
             <button dfButton type="button" variant="primary" [disabled]="saving()" (click)="saveHeight()">Save height</button>
           }
         </div>
+        <df-select
+          class="settings__sex"
+          label="Sex"
+          hint="Picks the body-fat formula and the healthy body-fat target on Body."
+          [options]="sexOptions"
+          [ngModel]="sex() ?? ''"
+          (ngModelChange)="saveSex($event)"
+        />
       </df-card>
       </div>
     }
