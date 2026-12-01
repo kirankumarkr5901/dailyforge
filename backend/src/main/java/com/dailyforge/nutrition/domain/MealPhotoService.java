@@ -32,7 +32,7 @@ public class MealPhotoService {
     public static final int MAX_PHOTO_BYTES = 12 * 1024 * 1024;
 
     /** A photo's bytes and the image type they turned out to be. */
-    record Photo(byte[] bytes, String mimeType) {}
+    public record Photo(byte[] bytes, String mimeType) {}
     public static final int DAILY_LIMIT_PER_USER = 30;
     public static final int MAX_DESCRIPTION = 400;
     /** Not a product limit (owner request: no cap); only a guard against a runaway answer. */
@@ -166,7 +166,7 @@ public class MealPhotoService {
     }
 
     /** The photo, if it's an image type Gemini reads: JPEG, PNG, WebP, HEIC or HEIF. */
-    static Photo decodePhoto(String base64) {
+    public static Photo decodePhoto(String base64) {
         byte[] photo;
         try {
             String data = base64 == null ? "" : base64.replaceFirst("^data:[^,]*,", "");

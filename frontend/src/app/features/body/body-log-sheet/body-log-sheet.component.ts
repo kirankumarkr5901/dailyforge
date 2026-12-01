@@ -5,7 +5,17 @@ import { firstValueFrom } from 'rxjs';
 
 import { ApiError } from '../../../core/api/api.types';
 import { BodyApi } from '../../../core/body/body.api';
-import { BodyMetric, MEASUREMENTS, MeasurementKey } from '../../../core/body/body.types';
+import {
+  BodyMetric,
+  MEASUREMENT_GROUPS,
+  MEASUREMENTS,
+  MeasurementKey,
+} from '../../../core/body/body.types';
+
+/** Every measurement at 0, meaning "not measured". */
+function emptyTape(): Record<MeasurementKey, number> {
+  return Object.fromEntries(MEASUREMENTS.map((m) => [m.key, 0])) as Record<MeasurementKey, number>;
+}
 import { LogicalDate } from '../../../core/time/logical-date';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfInputComponent } from '../../../shared/ui/df-input/df-input.component';
@@ -15,7 +25,13 @@ import { DfStepperInputComponent } from '../../../shared/ui/df-stepper-input/df-
 /** Weight (and optional body fat), with a date — height comes from Settings unless overridden here (spec §8.8). */
 @Component({
   selector: 'df-body-log-sheet',
-  imports: [FormsModule, DfButtonComponent, DfInputComponent, DfSheetComponent, DfStepperInputComponent],
+  imports: [
+    FormsModule,
+    DfButtonComponent,
+    DfInputComponent,
+    DfSheetComponent,
+    DfStepperInputComponent,
+  ],
   templateUrl: './body-log-sheet.component.html',
   styleUrl: './body-log-sheet.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,8 +51,12 @@ export class BodyLogSheetComponent {
   protected readonly note = signal('');
   /** Folded by default: most days are a weigh-in only. 0 means "not measured". */
   protected readonly showTape = signal(false);
-  protected readonly measurements = MEASUREMENTS;
-  protected readonly tape = signal<Record<MeasurementKey, number>>({ waistCm: 0, chestCm: 0, armCm: 0, hipsCm: 0, thighCm: 0, neckCm: 0 });
+  /** Grouped Body, Arms, Legs so thirteen numbers stay easy to find on a phone. */
+  protected readonly groups = MEASUREMENT_GROUPS.map((group) => ({
+    group,
+    sites: MEASUREMENTS.filter((m) => m.group === group),
+  }));
+  protected readonly tape = signal<Record<MeasurementKey, number>>(emptyTape());
 
   protected setTape(key: MeasurementKey, value: number): void {
     this.tape.update((t) => ({ ...t, [key]: value }));
@@ -63,7 +83,7 @@ export class BodyLogSheetComponent {
       );
       this.saved.emit(metric);
       this.note.set('');
-      this.tape.set({ waistCm: 0, chestCm: 0, armCm: 0, hipsCm: 0, thighCm: 0, neckCm: 0 });
+      this.tape.set(emptyTape());
       this.showTape.set(false);
     } catch (error) {
       this.error.set(this.messageFor(error));

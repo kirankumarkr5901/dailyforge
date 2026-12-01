@@ -22,7 +22,12 @@
                 [disabled]="busy() === item.key"
                 (click)="toggle(item)"
               >
-                <lucide-icon class="today__mark" [img]="item.done ? doneIcon : openIcon" [size]="22" aria-hidden="true" />
+                <lucide-icon
+                  class="today__mark"
+                  [img]="item.done ? doneIcon : openIcon"
+                  [size]="22"
+                  aria-hidden="true"
+                />
                 <span class="today__text">
                   <span class="today__label">{{ item.label }}</span>
                   @if (item.detail) {
@@ -32,7 +37,12 @@
               </button>
             } @else {
               <a class="today__row" [class.today__row--done]="item.done" [routerLink]="item.link">
-                <lucide-icon class="today__mark" [img]="item.done ? doneIcon : openIcon" [size]="22" aria-hidden="true" />
+                <lucide-icon
+                  class="today__mark"
+                  [img]="item.done ? doneIcon : openIcon"
+                  [size]="22"
+                  aria-hidden="true"
+                />
                 <span class="today__text">
                   <span class="today__label">{{ item.label }}</span>
                   @if (item.detail) {

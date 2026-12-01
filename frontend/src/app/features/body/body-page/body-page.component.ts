@@ -11,6 +11,7 @@ import {
   Trash2,
 } from 'lucide-angular';
 import { BodyMapComponent } from '../body-map/body-map.component';
+import { ScaleCardComponent } from '../scale-card/scale-card.component';
 import { BodyDirectionComponent } from '../body-direction/body-direction.component';
 
 import { AuthApi } from '../../../core/auth/auth.api';
@@ -18,7 +19,13 @@ import { AuthSheetService } from '../../../core/auth/auth-sheet.service';
 import { SessionStore } from '../../../core/auth/session.store';
 import { SyncStore } from '../../../core/sync/sync.store';
 import { BodyApi } from '../../../core/body/body.api';
-import { BmiBand, BodyMetric, BodySummary, MEASUREMENTS } from '../../../core/body/body.types';
+import {
+  BmiBand,
+  BodyMetric,
+  BodySummary,
+  MEASUREMENT_GROUPS,
+  MEASUREMENTS,
+} from '../../../core/body/body.types';
 import { LogicalDate, formatLong } from '../../../core/time/logical-date';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
@@ -46,6 +53,7 @@ const BAND_LABELS: Record<BmiBand, string> = {
   selector: 'df-body-page',
   imports: [
     BodyMapComponent,
+    ScaleCardComponent,
     BodyDirectionComponent,
     LucideAngularModule,
     DfButtonComponent,
@@ -170,15 +178,27 @@ export class BodyPageComponent {
    * taken. Only measurements taken at least once appear.
    */
   protected measurementRows(entries: readonly BodyMetric[]) {
-    return MEASUREMENTS.map((m) => {
+    const rows = MEASUREMENTS.map((m) => {
       const taken = entries.filter((e) => e[m.key] !== null && e[m.key] !== undefined);
       if (taken.length === 0) return null;
       const latest = taken[taken.length - 1];
       const previous = taken.length > 1 ? taken[taken.length - 2] : null;
       const value = Number(latest[m.key]);
       const change = previous ? Math.round((value - Number(previous[m.key])) * 10) / 10 : null;
-      return { key: m.key, label: m.label, value, change, since: previous?.date ?? null };
+      return {
+        key: m.key,
+        label: m.label,
+        group: m.group,
+        value,
+        change,
+        since: previous?.date ?? null,
+      };
     }).filter((r) => r !== null);
+    // Grouped Body, Arms, Legs, each group only when something in it was measured.
+    return MEASUREMENT_GROUPS.map((group) => ({
+      group,
+      rows: rows.filter((r) => r.group === group),
+    })).filter((g) => g.rows.length > 0);
   }
 
   protected deltaLabel(value: number | null): string {

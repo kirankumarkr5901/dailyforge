@@ -11,25 +11,63 @@ export interface BodyMetric {
   heightCm: number | null;
   bodyFatPct: number | null;
   note: string | null;
-  /** Tape measurements in cm; null when not taken that day. */
-  waistCm: number | null;
-  chestCm: number | null;
-  armCm: number | null;
-  hipsCm: number | null;
-  thighCm: number | null;
+  /** Tape measurements in cm; null when not taken that day. Limbs on both sides, biceps flexed. */
   neckCm: number | null;
+  shouldersCm: number | null;
+  chestCm: number | null;
+  waistCm: number | null;
+  hipsCm: number | null;
+  bicepsLeftCm: number | null;
+  bicepsRightCm: number | null;
+  forearmLeftCm: number | null;
+  forearmRightCm: number | null;
+  thighLeftCm: number | null;
+  thighRightCm: number | null;
+  calfLeftCm: number | null;
+  calfRightCm: number | null;
 }
 
-export type MeasurementKey = 'waistCm' | 'chestCm' | 'armCm' | 'hipsCm' | 'thighCm' | 'neckCm';
+export type MeasurementKey =
+  | 'neckCm'
+  | 'shouldersCm'
+  | 'chestCm'
+  | 'waistCm'
+  | 'hipsCm'
+  | 'bicepsLeftCm'
+  | 'bicepsRightCm'
+  | 'forearmLeftCm'
+  | 'forearmRightCm'
+  | 'thighLeftCm'
+  | 'thighRightCm'
+  | 'calfLeftCm'
+  | 'calfRightCm';
 
-export const MEASUREMENTS: readonly { key: MeasurementKey; label: string; min: number; max: number }[] = [
-  { key: 'waistCm', label: 'Waist', min: 20, max: 250 },
-  { key: 'chestCm', label: 'Chest', min: 20, max: 250 },
-  { key: 'armCm', label: 'Arm', min: 10, max: 100 },
-  { key: 'hipsCm', label: 'Hips', min: 20, max: 250 },
-  { key: 'thighCm', label: 'Thigh', min: 10, max: 150 },
-  { key: 'neckCm', label: 'Neck', min: 15, max: 80 },
+export type MeasurementGroup = 'Body' | 'Arms' | 'Legs';
+
+/** Every tape measurement, in the order they're taken and shown (owner request: both sides). */
+export const MEASUREMENTS: readonly {
+  key: MeasurementKey;
+  label: string;
+  group: MeasurementGroup;
+  min: number;
+  max: number;
+}[] = [
+  { key: 'neckCm', label: 'Neck', group: 'Body', min: 15, max: 80 },
+  { key: 'shouldersCm', label: 'Shoulders', group: 'Body', min: 50, max: 250 },
+  { key: 'chestCm', label: 'Chest', group: 'Body', min: 20, max: 250 },
+  { key: 'waistCm', label: 'Waist', group: 'Body', min: 20, max: 250 },
+  { key: 'hipsCm', label: 'Hips', group: 'Body', min: 20, max: 250 },
+  { key: 'bicepsLeftCm', label: 'Biceps, left (flexed)', group: 'Arms', min: 10, max: 100 },
+  { key: 'bicepsRightCm', label: 'Biceps, right (flexed)', group: 'Arms', min: 10, max: 100 },
+  { key: 'forearmLeftCm', label: 'Forearm, left', group: 'Arms', min: 10, max: 80 },
+  { key: 'forearmRightCm', label: 'Forearm, right', group: 'Arms', min: 10, max: 80 },
+  { key: 'thighLeftCm', label: 'Thigh, left', group: 'Legs', min: 10, max: 150 },
+  { key: 'thighRightCm', label: 'Thigh, right', group: 'Legs', min: 10, max: 150 },
+  { key: 'calfLeftCm', label: 'Calf, left', group: 'Legs', min: 10, max: 100 },
+  { key: 'calfRightCm', label: 'Calf, right', group: 'Legs', min: 10, max: 100 },
 ];
+
+export const MEASUREMENT_GROUPS: readonly MeasurementGroup[] = ['Body', 'Arms', 'Legs'];
 
 export interface LogWeightPayload {
   date: LogicalDate;
@@ -37,12 +75,19 @@ export interface LogWeightPayload {
   heightCm?: number;
   bodyFatPct?: number;
   note?: string;
-  waistCm?: number;
-  chestCm?: number;
-  armCm?: number;
-  hipsCm?: number;
-  thighCm?: number;
   neckCm?: number;
+  shouldersCm?: number;
+  chestCm?: number;
+  waistCm?: number;
+  hipsCm?: number;
+  bicepsLeftCm?: number;
+  bicepsRightCm?: number;
+  forearmLeftCm?: number;
+  forearmRightCm?: number;
+  thighLeftCm?: number;
+  thighRightCm?: number;
+  calfLeftCm?: number;
+  calfRightCm?: number;
 }
 
 export type BodySex = 'MALE' | 'FEMALE';

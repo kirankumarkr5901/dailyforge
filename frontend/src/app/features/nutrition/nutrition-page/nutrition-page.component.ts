@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -9,11 +16,18 @@ import { AiStatusService } from '../../../core/ai/ai-status.service';
 import { AuthSheetService } from '../../../core/auth/auth-sheet.service';
 import { SessionStore } from '../../../core/auth/session.store';
 import { ProteinApi } from '../../../core/nutrition/protein.api';
-import { Meal, ProteinDay, ProteinDayWrite, ProteinEntry, ProteinFood } from '../../../core/nutrition/protein.types';
+import {
+  Meal,
+  ProteinDay,
+  ProteinDayWrite,
+  ProteinEntry,
+  ProteinFood,
+} from '../../../core/nutrition/protein.types';
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
 import { BarcodeScannerComponent } from '../barcode-scanner/barcode-scanner.component';
 import { FoodListComponent } from '../food-list/food-list.component';
 import { ProteinTipsComponent } from '../protein-tips/protein-tips.component';
+import { CalorieSuggestionComponent } from '../calorie-suggestion/calorie-suggestion.component';
 import { MealPhotoComponent } from '../meal-photo/meal-photo.component';
 import { PointsStore } from '../../../core/points/points.store';
 import { SyncStore } from '../../../core/sync/sync.store';
@@ -48,6 +62,7 @@ import { ToastService } from '../../../shared/ui/df-toast/toast.service';
     MealPhotoComponent,
     FoodListComponent,
     ProteinTipsComponent,
+    CalorieSuggestionComponent,
   ],
   templateUrl: './nutrition-page.component.html',
   styleUrl: './nutrition-page.component.scss',
@@ -77,12 +92,21 @@ export class NutritionPageComponent {
   protected readonly mealPhotoEnabled = signal(false);
   protected readonly mealPhotoOpen = signal(false);
 
+  /** The scale's suggested budget was taken (owner request). */
+  protected onBudgetApplied(result: ProteinDayWrite): void {
+    this.day.set(result.day);
+    this.points.applyEnvelope(result.points);
+  }
+
   /** A scanned product was added: same bookkeeping as any other write. */
   protected onScanned(result: ProteinDayWrite): void {
     this.day.set(result.day);
     this.points.applyEnvelope(result.points);
     if (result.points.delta > 0) {
-      this.toasts.show(`Protein target hit! +${result.points.delta} pts`, { tone: 'earned', heatStep: 1 });
+      this.toasts.show(`Protein target hit! +${result.points.delta} pts`, {
+        tone: 'earned',
+        heatStep: 1,
+      });
     } else {
       this.toasts.show('Added.');
     }
@@ -98,9 +122,12 @@ export class NutritionPageComponent {
   protected readonly mealPicks = signal<ReadonlySet<string>>(new Set());
 
   /** The list (starter foods and Settings) and the foods saved from a photo or a scan. */
-  protected readonly listFoods = computed(() => (this.day()?.foods ?? []).filter((f) => f.source !== 'PHOTO' && f.source !== 'BARCODE'));
-  protected readonly savedFoods = computed(() => (this.day()?.foods ?? []).filter((f) => f.source === 'PHOTO' || f.source === 'BARCODE'));
-
+  protected readonly listFoods = computed(() =>
+    (this.day()?.foods ?? []).filter((f) => f.source !== 'PHOTO' && f.source !== 'BARCODE'),
+  );
+  protected readonly savedFoods = computed(() =>
+    (this.day()?.foods ?? []).filter((f) => f.source === 'PHOTO' || f.source === 'BARCODE'),
+  );
 
   /** Calories against the budget: what is left, or how far over. */
   protected readonly calories = computed(() => {
@@ -110,7 +137,8 @@ export class NutritionPageComponent {
     return {
       percent: d.calorieBudget > 0 ? Math.min(100, (d.totalKcal / d.calorieBudget) * 100) : 0,
       over: left < 0,
-      label: left >= 0 ? `${left.toLocaleString()} kcal left` : `${(-left).toLocaleString()} kcal over`,
+      label:
+        left >= 0 ? `${left.toLocaleString()} kcal left` : `${(-left).toLocaleString()} kcal over`,
     };
   });
 
@@ -137,7 +165,14 @@ export class NutritionPageComponent {
     ];
   });
 
-  protected foodLabel(f: { grams: number; kcal: number; fatG: number; carbsG: number; fiberG: number; sugarG: number }): string {
+  protected foodLabel(f: {
+    grams: number;
+    kcal: number;
+    fatG: number;
+    carbsG: number;
+    fiberG: number;
+    sugarG: number;
+  }): string {
     const parts: string[] = [];
     if (f.grams) parts.push(`${f.grams} g protein`);
     if (f.kcal) parts.push(`${f.kcal} kcal`);
@@ -263,7 +298,9 @@ export class NutritionPageComponent {
         sugarG: e.sugarG,
       }));
     if (!name || items.length === 0) {
-      this.toasts.show(!name ? 'Give the meal a name, e.g. "My breakfast".' : 'Pick at least one item.');
+      this.toasts.show(
+        !name ? 'Give the meal a name, e.g. "My breakfast".' : 'Pick at least one item.',
+      );
       return;
     }
     try {
@@ -310,7 +347,9 @@ export class NutritionPageComponent {
       }
       return true;
     } catch {
-      this.toasts.show('That did not save. Check your connection and try again.', { tone: 'penalty' });
+      this.toasts.show('That did not save. Check your connection and try again.', {
+        tone: 'penalty',
+      });
       return false;
     } finally {
       this.busy.set(false);

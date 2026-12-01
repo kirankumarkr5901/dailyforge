@@ -1,0 +1,170 @@
+package com.dailyforge.body.domain;
+
+import com.dailyforge.common.error.ApiException;
+import com.dailyforge.common.time.DayService;
+import com.dailyforge.identity.domain.IdentityService;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Function;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Smart-scale readings (owner request): body-composition figures from a scale, logged
+ * weekly or so, one a day. Only what the scale measures is kept; anything it works out
+ * from those (BMI, fat mass, lean mass) the app can work out too.
+ */
+@Service
+public class ScaleReadingService {
+
+    /** One day's reading; any figure may be missing. */
+    public record Reading(
+            LocalDate date,
+            BigDecimal weightKg,
+            BigDecimal bodyFatPct,
+            BigDecimal muscleMassKg,
+            BigDecimal muscleRatePct,
+            BigDecimal bodyWaterPct,
+            BigDecimal boneMassKg,
+            Integer bmrKcal,
+            BigDecimal proteinPct,
+            Integer visceralFat,
+            BigDecimal subcutaneousFatPct,
+            Integer bodyAge) {
+
+        public Reading withDate(LocalDate d) {
+            return new Reading(d, weightKg, bodyFatPct, muscleMassKg, muscleRatePct, bodyWaterPct, boneMassKg,
+                    bmrKcal, proteinPct, visceralFat, subcutaneousFatPct, bodyAge);
+        }
+    }
+
+    /** A figure: its column, the range a real scale can show, and how many decimals it keeps. */
+    record Field(String name, String column, double min, double max, int scale, Function<Reading, Number> get) {}
+
+    static final List<Field> FIELDS = List.of(
+            new Field("weightKg", "weight_kg", 20, 400, 2, Reading::weightKg),
+            new Field("bodyFatPct", "body_fat_pct", 2, 75, 1, Reading::bodyFatPct),
+            new Field("muscleMassKg", "muscle_mass_kg", 5, 200, 2, Reading::muscleMassKg),
+            new Field("muscleRatePct", "muscle_rate_pct", 5, 95, 1, Reading::muscleRatePct),
+            new Field("bodyWaterPct", "body_water_pct", 20, 85, 1, Reading::bodyWaterPct),
+            new Field("boneMassKg", "bone_mass_kg", 0.5, 10, 2, Reading::boneMassKg),
+            new Field("bmrKcal", "bmr_kcal", 500, 5000, 0, Reading::bmrKcal),
+            new Field("proteinPct", "protein_pct", 3, 40, 1, Reading::proteinPct),
+            new Field("visceralFat", "visceral_fat", 1, 60, 0, Reading::visceralFat),
+            new Field("subcutaneousFatPct", "subcutaneous_fat_pct", 1, 70, 1, Reading::subcutaneousFatPct),
+            new Field("bodyAge", "body_age", 10, 120, 0, Reading::bodyAge));
+
+    private static final String COLUMNS = String.join(", ", FIELDS.stream().map(Field::column).toList());
+
+    private final JdbcTemplate jdbc;
+    private final DayService days;
+    private final IdentityService identity;
+
+    public ScaleReadingService(JdbcTemplate jdbc, DayService days, IdentityService identity) {
+        this.jdbc = jdbc;
+        this.days = days;
+        this.identity = identity;
+    }
+
+    /** Newest first. */
+    @Transactional(readOnly = true)
+    public List<Reading> list(UUID userId, int limit) {
+        return jdbc.query(
+                "SELECT measured_on, " + COLUMNS + " FROM body_scale_reading WHERE user_id = ? "
+                        + "ORDER BY measured_on DESC LIMIT ?",
+                (rs, i) -> new Reading(
+                        rs.getDate("measured_on").toLocalDate(),
+                        rs.getBigDecimal("weight_kg"),
+                        rs.getBigDecimal("body_fat_pct"),
+                        rs.getBigDecimal("muscle_mass_kg"),
+                        rs.getBigDecimal("muscle_rate_pct"),
+                        rs.getBigDecimal("body_water_pct"),
+                        rs.getBigDecimal("bone_mass_kg"),
+                        (Integer) rs.getObject("bmr_kcal", Integer.class),
+                        rs.getBigDecimal("protein_pct"),
+                        (Integer) rs.getObject("visceral_fat", Integer.class),
+                        rs.getBigDecimal("subcutaneous_fat_pct"),
+                        (Integer) rs.getObject("body_age", Integer.class)),
+                userId, Math.max(1, Math.min(limit, 200)));
+    }
+
+    /** The latest reading's BMR, or null when none has one. */
+    @Transactional(readOnly = true)
+    public Integer latestBmr(UUID userId) {
+        List<Integer> rows = jdbc.queryForList(
+                "SELECT bmr_kcal FROM body_scale_reading WHERE user_id = ? AND bmr_kcal IS NOT NULL "
+                        + "ORDER BY measured_on DESC LIMIT 1",
+                Integer.class, userId);
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    /** Saves the day's reading, replacing one already there. */
+    @Transactional
+    public Reading save(UUID userId, Reading reading) {
+        LocalDate today = days.today(days.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        if (reading.date() == null || reading.date().isAfter(today)) {
+            throw ApiException.outOfRange("date", "Pick today or an earlier day.");
+        }
+        List<Object> values = new ArrayList<>();
+        boolean any = false;
+        for (Field f : FIELDS) {
+            Number n = f.get().apply(reading);
+            if (n == null) {
+                values.add(null);
+                continue;
+            }
+            double v = n.doubleValue();
+            if (v < f.min() || v > f.max()) {
+                throw ApiException.outOfRange(f.name(), "That " + label(f.name()) + " doesn't look right.");
+            }
+            any = true;
+            values.add(f.scale() == 0
+                    ? (Object) (int) Math.round(v)
+                    : BigDecimal.valueOf(v).setScale(f.scale(), RoundingMode.HALF_UP));
+        }
+        if (!any) {
+            throw ApiException.outOfRange("reading", "Fill in at least one figure.");
+        }
+        Timestamp now = Timestamp.from(Instant.now());
+        jdbc.update("DELETE FROM body_scale_reading WHERE user_id = ? AND measured_on = ?", userId, reading.date());
+        List<Object> args = new ArrayList<>(List.of(userId, reading.date()));
+        args.addAll(values);
+        args.add(now);
+        args.add(now);
+        jdbc.update(
+                "INSERT INTO body_scale_reading (user_id, measured_on, " + COLUMNS + ", created_at, updated_at) VALUES ("
+                        + "?, ?, " + "?, ".repeat(FIELDS.size()) + "?, ?)",
+                args.toArray());
+        return list(userId, 200).stream().filter(r -> r.date().equals(reading.date())).findFirst().orElseThrow();
+    }
+
+    @Transactional
+    public void delete(UUID userId, LocalDate date) {
+        jdbc.update("DELETE FROM body_scale_reading WHERE user_id = ? AND measured_on = ?", userId, date);
+    }
+
+    private static final Map<String, String> LABELS = Map.ofEntries(
+            Map.entry("weightKg", "weight"),
+            Map.entry("bodyFatPct", "body fat"),
+            Map.entry("muscleMassKg", "muscle mass"),
+            Map.entry("muscleRatePct", "muscle rate"),
+            Map.entry("bodyWaterPct", "body water"),
+            Map.entry("boneMassKg", "bone mass"),
+            Map.entry("bmrKcal", "BMR"),
+            Map.entry("proteinPct", "protein"),
+            Map.entry("visceralFat", "visceral fat"),
+            Map.entry("subcutaneousFatPct", "subcutaneous fat"),
+            Map.entry("bodyAge", "body age"));
+
+    static String label(String field) {
+        return LABELS.getOrDefault(field, field);
+    }
+}

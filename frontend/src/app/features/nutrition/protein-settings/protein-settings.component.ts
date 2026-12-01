@@ -150,7 +150,9 @@ export class ProteinSettingsComponent {
       this.points.applyEnvelope(result.points);
       this.toasts.show('Targets saved.');
     } catch {
-      this.toasts.show('That did not save. Check your connection and try again.', { tone: 'penalty' });
+      this.toasts.show('That did not save. Check your connection and try again.', {
+        tone: 'penalty',
+      });
     }
   }
 

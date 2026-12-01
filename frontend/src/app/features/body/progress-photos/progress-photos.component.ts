@@ -1,6 +1,21 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Camera, ChevronLeft, ChevronRight, CloudUpload, LucideAngularModule, Trash2 } from 'lucide-angular';
+import {
+  Camera,
+  ChevronLeft,
+  ChevronRight,
+  CloudUpload,
+  LucideAngularModule,
+  Trash2,
+} from 'lucide-angular';
 
 import { SessionStore } from '../../../core/auth/session.store';
 import { LocalPhotosStore } from '../../../core/photos/local-photos.store';
@@ -100,7 +115,11 @@ export class ProgressPhotosComponent {
         // Browser storage unavailable (private mode): only cloud photos show.
       }
     }
-    this.photos.set([...cloudPhotos, ...localPhotos].sort((a, b) => (a.takenOn < b.takenOn ? 1 : a.takenOn > b.takenOn ? -1 : 0)));
+    this.photos.set(
+      [...cloudPhotos, ...localPhotos].sort((a, b) =>
+        a.takenOn < b.takenOn ? 1 : a.takenOn > b.takenOn ? -1 : 0,
+      ),
+    );
   }
 
   protected async onPicked(event: Event): Promise<void> {
@@ -138,7 +157,9 @@ export class ProgressPhotosComponent {
       await this.load();
       this.toasts.show('Moved to the cloud.');
     } catch {
-      this.toasts.show('Could not upload it. Check your connection and try again.', { tone: 'penalty' });
+      this.toasts.show('Could not upload it. Check your connection and try again.', {
+        tone: 'penalty',
+      });
     } finally {
       this.busy.set(false);
     }

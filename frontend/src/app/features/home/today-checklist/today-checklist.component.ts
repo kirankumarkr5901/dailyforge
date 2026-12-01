@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ChevronRight, Circle, CircleCheck, LucideAngularModule } from 'lucide-angular';
@@ -78,7 +87,9 @@ export class TodayChecklistComponent {
     const items: Item[] = [];
 
     const running: Challenge[] =
-      challenges.status === 'fulfilled' ? challenges.value.filter((c) => c.status === 'ACTIVE') : [];
+      challenges.status === 'fulfilled'
+        ? challenges.value.filter((c) => c.status === 'ACTIVE')
+        : [];
     for (const c of running) {
       items.push({
         key: 'c-' + c.id,
@@ -105,7 +116,13 @@ export class TodayChecklistComponent {
 
     if (heat.status === 'fulfilled') {
       const trained = heat.value.some((d) => d.hasWorkout);
-      items.push({ key: 'workout', label: 'Workout', detail: trained ? 'Logged today' : null, done: trained, link: '/workout' });
+      items.push({
+        key: 'workout',
+        label: 'Workout',
+        detail: trained ? 'Logged today' : null,
+        done: trained,
+        link: '/workout',
+      });
     }
 
     if (skills.status === 'fulfilled' && this.session.featureEnabled('SKILLS')) {
@@ -145,16 +162,23 @@ export class TodayChecklistComponent {
     this.busy.set(item.key);
     try {
       const result = await firstValueFrom(
-        item.done ? this.habits.unlog(item.habitId, this.date()) : this.habits.log(item.habitId, this.date()),
+        item.done
+          ? this.habits.unlog(item.habitId, this.date())
+          : this.habits.log(item.habitId, this.date()),
       );
       this.points.applyEnvelope(result.points);
       const delta = result.points.delta;
       if (delta !== 0) {
-        this.toasts.show(`${delta > 0 ? '+' : ''}${delta} pts`, { tone: delta > 0 ? 'earned' : 'penalty', heatStep: 1 });
+        this.toasts.show(`${delta > 0 ? '+' : ''}${delta} pts`, {
+          tone: delta > 0 ? 'earned' : 'penalty',
+          heatStep: 1,
+        });
       }
       await this.load(this.date());
     } catch {
-      this.toasts.show('That did not save. Check your connection and try again.', { tone: 'penalty' });
+      this.toasts.show('That did not save. Check your connection and try again.', {
+        tone: 'penalty',
+      });
     } finally {
       this.busy.set(null);
     }

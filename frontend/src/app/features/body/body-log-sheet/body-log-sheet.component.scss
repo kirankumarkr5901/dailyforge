@@ -31,3 +31,27 @@
   display: grid;
   gap: var(--space-3);
 }
+
+.body-log__tape-hint {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.body-log__tape-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.body-log__tape-legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}

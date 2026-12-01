@@ -22,12 +22,19 @@ public final class BodyDtos {
             BigDecimal heightCm,
             @DecimalMin("0") @DecimalMax("100") BigDecimal bodyFatPct,
             String note,
-            @DecimalMin("20") @DecimalMax("250") BigDecimal waistCm,
+            @DecimalMin("15") @DecimalMax("80") BigDecimal neckCm,
+            @DecimalMin("50") @DecimalMax("250") BigDecimal shouldersCm,
             @DecimalMin("20") @DecimalMax("250") BigDecimal chestCm,
-            @DecimalMin("10") @DecimalMax("100") BigDecimal armCm,
+            @DecimalMin("20") @DecimalMax("250") BigDecimal waistCm,
             @DecimalMin("20") @DecimalMax("250") BigDecimal hipsCm,
-            @DecimalMin("10") @DecimalMax("150") BigDecimal thighCm,
-            @DecimalMin("15") @DecimalMax("80") BigDecimal neckCm) {}
+            @DecimalMin("10") @DecimalMax("100") BigDecimal bicepsLeftCm,
+            @DecimalMin("10") @DecimalMax("100") BigDecimal bicepsRightCm,
+            @DecimalMin("10") @DecimalMax("80") BigDecimal forearmLeftCm,
+            @DecimalMin("10") @DecimalMax("80") BigDecimal forearmRightCm,
+            @DecimalMin("10") @DecimalMax("150") BigDecimal thighLeftCm,
+            @DecimalMin("10") @DecimalMax("150") BigDecimal thighRightCm,
+            @DecimalMin("10") @DecimalMax("100") BigDecimal calfLeftCm,
+            @DecimalMin("10") @DecimalMax("100") BigDecimal calfRightCm) {}
 
     public record MetricResponse(
             UUID id,
@@ -36,12 +43,19 @@ public final class BodyDtos {
             BigDecimal heightCm,
             BigDecimal bodyFatPct,
             String note,
-            BigDecimal waistCm,
+            BigDecimal neckCm,
+            BigDecimal shouldersCm,
             BigDecimal chestCm,
-            BigDecimal armCm,
+            BigDecimal waistCm,
             BigDecimal hipsCm,
-            BigDecimal thighCm,
-            BigDecimal neckCm) {
+            BigDecimal bicepsLeftCm,
+            BigDecimal bicepsRightCm,
+            BigDecimal forearmLeftCm,
+            BigDecimal forearmRightCm,
+            BigDecimal thighLeftCm,
+            BigDecimal thighRightCm,
+            BigDecimal calfLeftCm,
+            BigDecimal calfRightCm) {
         public static MetricResponse of(BodyMetric metric) {
             var m = metric.getMeasurements();
             return new MetricResponse(
@@ -51,12 +65,19 @@ public final class BodyDtos {
                     metric.getHeightCm(),
                     metric.getBodyFatPct(),
                     metric.getNote(),
-                    m.waistCm(),
+                    m.neckCm(),
+                    m.shouldersCm(),
                     m.chestCm(),
-                    m.armCm(),
+                    m.waistCm(),
                     m.hipsCm(),
-                    m.thighCm(),
-                    m.neckCm());
+                    m.bicepsLeftCm(),
+                    m.bicepsRightCm(),
+                    m.forearmLeftCm(),
+                    m.forearmRightCm(),
+                    m.thighLeftCm(),
+                    m.thighRightCm(),
+                    m.calfLeftCm(),
+                    m.calfRightCm());
         }
     }
 

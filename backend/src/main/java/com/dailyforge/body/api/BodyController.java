@@ -61,7 +61,19 @@ public class BodyController {
                 request.bodyFatPct(),
                 request.note(),
                 new com.dailyforge.body.domain.BodyMetric.Measurements(
-                        request.waistCm(), request.chestCm(), request.armCm(), request.hipsCm(), request.thighCm(), request.neckCm()));
+                        request.neckCm(),
+                        request.shouldersCm(),
+                        request.chestCm(),
+                        request.waistCm(),
+                        request.hipsCm(),
+                        request.bicepsLeftCm(),
+                        request.bicepsRightCm(),
+                        request.forearmLeftCm(),
+                        request.forearmRightCm(),
+                        request.thighLeftCm(),
+                        request.thighRightCm(),
+                        request.calfLeftCm(),
+                        request.calfRightCm()));
         return MetricResponse.of(metric);
     }
 

@@ -38,30 +38,82 @@ public class BodyMetric {
     @Column(name = "note", length = 280)
     private String note;
 
-    // Tape measurements, centimetres, all optional (V37).
-    @Column(name = "waist_cm", precision = 5, scale = 1)
-    private BigDecimal waistCm;
+    // Tape measurements, centimetres, all optional (V37, V51; both sides for limbs, V57).
+    @Column(name = "neck_cm", precision = 5, scale = 1)
+    private BigDecimal neckCm;
+
+    @Column(name = "shoulders_cm", precision = 5, scale = 1)
+    private BigDecimal shouldersCm;
 
     @Column(name = "chest_cm", precision = 5, scale = 1)
     private BigDecimal chestCm;
 
-    @Column(name = "arm_cm", precision = 5, scale = 1)
-    private BigDecimal armCm;
+    @Column(name = "waist_cm", precision = 5, scale = 1)
+    private BigDecimal waistCm;
 
     @Column(name = "hips_cm", precision = 5, scale = 1)
     private BigDecimal hipsCm;
 
-    @Column(name = "thigh_cm", precision = 5, scale = 1)
-    private BigDecimal thighCm;
+    @Column(name = "biceps_left_cm", precision = 5, scale = 1)
+    private BigDecimal bicepsLeftCm;
 
-    /** For the body-fat estimate (V51). */
-    @Column(name = "neck_cm", precision = 5, scale = 1)
-    private BigDecimal neckCm;
+    @Column(name = "biceps_right_cm", precision = 5, scale = 1)
+    private BigDecimal bicepsRightCm;
 
-    /** The six measurements together; any of them may be null. */
+    @Column(name = "forearm_left_cm", precision = 5, scale = 1)
+    private BigDecimal forearmLeftCm;
+
+    @Column(name = "forearm_right_cm", precision = 5, scale = 1)
+    private BigDecimal forearmRightCm;
+
+    @Column(name = "thigh_left_cm", precision = 5, scale = 1)
+    private BigDecimal thighLeftCm;
+
+    @Column(name = "thigh_right_cm", precision = 5, scale = 1)
+    private BigDecimal thighRightCm;
+
+    @Column(name = "calf_left_cm", precision = 5, scale = 1)
+    private BigDecimal calfLeftCm;
+
+    @Column(name = "calf_right_cm", precision = 5, scale = 1)
+    private BigDecimal calfRightCm;
+
+    /**
+     * Every tape measurement together; any of them may be null. Limbs are measured on
+     * both sides (owner request), biceps flexed.
+     */
     public record Measurements(
-            BigDecimal waistCm, BigDecimal chestCm, BigDecimal armCm, BigDecimal hipsCm, BigDecimal thighCm, BigDecimal neckCm) {
-        public static final Measurements NONE = new Measurements(null, null, null, null, null, null);
+            BigDecimal neckCm,
+            BigDecimal shouldersCm,
+            BigDecimal chestCm,
+            BigDecimal waistCm,
+            BigDecimal hipsCm,
+            BigDecimal bicepsLeftCm,
+            BigDecimal bicepsRightCm,
+            BigDecimal forearmLeftCm,
+            BigDecimal forearmRightCm,
+            BigDecimal thighLeftCm,
+            BigDecimal thighRightCm,
+            BigDecimal calfLeftCm,
+            BigDecimal calfRightCm) {
+        public static final Measurements NONE = new Measurements(null, null, null, null, null, null, null, null, null, null, null, null, null);
+
+        /** Each site's name and how to read it, in the order they're shown. */
+        public static final java.util.List<java.util.Map.Entry<String, java.util.function.Function<Measurements, BigDecimal>>> SITES =
+                java.util.List.of(
+                        java.util.Map.entry("Neck", Measurements::neckCm),
+                        java.util.Map.entry("Shoulders", Measurements::shouldersCm),
+                        java.util.Map.entry("Chest", Measurements::chestCm),
+                        java.util.Map.entry("Waist", Measurements::waistCm),
+                        java.util.Map.entry("Hips", Measurements::hipsCm),
+                        java.util.Map.entry("Biceps, left (flexed)", Measurements::bicepsLeftCm),
+                        java.util.Map.entry("Biceps, right (flexed)", Measurements::bicepsRightCm),
+                        java.util.Map.entry("Forearm, left", Measurements::forearmLeftCm),
+                        java.util.Map.entry("Forearm, right", Measurements::forearmRightCm),
+                        java.util.Map.entry("Thigh, left", Measurements::thighLeftCm),
+                        java.util.Map.entry("Thigh, right", Measurements::thighRightCm),
+                        java.util.Map.entry("Calf, left", Measurements::calfLeftCm),
+                        java.util.Map.entry("Calf, right", Measurements::calfRightCm));
     }
 
     @Column(name = "created_at", nullable = false)
@@ -96,16 +148,23 @@ public class BodyMetric {
      * the weight again later that day never wipes a waist measured that morning.
      */
     public void applyMeasurements(Measurements m) {
-        if (m.waistCm() != null) this.waistCm = m.waistCm();
-        if (m.chestCm() != null) this.chestCm = m.chestCm();
-        if (m.armCm() != null) this.armCm = m.armCm();
-        if (m.hipsCm() != null) this.hipsCm = m.hipsCm();
-        if (m.thighCm() != null) this.thighCm = m.thighCm();
         if (m.neckCm() != null) this.neckCm = m.neckCm();
+        if (m.shouldersCm() != null) this.shouldersCm = m.shouldersCm();
+        if (m.chestCm() != null) this.chestCm = m.chestCm();
+        if (m.waistCm() != null) this.waistCm = m.waistCm();
+        if (m.hipsCm() != null) this.hipsCm = m.hipsCm();
+        if (m.bicepsLeftCm() != null) this.bicepsLeftCm = m.bicepsLeftCm();
+        if (m.bicepsRightCm() != null) this.bicepsRightCm = m.bicepsRightCm();
+        if (m.forearmLeftCm() != null) this.forearmLeftCm = m.forearmLeftCm();
+        if (m.forearmRightCm() != null) this.forearmRightCm = m.forearmRightCm();
+        if (m.thighLeftCm() != null) this.thighLeftCm = m.thighLeftCm();
+        if (m.thighRightCm() != null) this.thighRightCm = m.thighRightCm();
+        if (m.calfLeftCm() != null) this.calfLeftCm = m.calfLeftCm();
+        if (m.calfRightCm() != null) this.calfRightCm = m.calfRightCm();
     }
 
     public Measurements getMeasurements() {
-        return new Measurements(waistCm, chestCm, armCm, hipsCm, thighCm, neckCm);
+        return new Measurements(neckCm, shouldersCm, chestCm, waistCm, hipsCm, bicepsLeftCm, bicepsRightCm, forearmLeftCm, forearmRightCm, thighLeftCm, thighRightCm, calfLeftCm, calfRightCm);
     }
 
     @PrePersist
