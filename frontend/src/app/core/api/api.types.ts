@@ -40,6 +40,8 @@ export interface UserSettings {
   weekStart: string;
   commitmentBonus: number;
   heightCm: number | null;
+  /** Daily steps target, 8,000 unless changed. */
+  stepsTarget: number;
   reminderTime: string | null;
   onboardingCompletedAt: string | null;
   /** "Enable edit": while false the server refuses structural changes (EDITING_LOCKED). */
@@ -92,6 +94,7 @@ export interface UpdateSettingsPayload {
   theme?: string;
   commitmentBonus?: number;
   heightCm?: number;
+  stepsTarget?: number;
   reminderTime?: string;
   onboardingCompleted?: boolean;
   editingEnabled?: boolean;

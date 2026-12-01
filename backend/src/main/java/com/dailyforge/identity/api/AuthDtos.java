@@ -80,6 +80,7 @@ public final class AuthDtos {
             String weekStart,
             int commitmentBonus,
             BigDecimal heightCm,
+            int stepsTarget,
             LocalTime reminderTime,
             Instant onboardingCompletedAt,
             /** "Enable edit": while false, structural changes are refused. */
@@ -97,6 +98,7 @@ public final class AuthDtos {
                     settings.getWeekStart(),
                     settings.getCommitmentBonus(),
                     settings.getHeightCm(),
+                    settings.getStepsTarget(),
                     settings.getReminderTime(),
                     settings.getOnboardingCompletedAt(),
                     settings.isEditingEnabled(),
@@ -112,6 +114,7 @@ public final class AuthDtos {
             String theme,
             Integer commitmentBonus,
             BigDecimal heightCm,
+            Integer stepsTarget,
             LocalTime reminderTime,
             Boolean onboardingCompleted,
             Boolean editingEnabled,

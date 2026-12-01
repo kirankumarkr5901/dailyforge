@@ -52,6 +52,10 @@ public class UserSettings {
     @Column(name = "reminder_time")
     private LocalTime reminderTime;
 
+    /** Daily steps target (V61, owner request); reaching it pays STEPS_TARGET. */
+    @Column(name = "steps_target", nullable = false)
+    private int stepsTarget = 8000;
+
     /** Features switched off for now, comma-separated codes (V38). See {@link #FEATURES}. */
     @Column(name = "disabled_features", nullable = false, length = 200)
     private String disabledFeatures = "";
@@ -143,6 +147,14 @@ public class UserSettings {
 
     public BigDecimal getHeightCm() {
         return heightCm;
+    }
+
+    public int getStepsTarget() {
+        return stepsTarget;
+    }
+
+    public void setStepsTarget(int stepsTarget) {
+        this.stepsTarget = stepsTarget;
     }
 
     public void setHeightCm(BigDecimal heightCm) {

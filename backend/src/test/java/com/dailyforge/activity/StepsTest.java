@@ -58,4 +58,30 @@ class StepsTest {
         assertThatThrownBy(() -> steps.set(user, today.plusDays(2), 100)).isInstanceOf(ApiException.class);
         assertThatThrownBy(() -> steps.set(user, today, 200_000)).isInstanceOf(ApiException.class);
     }
+
+    @Test
+    void aMissedDayCanBeFilledInButOnlyYesterdayStillPays() {
+        UUID user = TestUsers.create(users, settings);
+        LocalDate today = steps.today(user);
+        var yesterday = steps.set(user, today.minusDays(1), 9000);
+        assertThat(yesterday.day().earnsPoints()).isTrue();
+        assertThat(points(user)).isEqualTo(15);
+
+        var older = steps.set(user, today.minusDays(3), 9500);
+        assertThat(older.day().earnsPoints()).isFalse();
+        assertThat(older.day().steps()).isEqualTo(9500);
+        assertThat(points(user)).isEqualTo(15); // saved, but no points for three days ago
+    }
+
+    @Test
+    void eachPersonCanSetTheirOwnTarget() {
+        UUID user = TestUsers.create(users, settings);
+        var mine = settings.findById(user).orElseThrow();
+        mine.setStepsTarget(6000);
+        settings.save(mine);
+        LocalDate today = steps.today(user);
+        var w = steps.set(user, today, 6500);
+        assertThat(w.day().target()).isEqualTo(6000);
+        assertThat(points(user)).isEqualTo(15);
+    }
 }

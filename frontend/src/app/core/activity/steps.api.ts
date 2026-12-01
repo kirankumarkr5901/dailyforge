@@ -9,7 +9,10 @@ import { LogicalDate } from '../time/logical-date';
 export interface StepsDay {
   date: LogicalDate;
   steps: number;
+  /** The person's own target (Settings), 8,000 unless changed. */
   target: number;
+  /** Today and yesterday can still earn the target's points; older days can't. */
+  earnsPoints: boolean;
 }
 
 @Injectable({ providedIn: 'root' })

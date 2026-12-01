@@ -17,6 +17,7 @@ import { PointsStore } from '../../../core/points/points.store';
 import { LogicalDate } from '../../../core/time/logical-date';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
+import { DfDateStepperComponent } from '../../../shared/ui/df-date-stepper/df-date-stepper.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 
 /** From this time of the phone's clock, the card asks for today's steps (owner request). */
@@ -24,13 +25,14 @@ const NIGHT_MINUTES = 23 * 60 + 30;
 
 /**
  * Daily steps on Home, next to Water (owner request): type the count from the phone's own
- * step counter, or add in thousands. Reaching the target pays once a day; the steps also
+ * step counter and save. A missed day can be picked and filled in; today and yesterday earn
+ * the target's points, older days are kept for the daily burn only. Reaching the target pays once a day; the steps also
  * feed the daily burn behind the calorie suggestion. From 11:30 pm, with nothing entered
  * yet, it asks for today's.
  */
 @Component({
   selector: 'df-steps-card',
-  imports: [FormsModule, DfButtonComponent, DfCardComponent],
+  imports: [FormsModule, DfButtonComponent, DfCardComponent, DfDateStepperComponent],
   templateUrl: './steps-card.component.html',
   styleUrl: './steps-card.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,7 +43,11 @@ export class StepsCardComponent {
   private readonly toasts = inject(ToastService);
   private readonly session = inject(SessionStore);
 
+  /** The day shown: today, or a missed day being filled in (owner request). */
   protected readonly date = signal<LogicalDate | null>(null);
+  protected readonly today = signal<LogicalDate | null>(null);
+  /** Today and yesterday earn the target's points; older days are saved without. */
+  protected readonly earnsPoints = signal(true);
   protected readonly steps = signal(0);
   protected readonly target = signal(8000);
   protected readonly draft = signal<number | null>(null);
@@ -55,7 +61,11 @@ export class StepsCardComponent {
   /** The phone's minutes past midnight, checked each minute for the night nudge. */
   private readonly minutes = signal(nowMinutes());
   protected readonly nudge = computed(
-    () => this.date() !== null && this.steps() === 0 && this.minutes() >= NIGHT_MINUTES,
+    () =>
+      this.date() !== null &&
+      this.date() === this.today() &&
+      this.steps() === 0 &&
+      this.minutes() >= NIGHT_MINUTES,
   );
 
   constructor() {
@@ -66,23 +76,28 @@ export class StepsCardComponent {
     });
   }
 
-  private async load(): Promise<void> {
+  private async load(date?: LogicalDate): Promise<void> {
     try {
-      const day = await firstValueFrom(this.api.get());
+      const day = await firstValueFrom(this.api.get(date));
+      if (!date) this.today.set(day.date);
       this.date.set(day.date);
       this.steps.set(day.steps);
       this.target.set(day.target);
+      this.earnsPoints.set(day.earnsPoints);
+      this.draft.set(null);
     } catch {
       // Home works without it.
     }
   }
 
-  protected format(n: number): string {
-    return n.toLocaleString();
+  /** Another day, to fill in one that was missed. */
+  protected pick(date: LogicalDate): void {
+    if (date === this.date()) return;
+    void this.load(date);
   }
 
-  protected add(delta: number): void {
-    void this.save(Math.max(0, this.steps() + delta));
+  protected format(n: number): string {
+    return n.toLocaleString();
   }
 
   protected saveDraft(): void {
@@ -103,6 +118,7 @@ export class StepsCardComponent {
       const result = await firstValueFrom(this.api.set(date, count));
       this.steps.set(result.day.steps);
       this.target.set(result.day.target);
+      this.earnsPoints.set(result.day.earnsPoints);
       this.draft.set(null);
       this.points.applyEnvelope(result.points);
       const delta = result.points.delta;

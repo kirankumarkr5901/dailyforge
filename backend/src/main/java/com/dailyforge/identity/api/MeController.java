@@ -113,6 +113,12 @@ public class MeController {
             }
             settings.setHeightCm(request.heightCm());
         }
+        if (request.stepsTarget() != null) {
+            if (request.stepsTarget() < 1000 || request.stepsTarget() > 50_000) {
+                throw ApiException.outOfRange("stepsTarget", "Pick a steps target between 1,000 and 50,000.");
+            }
+            settings.setStepsTarget(request.stepsTarget());
+        }
 
         if (request.reminderTime() != null) {
             settings.setReminderTime(request.reminderTime());
