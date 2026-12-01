@@ -160,9 +160,9 @@ public final class WorkoutDtos {
     public record UpdateSetRequest(
             BigDecimal enteredWeight, @NotNull WeightMode weightMode, BigDecimal addedWeight, @NotNull Integer reps) {}
 
-    public record PrResponse(BigDecimal totalWeightKg, int reps, LocalDate achievedOn) {
+    public record PrResponse(BigDecimal totalWeightKg, int reps, LocalDate achievedOn, boolean perHand) {
         public static PrResponse of(PrView view) {
-            return view == null ? null : new PrResponse(view.totalWeightKg(), view.reps(), view.achievedOn());
+            return view == null ? null : new PrResponse(view.totalWeightKg(), view.reps(), view.achievedOn(), view.perHand());
         }
     }
 

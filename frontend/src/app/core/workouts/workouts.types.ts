@@ -64,9 +64,12 @@ export interface WorkoutPlan {
 }
 
 export interface Pr {
+  /** Both hands together for a per-hand set: records are compared on the total. */
   totalWeightKg: number;
   reps: number;
   achievedOn: LogicalDate;
+  /** Logged per hand: shown as "2 × each hand" rather than the total. */
+  perHand?: boolean;
 }
 
 export interface WorkoutSet {

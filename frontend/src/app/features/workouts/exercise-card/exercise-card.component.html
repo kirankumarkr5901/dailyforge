@@ -2,7 +2,9 @@
   <div class="exercise-card__header">
     <div>
       <h3 class="exercise-card__name">{{ entry().name }}</h3>
-      <df-chip tone="equipment" [equipment]="equipmentTone(entry().equipment)">{{ equipmentLabel(entry().equipment) }}</df-chip>
+      <df-chip tone="equipment" [equipment]="equipmentTone(entry().equipment)">{{
+        equipmentLabel(entry().equipment)
+      }}</df-chip>
     </div>
     <span class="exercise-card__header-actions">
       @if (state() === 'done') {
@@ -52,7 +54,10 @@
       @if (bubbles(); as dots) {
         <span class="exercise-card__bubbles" aria-hidden="true">
           @for (filled of dots; track $index) {
-            <span class="exercise-card__bubble" [class.exercise-card__bubble--filled]="filled"></span>
+            <span
+              class="exercise-card__bubble"
+              [class.exercise-card__bubble--filled]="filled"
+            ></span>
           }
         </span>
       }
@@ -119,7 +124,13 @@
 
   @switch (state()) {
     @case ('done') {
-      <button dfButton type="button" variant="ghost" [fullWidth]="true" (click)="reopenRequested.emit()">
+      <button
+        dfButton
+        type="button"
+        variant="ghost"
+        [fullWidth]="true"
+        (click)="reopenRequested.emit()"
+      >
         <lucide-icon [img]="reopenIcon" [size]="16" aria-hidden="true" />
         Not finished after all
       </button>
@@ -139,7 +150,13 @@
       </div>
     }
     @default {
-      <button dfButton type="button" variant="secondary" [fullWidth]="true" (click)="logRequested.emit()">
+      <button
+        dfButton
+        type="button"
+        variant="secondary"
+        [fullWidth]="true"
+        (click)="logRequested.emit()"
+      >
         <lucide-icon [img]="plusIcon" [size]="16" aria-hidden="true" />
         Log
       </button>
