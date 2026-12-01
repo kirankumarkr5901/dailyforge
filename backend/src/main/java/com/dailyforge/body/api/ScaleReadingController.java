@@ -89,13 +89,15 @@ public class ScaleReadingController {
 
     public record ForecastResponse(
             List<com.dailyforge.body.domain.BodyForecastService.Forecast> forecasts,
-            com.dailyforge.body.domain.BodyForecastService.Targets ownTargets) {}
+            com.dailyforge.body.domain.BodyForecastService.Targets ownTargets,
+            com.dailyforge.body.domain.BodyForecastService.Plan plan) {}
 
     /** "Where you're heading" (owner request): trends and when each target is reached. */
     @GetMapping("/forecast")
     public ForecastResponse forecast() {
         UUID userId = currentUser.require();
-        return new ForecastResponse(forecasts.forecast(userId), forecasts.targets(userId));
+        var list = forecasts.forecast(userId);
+        return new ForecastResponse(list, forecasts.targets(userId), forecasts.plan(userId, list));
     }
 
     /** The user's own targets; a missing one goes back to the app's suggestion. */

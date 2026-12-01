@@ -22,7 +22,9 @@ public final class ProgressionCalculator {
     private ProgressionCalculator() {}
 
     /** What the last session looked like and what to try next. */
-    public record Suggestion(LocalDate lastDate, BigDecimal lastWeightKg, int lastSets, int lastReps, BigDecimal suggestedWeightKg) {}
+    /** {@code perHand}: logged per hand, so the card can show "2 × each" (owner request); weights stay totals. */
+    public record Suggestion(
+            LocalDate lastDate, BigDecimal lastWeightKg, int lastSets, int lastReps, BigDecimal suggestedWeightKg, boolean perHand) {}
 
     public static Optional<Suggestion> suggest(
             Equipment equipment, Integer targetSets, Integer targetReps, LocalDate lastDate, List<WorkoutSet> lastSets) {
@@ -48,6 +50,6 @@ public final class ProgressionCalculator {
         boolean perHand = equipment != Equipment.BODYWEIGHT
                 && workingSets.stream().allMatch(s -> s.getWeightMode() == WeightMode.SINGLE);
         BigDecimal step = perHand ? STEP_KG.multiply(BigDecimal.valueOf(2)) : STEP_KG;
-        return Optional.of(new Suggestion(lastDate, working, workingSets.size(), minReps, working.add(step)));
+        return Optional.of(new Suggestion(lastDate, working, workingSets.size(), minReps, working.add(step), perHand));
     }
 }

@@ -127,6 +127,8 @@ export interface Progression {
   lastSets: number;
   lastReps: number;
   suggestedWeightKg: number;
+  /** Logged per hand: shown as "(2 × each)"; the weights above are still totals. */
+  perHand?: boolean;
 }
 
 export interface WorkoutSession {

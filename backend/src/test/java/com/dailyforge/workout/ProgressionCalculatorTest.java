@@ -77,6 +77,8 @@ class ProgressionCalculatorTest {
         assertThat(s).isPresent();
         assertThat(s.get().lastWeightKg()).isEqualByComparingTo("40");
         assertThat(s.get().suggestedWeightKg()).isEqualByComparingTo("45");
+        // Flagged, so the card can show "(2 × 20 kg) … try (2 × 22.5 kg)".
+        assertThat(s.get().perHand()).isTrue();
     }
 
     @Test

@@ -86,3 +86,16 @@
   flex-direction: column;
   gap: var(--space-3);
 }
+
+.ahead__plan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--radius-md, 10px);
+  background: var(--surface-sunken);
+}
+
+.ahead__plan-line {
+  margin: 0;
+}

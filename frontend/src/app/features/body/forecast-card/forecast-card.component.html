@@ -4,9 +4,23 @@
       <h2 class="ahead__title">Where you're heading</h2>
       <button dfButton type="button" variant="ghost" (click)="startEdit()">Targets</button>
     </div>
+    @if (plan(); as p) {
+      <div class="ahead__plan">
+        <p class="ahead__plan-line">
+          <strong>{{ planText(p) }}</strong>
+        </p>
+        <p class="ahead__muted">{{ burnText(p) }}</p>
+        @if (activityText(p); as act) {
+          <p class="ahead__muted">{{ act }}</p>
+        }
+        @if (p.energy.learnedNote; as note) {
+          <p class="ahead__muted">{{ note }}</p>
+        }
+      </div>
+    }
     <p class="ahead__muted">
-      Your trend over the last 12 weeks, if it carries on. Home scales are noisy, so read it as a
-      direction, not a promise.
+      Below: your measured trend over the last 12 weeks, if it carries on. Home scales are noisy, so
+      read it as a direction, not a promise.
     </p>
     <ul class="ahead__list">
       @for (f of forecasts(); track f.metric) {

@@ -50,4 +50,7 @@ public sealed interface ReconcileScope {
 
     /** One day's journal entry: paid once when written on time. */
     record JournalDay(UUID userId, LocalDate date) implements ReconcileScope {}
+
+    /** One day's steps against the steps target (owner request). */
+    record StepsDay(UUID userId, LocalDate date) implements ReconcileScope {}
 }

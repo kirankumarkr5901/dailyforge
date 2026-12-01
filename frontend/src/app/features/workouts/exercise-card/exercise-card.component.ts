@@ -137,8 +137,9 @@ export class ExerciseCardComponent {
     if (!p || entry.sets.length > 0 || entry.completedAt) {
       return null;
     }
-    const last = this.weightLabel(p.lastWeightKg);
-    return `Last time ${p.lastSets} × ${p.lastReps} at ${last}, every set on target. Try ${this.weightLabel(p.suggestedWeightKg)}.`;
+    // Per hand (owner request): "(2 × 10 kg)", like the sets, not the 20 kg total.
+    const label = (kg: number) => (p.perHand ? perHandLabel(kg / 2) : this.weightLabel(kg));
+    return `Last time ${p.lastSets} × ${p.lastReps} at ${label(p.lastWeightKg)}, every set on target. Try ${label(p.suggestedWeightKg)}.`;
   });
 
   private weightLabel(kg: number): string {

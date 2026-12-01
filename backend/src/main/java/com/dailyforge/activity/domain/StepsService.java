@@ -1,0 +1,175 @@
+package com.dailyforge.activity.domain;
+
+import com.dailyforge.common.error.ApiException;
+import com.dailyforge.common.time.DayService;
+import com.dailyforge.identity.domain.IdentityService;
+import com.dailyforge.points.domain.DesiredEntry;
+import com.dailyforge.points.domain.PointsCategory;
+import com.dailyforge.points.domain.PointsResult;
+import com.dailyforge.points.domain.PointsRuleConfigService;
+import com.dailyforge.points.domain.PointsService;
+import com.dailyforge.points.domain.ReconcileScope;
+import com.dailyforge.points.domain.ReconciliationCalculator;
+import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Daily steps (owner request): one number a day, typed in from the phone's step counter.
+ * Reaching the target pays {@code STEPS_TARGET} once that day, like water; the steps also
+ * feed the daily burn estimate.
+ */
+@Service
+public class StepsService {
+
+    public static final String RULE_CODE = "STEPS_TARGET";
+    public static final int DEFAULT_TARGET = 8000;
+    public static final int MAX_STEPS = 100_000;
+
+    public record Day(LocalDate date, int steps, int target) {}
+
+    public record Write(Day day, PointsResult points) {}
+
+    private final JdbcTemplate jdbc;
+    private final PointsService points;
+    private final PointsRuleConfigService ruleConfigs;
+    private final DayService days;
+    private final IdentityService identity;
+
+    public StepsService(
+            JdbcTemplate jdbc,
+            PointsService points,
+            PointsRuleConfigService ruleConfigs,
+            DayService days,
+            IdentityService identity) {
+        this.jdbc = jdbc;
+        this.points = points;
+        this.ruleConfigs = ruleConfigs;
+        this.days = days;
+        this.identity = identity;
+    }
+
+    public LocalDate today(UUID userId) {
+        return days.today(days.zoneOf(identity.requireSettings(userId).getTimeZone()));
+    }
+
+    int target() {
+        Integer t = ruleConfigs.getSystemDefault(RULE_CODE).getIntOrNull("target");
+        return t == null || t <= 0 ? DEFAULT_TARGET : t;
+    }
+
+    @Transactional(readOnly = true)
+    public Day get(UUID userId, LocalDate date) {
+        return new Day(date, steps(userId, date), target());
+    }
+
+    private int steps(UUID userId, LocalDate date) {
+        List<Integer> rows = jdbc.queryForList(
+                "SELECT steps FROM daily_steps WHERE user_id = ? AND occurred_on = ?", Integer.class, userId, date);
+        return rows.isEmpty() ? 0 : rows.get(0);
+    }
+
+    /** Days with steps entered between the two dates (inclusive). */
+    @Transactional(readOnly = true)
+    public Map<LocalDate, Integer> between(UUID userId, LocalDate from, LocalDate to) {
+        Map<LocalDate, Integer> out = new TreeMap<>();
+        jdbc.query("SELECT occurred_on, steps FROM daily_steps WHERE user_id = ? AND occurred_on BETWEEN ? AND ?",
+                rs -> {
+                    out.put(rs.getDate(1).toLocalDate(), rs.getInt(2));
+                }, userId, from, to);
+        return out;
+    }
+
+    /** Sets the day's steps (the phone's count for that day, not an addition). */
+    @Transactional
+    public Write set(UUID userId, LocalDate date, int steps) {
+        if (date == null || date.isAfter(today(userId))) {
+            throw ApiException.outOfRange("date", "Pick today or an earlier day.");
+        }
+        if (steps < 0 || steps > MAX_STEPS) {
+            throw ApiException.outOfRange("steps", "Steps go from 0 to 100,000.");
+        }
+        Timestamp now = Timestamp.from(Instant.now());
+        if (jdbc.update("UPDATE daily_steps SET steps = ?, updated_at = ? WHERE user_id = ? AND occurred_on = ?",
+                steps, now, userId, date) == 0) {
+            try {
+                jdbc.update("INSERT INTO daily_steps (user_id, occurred_on, steps, updated_at) VALUES (?, ?, ?, ?)",
+                        userId, date, steps, now);
+            } catch (org.springframework.dao.DuplicateKeyException raced) {
+                jdbc.update("UPDATE daily_steps SET steps = ?, updated_at = ? WHERE user_id = ? AND occurred_on = ?",
+                        steps, now, userId, date);
+            }
+        }
+        PointsResult paid = points.reconcile(userId, new ReconcileScope.StepsDay(userId, date));
+        return new Write(new Day(date, steps, target()), paid);
+    }
+
+    /** A day whose steps reached the target holds one {@code STEPS_TARGET} entry; any other day, none. */
+    @Component
+    public static class StepsDayCalculator implements ReconciliationCalculator<ReconcileScope.StepsDay> {
+
+        public static final String SOURCE_TYPE = "STEPS_DAY";
+
+        private final JdbcTemplate jdbc;
+        private final PointsRuleConfigService ruleConfigs;
+
+        public StepsDayCalculator(JdbcTemplate jdbc, PointsRuleConfigService ruleConfigs) {
+            this.jdbc = jdbc;
+            this.ruleConfigs = ruleConfigs;
+        }
+
+        static UUID sourceIdFor(UUID userId, LocalDate date) {
+            return UUID.nameUUIDFromBytes(("steps-day:" + userId + ":" + date).getBytes(StandardCharsets.UTF_8));
+        }
+
+        @Override
+        public Class<ReconcileScope.StepsDay> scopeType() {
+            return ReconcileScope.StepsDay.class;
+        }
+
+        @Override
+        public String sourceType() {
+            return SOURCE_TYPE;
+        }
+
+        @Override
+        public List<DesiredEntry> desiredEntries(ReconcileScope.StepsDay scope) {
+            var config = ruleConfigs.getSystemDefault(RULE_CODE);
+            int amount = config.enabled() ? config.getInt("points") : 0;
+            Integer configured = config.getIntOrNull("target");
+            int target = configured == null || configured <= 0 ? DEFAULT_TARGET : configured;
+            if (amount <= 0) {
+                return List.of();
+            }
+            List<Integer> steps = jdbc.queryForList(
+                    "SELECT steps FROM daily_steps WHERE user_id = ? AND occurred_on = ?",
+                    Integer.class, scope.userId(), scope.date());
+            if (steps.isEmpty() || steps.get(0) < target) {
+                return List.of();
+            }
+            return List.of(new DesiredEntry(
+                    scope.date(),
+                    PointsCategory.ACTIVITY,
+                    RULE_CODE,
+                    amount,
+                    SOURCE_TYPE,
+                    sourceIdFor(scope.userId(), scope.date()),
+                    "Steps target reached"));
+        }
+
+        @Override
+        public Set<UUID> sourceIdsInScope(ReconcileScope.StepsDay scope) {
+            return Set.of(sourceIdFor(scope.userId(), scope.date()));
+        }
+    }
+}
