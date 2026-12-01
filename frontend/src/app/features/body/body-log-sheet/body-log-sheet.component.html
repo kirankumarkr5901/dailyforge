@@ -33,23 +33,35 @@
       (ngModelChange)="bodyFatPct.set($event)"
     />
 
-    <button type="button" class="body-log__toggle" [attr.aria-expanded]="showTape()" (click)="showTape.set(!showTape())">
+    <button
+      type="button"
+      class="body-log__toggle"
+      [attr.aria-expanded]="showTape()"
+      (click)="showTape.set(!showTape())"
+    >
       {{ showTape() ? 'Hide' : 'Add' }} measurements (optional)
     </button>
     @if (showTape()) {
       <div class="body-log__tape">
-        @for (m of measurements; track m.key) {
-          <df-stepper-input
-            [label]="m.label"
-            suffix="cm"
-            hint="0 = not measured"
-            [min]="0"
-            [max]="m.max"
-            [step]="0.5"
-            [decimals]="1"
-            [ngModel]="tape()[m.key]"
-            (ngModelChange)="setTape(m.key, $event)"
-          />
+        <p class="body-log__tape-hint">
+          Fill in what you measured; leave the rest at 0. Biceps are measured flexed.
+        </p>
+        @for (g of groups; track g.group) {
+          <fieldset class="body-log__tape-group">
+            <legend class="body-log__tape-legend">{{ g.group }}</legend>
+            @for (m of g.sites; track m.key) {
+              <df-stepper-input
+                [label]="m.label"
+                suffix="cm"
+                [min]="0"
+                [max]="m.max"
+                [step]="0.5"
+                [decimals]="1"
+                [ngModel]="tape()[m.key]"
+                (ngModelChange)="setTape(m.key, $event)"
+              />
+            }
+          </fieldset>
         }
       </div>
     }

@@ -47,7 +47,7 @@ class BodyInsightTest {
         UUID user = TestUsers.create(users, settings);
         LocalDate day = LocalDate.of(2026, 11, 20);
         body.upsert(user, day, d("80"), d("175"), null, null,
-                new BodyMetric.Measurements(d("85"), null, null, null, null, d("38")));
+                new BodyMetric.Measurements(d("38"), null, null, d("85"), null, null, null, null, null, null, null, null, null));
         assertThat(insights.bodyFat(user, day.minusDays(1), day.plusDays(1))).isEmpty();
 
         insights.saveProfile(user, BodyInsightService.Sex.MALE, BodyInsightService.Goal.LOSE_FAT);

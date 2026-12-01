@@ -176,12 +176,7 @@ public class BodyInsightService {
                 .append(entries.size()).append(" entries\n");
         f.append("Weight: ").append(fmt(first.getWeightKg())).append(" -> ").append(fmt(last.getWeightKg())).append(" kg\n");
         Map<String, Function<BodyMetric.Measurements, BigDecimal>> sites = new LinkedHashMap<>();
-        sites.put("Waist", BodyMetric.Measurements::waistCm);
-        sites.put("Chest", BodyMetric.Measurements::chestCm);
-        sites.put("Arm", BodyMetric.Measurements::armCm);
-        sites.put("Hips", BodyMetric.Measurements::hipsCm);
-        sites.put("Thigh", BodyMetric.Measurements::thighCm);
-        sites.put("Neck", BodyMetric.Measurements::neckCm);
+        BodyMetric.Measurements.SITES.forEach(e -> sites.put(e.getKey(), e.getValue()));
         sites.forEach((name, get) -> {
             List<BigDecimal> values = entries.stream().map(e -> get.apply(e.getMeasurements())).filter(v -> v != null).toList();
             if (values.size() >= 2) {
