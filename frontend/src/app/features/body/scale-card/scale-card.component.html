@@ -1,0 +1,105 @@
+@if (session.isAuthenticated() && readings(); as list) {
+  <df-card class="scale">
+    <div class="scale__head">
+      <h2 class="scale__title">Smart scale</h2>
+      <button
+        dfButton
+        type="button"
+        [variant]="due() || !latest() ? 'primary' : 'secondary'"
+        (click)="startAdd()"
+      >
+        Add reading
+      </button>
+    </div>
+
+    @if (latest(); as last) {
+      <p class="scale__muted">
+        {{ formatLong(last.date) }}
+        @if (previous(); as before) {
+          · changes since {{ formatLong(before.date) }}
+        }
+        @if (due()) {
+          · <strong>time for this week's reading</strong>
+        }
+      </p>
+      <ul class="scale__tiles">
+        @for (t of tiles(); track t.key) {
+          <li class="scale__tile">
+            <span class="scale__tile-label">{{ t.label }}</span>
+            <span class="scale__tile-value">
+              {{ format(t.value, t.decimals) }}<small>{{ t.unit ? ' ' + t.unit : '' }}</small>
+            </span>
+            @if (t.change !== null && t.change !== 0) {
+              <span class="scale__tile-change" [attr.data-tone]="t.tone">
+                {{ changeLabel(t.change, t.decimals, t.unit) }}
+              </span>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="scale__muted">
+        Got a body-composition scale? Add a reading about once a week: body fat, muscle, water,
+        visceral fat and more. They also go into "Am I heading the right way?".
+      </p>
+    }
+  </df-card>
+}
+
+<df-sheet [open]="open()" (openChange)="open.set($event)" heading="Scale reading">
+  <div class="scale-form">
+    @if (date(); as d) {
+      <df-date-stepper
+        [value]="d"
+        (valueChange)="date.set($event)"
+        [today]="today()"
+        [max]="today()"
+      />
+    }
+
+    @if (ai.enabled()) {
+      <label class="scale-form__shot" [class.scale-form__shot--busy]="reading()">
+        {{ reading() ? 'Reading the screenshot…' : 'Fill from a screenshot of the scale app' }}
+        <input
+          class="scale-form__file"
+          type="file"
+          accept="image/*"
+          [disabled]="reading()"
+          (change)="onScreenshot($event)"
+        />
+      </label>
+      <p class="scale-form__muted">
+        The screenshot is read by Google Gemini, and nothing is saved until you press Save.
+      </p>
+    }
+
+    <p class="scale-form__muted">Leave anything the scale didn't show at 0.</p>
+    @for (f of fields; track f.key) {
+      <df-stepper-input
+        [label]="f.label"
+        [suffix]="f.unit"
+        [min]="0"
+        [max]="f.max"
+        [step]="f.step"
+        [decimals]="f.decimals"
+        [ngModel]="figures()[f.key]"
+        (ngModelChange)="setFigure(f.key, $event)"
+      />
+    }
+
+    @if (error(); as message) {
+      <p class="scale-form__error" role="alert">{{ message }}</p>
+    }
+
+    <button
+      dfButton
+      type="button"
+      variant="primary"
+      [fullWidth]="true"
+      [disabled]="saving() || reading() || !filled()"
+      (click)="save()"
+    >
+      {{ saving() ? 'Saving…' : 'Save reading' }}
+    </button>
+  </div>
+</df-sheet>

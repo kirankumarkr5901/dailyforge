@@ -1,10 +1,32 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { ChevronLeft, ChevronRight, Dumbbell, Footprints, LucideAngularModule, Moon, X } from 'lucide-angular';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Dumbbell,
+  Footprints,
+  LucideAngularModule,
+  Moon,
+  X,
+} from 'lucide-angular';
 
 import { HomeApi } from '../../../core/home/home.api';
 import { DailySummary, DayState } from '../../../core/home/home.types';
-import { MonthGrid, buildMonths, formatCellDate, monthsAgoStart } from '../../../core/time/calendar-grid';
+import {
+  MonthGrid,
+  buildMonths,
+  formatCellDate,
+  monthsAgoStart,
+} from '../../../core/time/calendar-grid';
 import { LogicalDate } from '../../../core/time/logical-date';
 
 /**
@@ -156,7 +178,10 @@ export class HeatmapComponent {
     if (!summary) {
       return false;
     }
-    return summary.pointsTotal !== 0 || Object.values(summary.pointsByCategory).some((amount) => amount !== 0);
+    return (
+      summary.pointsTotal !== 0 ||
+      Object.values(summary.pointsByCategory).some((amount) => amount !== 0)
+    );
   }
 
   protected select(date: LogicalDate | null): void {

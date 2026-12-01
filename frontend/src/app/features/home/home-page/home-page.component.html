@@ -124,6 +124,7 @@
         @if (session.featureEnabled('JOURNAL')) {
           <df-journal-nudge class="home-page__water" [today]="home.date" />
         }
+        <df-scale-nudge class="home-page__water" [today]="home.date" />
         @if (session.featureEnabled('NUTRITION')) {
           <df-water-card class="home-page__water" />
         }

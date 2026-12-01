@@ -31,7 +31,9 @@ export class WaterCardComponent {
   protected readonly busy = signal(false);
   protected readonly loaded = signal(false);
 
-  protected readonly percent = computed(() => (this.target() ? Math.min(100, (this.ml() / this.target()) * 100) : 0));
+  protected readonly percent = computed(() =>
+    this.target() ? Math.min(100, (this.ml() / this.target()) * 100) : 0,
+  );
   protected readonly reached = computed(() => this.ml() >= this.target());
 
   constructor() {
@@ -65,13 +67,20 @@ export class WaterCardComponent {
       this.points.applyEnvelope(result.points);
       const delta = result.points.delta;
       if (delta !== 0) {
-        this.toasts.show(delta > 0 ? `Water target hit! +${delta} pts` : `Back under the water target. ${delta} pts`, {
-          tone: delta > 0 ? 'earned' : 'penalty',
-          heatStep: 1,
-        });
+        this.toasts.show(
+          delta > 0
+            ? `Water target hit! +${delta} pts`
+            : `Back under the water target. ${delta} pts`,
+          {
+            tone: delta > 0 ? 'earned' : 'penalty',
+            heatStep: 1,
+          },
+        );
       }
     } catch {
-      this.toasts.show('That did not save. Check your connection and try again.', { tone: 'penalty' });
+      this.toasts.show('That did not save. Check your connection and try again.', {
+        tone: 'penalty',
+      });
     } finally {
       this.busy.set(false);
     }

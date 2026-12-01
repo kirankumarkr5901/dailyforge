@@ -11,6 +11,7 @@ import {
   Trash2,
 } from 'lucide-angular';
 import { BodyMapComponent } from '../body-map/body-map.component';
+import { ScaleCardComponent } from '../scale-card/scale-card.component';
 import { BodyDirectionComponent } from '../body-direction/body-direction.component';
 
 import { AuthApi } from '../../../core/auth/auth.api';
@@ -52,6 +53,7 @@ const BAND_LABELS: Record<BmiBand, string> = {
   selector: 'df-body-page',
   imports: [
     BodyMapComponent,
+    ScaleCardComponent,
     BodyDirectionComponent,
     LucideAngularModule,
     DfButtonComponent,
