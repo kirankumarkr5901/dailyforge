@@ -68,7 +68,9 @@
           (ngModelChange)="waterDraft.set($event)"
         />
         @if (targetsChanged()) {
-          <button dfButton type="button" variant="primary" (click)="saveTargets()">Save targets</button>
+          <button dfButton type="button" variant="primary" (click)="saveTargets()">
+            Save targets
+          </button>
         }
       </div>
 
@@ -90,76 +92,189 @@
           />
         </button>
         @if (foodsOpen()) {
-        <div id="protein-settings-foods">
-        @if (foods().length === 0) {
-          <p class="protein-settings__muted">No foods yet.</p>
-        }
-        <ul class="protein-settings__foods">
-          @for (food of foods(); track food.id) {
-            <li class="protein-settings__food">
-              @if (editingId() === food.id) {
-                <div class="protein-settings__edit">
-                  <df-input label="Name" [ngModel]="editName()" (ngModelChange)="editName.set($event)" />
-                  <df-stepper-input label="Protein" suffix="g" [decimals]="1" [min]="0" [max]="200" [ngModel]="editGrams()" (ngModelChange)="editGrams.set($event)" />
-                  <df-stepper-input label="Calories" suffix="kcal" [min]="0" [max]="3000" [step]="10" [ngModel]="editKcal()" (ngModelChange)="editKcal.set($event)" />
-                  <df-stepper-input label="Fat" suffix="g" [decimals]="1" [min]="0" [max]="300" [ngModel]="editFat()" (ngModelChange)="editFat.set($event)" />
-                  <df-stepper-input label="Carbs" suffix="g" [decimals]="1" [min]="0" [max]="500" [ngModel]="editCarbs()" (ngModelChange)="editCarbs.set($event)" />
-                  <df-stepper-input label="Fiber" suffix="g" [decimals]="1" [min]="0" [max]="100" [ngModel]="editFiber()" (ngModelChange)="editFiber.set($event)" />
-                  <df-stepper-input label="Sugar" suffix="g" [decimals]="1" [min]="0" [max]="300" [ngModel]="editSugar()" (ngModelChange)="editSugar.set($event)" />
-                  <div class="protein-settings__edit-actions">
-                    <button dfButton type="button" variant="primary" (click)="saveEdit()">Save</button>
-                    <button dfButton type="button" variant="ghost" (click)="editingId.set(null)">Cancel</button>
-                  </div>
-                </div>
-              } @else {
-                <span class="protein-settings__food-main">
-                  <span>{{ food.name }}</span>
-                  <span class="protein-settings__grams">{{ foodLabel(food) }}</span>
-                </span>
-                <span class="protein-settings__food-side">
-                  @if (session.editingEnabled()) {
-                    <button
-                      dfIconButton
-                      type="button"
-                      [label]="'Edit ' + food.name"
-                      variant="ghost"
-                      [icon]="editIcon"
-                      [size]="16"
-                      (click)="startEdit(food)"
-                    ></button>
-                    <button
-                      dfIconButton
-                      type="button"
-                      [label]="'Remove ' + food.name"
-                      variant="ghost"
-                      [icon]="deleteIcon"
-                      [size]="16"
-                      (click)="removeFood(food)"
-                    ></button>
+          <div id="protein-settings-foods">
+            @if (foods().length === 0) {
+              <p class="protein-settings__muted">No foods yet.</p>
+            }
+            <ul class="protein-settings__foods">
+              @for (food of foods(); track food.id) {
+                <li class="protein-settings__food">
+                  @if (editingId() === food.id) {
+                    <div class="protein-settings__edit">
+                      <df-input
+                        label="Name"
+                        [ngModel]="editName()"
+                        (ngModelChange)="editName.set($event)"
+                      />
+                      <df-stepper-input
+                        label="Protein"
+                        suffix="g"
+                        [decimals]="1"
+                        [min]="0"
+                        [max]="200"
+                        [ngModel]="editGrams()"
+                        (ngModelChange)="editGrams.set($event)"
+                      />
+                      <df-stepper-input
+                        label="Calories"
+                        suffix="kcal"
+                        [min]="0"
+                        [max]="3000"
+                        [step]="10"
+                        [ngModel]="editKcal()"
+                        (ngModelChange)="editKcal.set($event)"
+                      />
+                      <df-stepper-input
+                        label="Fat"
+                        suffix="g"
+                        [decimals]="1"
+                        [min]="0"
+                        [max]="300"
+                        [ngModel]="editFat()"
+                        (ngModelChange)="editFat.set($event)"
+                      />
+                      <df-stepper-input
+                        label="Carbs"
+                        suffix="g"
+                        [decimals]="1"
+                        [min]="0"
+                        [max]="500"
+                        [ngModel]="editCarbs()"
+                        (ngModelChange)="editCarbs.set($event)"
+                      />
+                      <df-stepper-input
+                        label="Fiber"
+                        suffix="g"
+                        [decimals]="1"
+                        [min]="0"
+                        [max]="100"
+                        [ngModel]="editFiber()"
+                        (ngModelChange)="editFiber.set($event)"
+                      />
+                      <df-stepper-input
+                        label="Sugar"
+                        suffix="g"
+                        [decimals]="1"
+                        [min]="0"
+                        [max]="300"
+                        [ngModel]="editSugar()"
+                        (ngModelChange)="editSugar.set($event)"
+                      />
+                      <div class="protein-settings__edit-actions">
+                        <button dfButton type="button" variant="primary" (click)="saveEdit()">
+                          Save
+                        </button>
+                        <button
+                          dfButton
+                          type="button"
+                          variant="ghost"
+                          (click)="editingId.set(null)"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  } @else {
+                    <span class="protein-settings__food-main">
+                      <span>{{ food.name }}</span>
+                      <span class="protein-settings__grams">{{ foodLabel(food) }}</span>
+                    </span>
+                    <span class="protein-settings__food-side">
+                      @if (session.editingEnabled()) {
+                        <button
+                          dfIconButton
+                          type="button"
+                          [label]="'Edit ' + food.name"
+                          variant="ghost"
+                          [icon]="editIcon"
+                          [size]="16"
+                          (click)="startEdit(food)"
+                        ></button>
+                        <button
+                          dfIconButton
+                          type="button"
+                          [label]="'Remove ' + food.name"
+                          variant="ghost"
+                          [icon]="deleteIcon"
+                          [size]="16"
+                          (click)="removeFood(food)"
+                        ></button>
+                      }
+                    </span>
                   }
-                </span>
+                </li>
               }
-            </li>
-          }
-        </ul>
+            </ul>
 
-        <div class="protein-settings__add">
-          <df-input label="New food" [ngModel]="newName()" (ngModelChange)="newName.set($event)" />
-          <df-stepper-input label="Protein" suffix="g" [decimals]="1" [min]="0" [max]="200" [ngModel]="newGrams()" (ngModelChange)="newGrams.set($event)" />
-          <df-stepper-input label="Calories" suffix="kcal" [min]="0" [max]="3000" [step]="10" [ngModel]="newKcal()" (ngModelChange)="newKcal.set($event)" />
-          <df-stepper-input label="Fat" suffix="g" [decimals]="1" [min]="0" [max]="300" [ngModel]="newFat()" (ngModelChange)="newFat.set($event)" />
-          <df-stepper-input label="Carbs" suffix="g" [decimals]="1" [min]="0" [max]="500" [ngModel]="newCarbs()" (ngModelChange)="newCarbs.set($event)" />
-          <df-stepper-input label="Fiber" suffix="g" [decimals]="1" [min]="0" [max]="100" [ngModel]="newFiber()" (ngModelChange)="newFiber.set($event)" />
-          <df-stepper-input label="Sugar" suffix="g" [decimals]="1" [min]="0" [max]="300" [ngModel]="newSugar()" (ngModelChange)="newSugar.set($event)" />
-          <button dfButton type="button" variant="secondary" (click)="addFood()">
-            <lucide-icon [img]="plusIcon" [size]="16" aria-hidden="true" />
-            Add
-          </button>
-        </div>
-        @if (!session.editingEnabled()) {
-          <df-editing-note what="change or delete foods" />
-        }
-        </div>
+            <div class="protein-settings__add">
+              <df-input
+                label="New food"
+                [ngModel]="newName()"
+                (ngModelChange)="newName.set($event)"
+              />
+              <df-stepper-input
+                label="Protein"
+                suffix="g"
+                [decimals]="1"
+                [min]="0"
+                [max]="200"
+                [ngModel]="newGrams()"
+                (ngModelChange)="newGrams.set($event)"
+              />
+              <df-stepper-input
+                label="Calories"
+                suffix="kcal"
+                [min]="0"
+                [max]="3000"
+                [step]="10"
+                [ngModel]="newKcal()"
+                (ngModelChange)="newKcal.set($event)"
+              />
+              <df-stepper-input
+                label="Fat"
+                suffix="g"
+                [decimals]="1"
+                [min]="0"
+                [max]="300"
+                [ngModel]="newFat()"
+                (ngModelChange)="newFat.set($event)"
+              />
+              <df-stepper-input
+                label="Carbs"
+                suffix="g"
+                [decimals]="1"
+                [min]="0"
+                [max]="500"
+                [ngModel]="newCarbs()"
+                (ngModelChange)="newCarbs.set($event)"
+              />
+              <df-stepper-input
+                label="Fiber"
+                suffix="g"
+                [decimals]="1"
+                [min]="0"
+                [max]="100"
+                [ngModel]="newFiber()"
+                (ngModelChange)="newFiber.set($event)"
+              />
+              <df-stepper-input
+                label="Sugar"
+                suffix="g"
+                [decimals]="1"
+                [min]="0"
+                [max]="300"
+                [ngModel]="newSugar()"
+                (ngModelChange)="newSugar.set($event)"
+              />
+              <button dfButton type="button" variant="secondary" (click)="addFood()">
+                <lucide-icon [img]="plusIcon" [size]="16" aria-hidden="true" />
+                Add
+              </button>
+            </div>
+            @if (!session.editingEnabled()) {
+              <df-editing-note what="change or delete foods" />
+            }
+          </div>
         }
       </div>
       @if (meals().length > 0) {
@@ -170,7 +285,10 @@
               <li class="protein-settings__food">
                 <span class="protein-settings__food-main">
                   <span>{{ meal.name }}</span>
-                  <span class="protein-settings__grams">{{ meal.items.length }} items · {{ meal.proteinG }} g protein · {{ meal.kcal }} kcal</span>
+                  <span class="protein-settings__grams"
+                    >{{ meal.items.length }} items · {{ meal.proteinG }} g protein ·
+                    {{ meal.kcal }} kcal</span
+                  >
                 </span>
                 @if (session.editingEnabled()) {
                   <button

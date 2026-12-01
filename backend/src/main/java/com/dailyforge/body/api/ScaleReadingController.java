@@ -27,8 +27,14 @@ public class ScaleReadingController {
     private final ScaleReadingService readings;
     private final ScaleScreenshotService screenshots;
     private final CurrentUser currentUser;
+    private final com.dailyforge.body.domain.CalorieSuggestionService calories;
 
-    public ScaleReadingController(ScaleReadingService readings, ScaleScreenshotService screenshots, CurrentUser currentUser) {
+    public ScaleReadingController(
+            ScaleReadingService readings,
+            ScaleScreenshotService screenshots,
+            CurrentUser currentUser,
+            com.dailyforge.body.domain.CalorieSuggestionService calories) {
+        this.calories = calories;
         this.readings = readings;
         this.screenshots = screenshots;
         this.currentUser = currentUser;
@@ -69,6 +75,13 @@ public class ScaleReadingController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable LocalDate date) {
         readings.delete(currentUser.require(), date);
+    }
+
+    /** A calorie budget from the latest BMR (owner request); 204 when no reading has one. */
+    @GetMapping("/calorie-suggestion")
+    public org.springframework.http.ResponseEntity<com.dailyforge.body.domain.CalorieSuggestionService.Suggestion> calorieSuggestion() {
+        var s = calories.suggest(currentUser.require());
+        return s == null ? org.springframework.http.ResponseEntity.noContent().build() : org.springframework.http.ResponseEntity.ok(s);
     }
 
     /** The figures on a scale app's screenshot, for checking before saving; nothing is saved. */
