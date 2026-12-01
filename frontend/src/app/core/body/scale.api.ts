@@ -148,6 +148,34 @@ export const SCALE_FIELDS: readonly {
   },
 ];
 
+export type ForecastStatus =
+  'NOT_ENOUGH_DATA' | 'REACHED' | 'ON_TRACK' | 'FLAT' | 'AWAY' | 'NO_TARGET';
+
+/** "Where you're heading": one figure's trend and when it reaches its target. */
+export interface Forecast {
+  metric: 'BODY_FAT' | 'VISCERAL_FAT' | 'MUSCLE_MASS' | 'WEIGHT';
+  label: string;
+  unit: string;
+  current: number | null;
+  perWeek: number | null;
+  target: number | null;
+  /** The user's own target; false means the app's suggestion. */
+  ownTarget: boolean;
+  lowerIsBetter: boolean | null;
+  status: ForecastStatus;
+  reachBy: LogicalDate | null;
+  in4Weeks: number | null;
+  in12Weeks: number | null;
+  readings: number;
+}
+
+export interface BodyTargets {
+  bodyFatPct: number | null;
+  weightKg: number | null;
+  muscleMassKg: number | null;
+  visceralFat: number | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ScaleApi {
   private readonly http = inject(HttpClient);
@@ -164,6 +192,17 @@ export class ScaleApi {
 
   delete(date: LogicalDate): Observable<void> {
     return this.http.delete<void>(`${this.base}/${date}`);
+  }
+
+  forecast(): Observable<{ forecasts: Forecast[]; ownTargets: BodyTargets }> {
+    return this.http.get<{ forecasts: Forecast[]; ownTargets: BodyTargets }>(
+      `${this.base}/forecast`,
+    );
+  }
+
+  /** A null target goes back to the app's suggestion. */
+  saveTargets(targets: BodyTargets): Observable<BodyTargets> {
+    return this.http.put<BodyTargets>(`${this.base}/targets`, targets);
   }
 
   /** The figures on a scale app's screenshot, read by the AI; nothing is saved. */

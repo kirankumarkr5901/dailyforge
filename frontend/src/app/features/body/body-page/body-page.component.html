@@ -40,8 +40,9 @@
       </df-empty-state>
 
       @if (todayDate(); as today) {
-        <df-scale-card class="body-page__chart-card" [today]="today" />
+        <df-scale-card class="body-page__chart-card" [today]="today" (saved)="refreshForecast()" />
       }
+      <df-forecast-card class="body-page__chart-card" [version]="forecastVersion()" />
       <df-body-map class="body-page__chart-card" />
     } @else {
       <df-card class="body-page__summary">
@@ -125,8 +126,9 @@
       </df-card>
 
       @if (todayDate(); as today) {
-        <df-scale-card class="body-page__chart-card" [today]="today" />
+        <df-scale-card class="body-page__chart-card" [today]="today" (saved)="refreshForecast()" />
       }
+      <df-forecast-card class="body-page__chart-card" [version]="forecastVersion()" />
       <df-body-map class="body-page__chart-card" />
 
       @if (measurementRows(body.entries); as groups) {
