@@ -226,30 +226,3 @@
 .workouts-page__coach {
   margin-bottom: var(--space-4);
 }
-
-/* "If you have time": the spare exercises' fold. Full width on the desktop grid. */
-.workouts-page__spare-head {
-  grid-column: 1 / -1;
-  margin: var(--space-4) 0 0;
-  font-size: inherit;
-}
-
-.workouts-page__spare-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 2.75rem;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--ink-muted);
-  font: inherit;
-  cursor: pointer;
-}
-
-.workouts-page__spare-note {
-  grid-column: 1 / -1;
-  margin: 0;
-  color: var(--ink-muted);
-  font-size: var(--text-sm);
-}

@@ -1,5 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, inject } from '@angular/core';
-import { CircleCheck, Crosshair, History, LucideAngularModule, Plus, RotateCcw, SquarePen, Trash2, TrendingUp } from 'lucide-angular';
+import {
+  CircleCheck,
+  Crosshair,
+  History,
+  LucideAngularModule,
+  Plus,
+  RotateCcw,
+  SquarePen,
+  Trash2,
+  TrendingUp,
+} from 'lucide-angular';
 
 import { ExerciseBoardEntry, WorkoutSet } from '../../../core/workouts/workouts.types';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
@@ -17,7 +27,13 @@ import { SessionStore } from '../../../core/auth/session.store';
  */
 @Component({
   selector: 'df-exercise-card',
-  imports: [LucideAngularModule, DfButtonComponent, DfCardComponent, DfChipComponent, DfIconButtonComponent],
+  imports: [
+    LucideAngularModule,
+    DfButtonComponent,
+    DfCardComponent,
+    DfChipComponent,
+    DfIconButtonComponent,
+  ],
   templateUrl: './exercise-card.component.html',
   styleUrl: './exercise-card.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -98,14 +114,20 @@ export class ExerciseCardComponent {
     }
     const parts = [targetSets ? `${sets.length} / ${targetSets} sets` : `${sets.length} sets`];
     if (targetReps) {
-      parts.push(targetRepsMax && targetRepsMax > targetReps ? `${targetReps}–${targetRepsMax} reps` : `${targetReps} reps`);
+      parts.push(
+        targetRepsMax && targetRepsMax > targetReps
+          ? `${targetReps}–${targetRepsMax} reps`
+          : `${targetReps} reps`,
+      );
     }
     if (rest !== null) parts.push(`rest ${this.restLabel(rest)}`);
     return parts.join(' · ');
   });
 
   private restLabel(seconds: number): string {
-    return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    return seconds < 60
+      ? `${seconds}s`
+      : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   }
 
   /** Shown until work on the exercise starts; once you are lifting, it has done its job. */
@@ -120,15 +142,22 @@ export class ExerciseCardComponent {
   });
 
   private weightLabel(kg: number): string {
-    return this.entry().equipment === 'BODYWEIGHT' ? (kg > 0 ? `BW + ${kg} kg` : 'bodyweight') : `${kg} kg`;
+    return this.entry().equipment === 'BODYWEIGHT'
+      ? kg > 0
+        ? `BW + ${kg} kg`
+        : 'bodyweight'
+      : `${kg} kg`;
   }
 
-  protected prLabel(pr: { totalWeightKg: number; reps: number } | null): string {
+  protected prLabel(pr: { totalWeightKg: number; reps: number; perHand?: boolean } | null): string {
     if (!pr) {
       return '—';
     }
     if (this.entry().equipment === 'BODYWEIGHT') {
       return pr.totalWeightKg > 0 ? `BW + ${pr.totalWeightKg} kg × ${pr.reps}` : `BW × ${pr.reps}`;
+    }
+    if (pr.perHand) {
+      return `${perHandLabel(pr.totalWeightKg / 2)} × ${pr.reps}`;
     }
     return `${pr.totalWeightKg} kg × ${pr.reps}`;
   }
@@ -138,6 +167,15 @@ export class ExerciseCardComponent {
       const added = set.addedWeight ?? 0;
       return added > 0 ? `BW + ${added} kg × ${set.reps}` : `BW × ${set.reps}`;
     }
+    // Per hand (owner request): "(2 × 10 kg)", not the 20 kg total the record compares.
+    if (set.weightMode === 'SINGLE') {
+      return `${perHandLabel(set.enteredWeight)} × ${set.reps}`;
+    }
     return `${set.totalWeightKg} kg × ${set.reps}`;
   }
+}
+
+/** One hand's weight, written as both hands: "(2 × 10 kg)". */
+function perHandLabel(eachHandKg: number): string {
+  return `(2 × ${Math.round(eachHandKg * 100) / 100} kg)`;
 }

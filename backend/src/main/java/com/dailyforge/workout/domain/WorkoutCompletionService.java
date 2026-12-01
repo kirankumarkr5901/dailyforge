@@ -91,7 +91,9 @@ public class WorkoutCompletionService {
      * does not celebrate a second time.
      */
     private PointsResult checkSessionComplete(WorkoutSession session) {
-        if (session.isCompleted() || session.getPlanId() == null || session.getDayIndex() == null) {
+        // The Spare day (day 0) is extra, not a plan day: it never "completes" (owner decision).
+        if (session.isCompleted() || session.getPlanId() == null || session.getDayIndex() == null
+                || session.getDayIndex() == 0) {
             return zeroResult(session.getUserId());
         }
         var config = ruleConfigs.getSystemDefault("WORKOUT_SESSION_COMPLETE");

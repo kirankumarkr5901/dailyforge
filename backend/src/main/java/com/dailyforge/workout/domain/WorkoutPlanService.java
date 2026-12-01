@@ -217,7 +217,8 @@ public class WorkoutPlanService {
     /**
      * Which plan day to show for {@code date}: the day already trained on that date if
      * any; otherwise the day after the last one trained (wrapping after the last day);
-     * Day 1 for a plan never trained. Rest days have no logs, so they never move it.
+     * Day 1 for a plan never trained. Rest days have no logs, so they never move it, and
+     * neither does the Spare day (day 0): it is extra, not a plan day (owner decision).
      */
     @Transactional(readOnly = true)
     public int suggestedDay(UUID planId, UUID userId, LocalDate date) {

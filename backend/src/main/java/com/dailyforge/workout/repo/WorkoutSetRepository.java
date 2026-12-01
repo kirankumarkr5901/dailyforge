@@ -98,7 +98,7 @@ public interface WorkoutSetRepository extends JpaRepository<WorkoutSet, UUID> {
     @Query(
             "select sess.occurredOn, sess.dayIndex from WorkoutSet s, WorkoutSession sess "
                     + "where sess.id = s.sessionId and sess.userId = :userId and sess.planId = :planId "
-                    + "and sess.dayIndex is not null and s.deletedAt is null and sess.occurredOn <= :onOrBefore "
+                    + "and sess.dayIndex is not null and sess.dayIndex > 0 and s.deletedAt is null and sess.occurredOn <= :onOrBefore "
                     + "order by sess.occurredOn desc, s.loggedAt desc")
     List<Object[]> findLoggedPlanDays(
             @Param("userId") UUID userId,

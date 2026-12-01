@@ -220,54 +220,20 @@
     } @else {
       <df-empty-state
         [icon]="targetIcon"
-        title="Nothing planned for this day"
-        body="Add an exercise to start logging, or manage your plans to fill this day in advance."
+        [title]="
+          selectedDayIndex() === 0 ? 'No spare exercises yet' : 'Nothing planned for this day'
+        "
+        [body]="
+          selectedDayIndex() === 0
+            ? 'Add exercises to Spare in Plans, for days you have time to do more. Or add one here to log it now.'
+            : 'Add an exercise to start logging, or manage your plans to fill this day in advance.'
+        "
       >
         <button dfButton type="button" variant="primary" (click)="openAddExercise()">
           <lucide-icon [img]="plusIcon" [size]="16" aria-hidden="true" />
           Add exercise
         </button>
       </df-empty-state>
-    }
-
-    <!-- The plan's Spare list (owner request): optional extras for when there's time,
-         folded away until wanted. Never counted in the day's progress or time. -->
-    @if (spareExercises().length > 0) {
-      <h2 class="workouts-page__status-head workouts-page__spare-head">
-        <button
-          type="button"
-          class="workouts-page__spare-toggle"
-          [attr.aria-expanded]="spareShown()"
-          (click)="spareOpen.set(!spareShown())"
-        >
-          <span class="workouts-page__group-title">If you have time</span>
-          <span class="workouts-page__status-count">{{ spareExercises().length }}</span>
-          <lucide-icon
-            [img]="spareShown() ? chevronUpIcon : chevronDownIcon"
-            [size]="16"
-            aria-hidden="true"
-          />
-        </button>
-      </h2>
-      @if (spareShown()) {
-        <p class="workouts-page__spare-note">
-          Optional. +3 pts for each one you do, up to 3 a day.
-        </p>
-        @for (entry of spareExercises(); track entry.exerciseId) {
-          <df-exercise-card
-            [entry]="entry"
-            [pendingSets]="pendingFor(entry.exerciseId)"
-            (logRequested)="openLogSheetForCard(entry)"
-            (editSetRequested)="openEditSheet(entry, $event)"
-            (deleteSetRequested)="deleteSet($event)"
-            (historyRequested)="openHistorySheet(entry)"
-            (editRequested)="openExerciseEdit(entry)"
-            (completeRequested)="completeExercise(entry)"
-            (reopenRequested)="reopenExercise(entry)"
-            (targetsRequested)="openTargets(entry)"
-          />
-        }
-      }
     }
   </div>
 

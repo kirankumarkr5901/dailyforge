@@ -146,8 +146,7 @@ public class WorkoutSetService {
         PointsResult reconciled = points.reconcile(userId, new ReconcileScope.ExercisePr(userId, exerciseId));
         PointsResult completion = completeOnTarget(session, exerciseId, setNumber, userId);
         PointsResult week = points.reconcile(userId, muscleWeek(userId, session.getOccurredOn()));
-        PointsResult spare = points.reconcile(userId, new ReconcileScope.SpareDay(userId, session.getOccurredOn()));
-        return new SetWrite(set, PointsResult.combine(List.of(reconciled, completion, week, spare)));
+        return new SetWrite(set, PointsResult.combine(List.of(reconciled, completion, week)));
     }
 
     @Transactional
@@ -179,8 +178,7 @@ public class WorkoutSetService {
 
         PointsResult pr = points.reconcile(userId, new ReconcileScope.ExercisePr(userId, set.getExerciseId()));
         PointsResult week = points.reconcile(userId, muscleWeek(userId, dateOf(set)));
-        PointsResult spare = points.reconcile(userId, new ReconcileScope.SpareDay(userId, dateOf(set)));
-        return PointsResult.combine(List.of(pr, week, spare));
+        return PointsResult.combine(List.of(pr, week));
     }
 
     /** The weekly sets-per-muscle targets for the week a set falls in. */
@@ -234,7 +232,7 @@ public class WorkoutSetService {
                 .flatMap(last -> sets.findOnDate(userId, exerciseId, last).stream()
                         .max(java.util.Comparator.comparing(WorkoutSet::getTotalWeightKg)
                                 .thenComparingInt(WorkoutSet::getReps))
-                        .map(best -> new PrView(best.getTotalWeightKg(), best.getReps(), last)))
+                        .map(best -> new PrView(best.getTotalWeightKg(), best.getReps(), last, perHand(best))))
                 .orElse(null);
     }
 
@@ -245,7 +243,11 @@ public class WorkoutSetService {
 
     private PrView toView(WorkoutSet set) {
         LocalDate occurredOn = requireSession(set.getSessionId()).getOccurredOn();
-        return new PrView(set.getTotalWeightKg(), set.getReps(), occurredOn);
+        return new PrView(set.getTotalWeightKg(), set.getReps(), occurredOn, perHand(set));
+    }
+
+    private static boolean perHand(WorkoutSet set) {
+        return set.getWeightMode() == WeightMode.SINGLE;
     }
 
     private PointsResult zeroResult(UUID userId) {
@@ -290,5 +292,9 @@ public class WorkoutSetService {
         return sessions.findById(sessionId).orElseThrow(() -> ApiException.notFound("That session"));
     }
 
-    public record PrView(BigDecimal totalWeightKg, int reps, LocalDate achievedOn) {}
+    /**
+     * A best set. Records compare the total weight (both hands for a per-hand set);
+     * {@code perHand} lets the card show it as "2 × each hand" (owner request).
+     */
+    public record PrView(BigDecimal totalWeightKg, int reps, LocalDate achievedOn, boolean perHand) {}
 }
