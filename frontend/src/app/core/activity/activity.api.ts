@@ -8,7 +8,9 @@ import {
   CreateActivityTypePayload,
   DeleteLogResponse,
   LogActivityPayload,
-  LogWriteResponse, UpdateActivityTypePayload } from './activity.types';
+  LogWriteResponse,
+  UpdateActivityTypePayload,
+} from './activity.types';
 
 @Injectable({ providedIn: 'root' })
 export class ActivityApi {
@@ -37,7 +39,10 @@ export class ActivityApi {
   }
 
   log(activityTypeId: string, payload: LogActivityPayload): Observable<LogWriteResponse> {
-    return this.http.post<LogWriteResponse>(`${this.base}/activities/${activityTypeId}/logs`, payload);
+    return this.http.post<LogWriteResponse>(
+      `${this.base}/activities/${activityTypeId}/logs`,
+      payload,
+    );
   }
 
   deleteLog(logId: string): Observable<DeleteLogResponse> {

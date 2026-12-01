@@ -27,7 +27,8 @@ hidden.
 
    A code Gemini doesn't know is skipped for an hour (the server log says
    `Gemini <code> answered 404`); check the exact code in AI Studio. The old
-   `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL` are no longer read.
+   `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL` (the older settings) are still used for the
+   other AI features when `GEMINI_MODELS` is unset; the server log shows the lists at startup.
 
 Never commit the key or paste it anywhere else.
 

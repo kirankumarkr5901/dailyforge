@@ -3,7 +3,18 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { LogicalDate } from '../time/logical-date';
-import { BarcodeProduct, Meal, MealIdea, MealItem, MealPhotoDish, ProteinSuggestion, NutritionAmounts, ProteinDay, ProteinDayWrite, ProteinFood } from './protein.types';
+import {
+  BarcodeProduct,
+  Meal,
+  MealIdea,
+  MealItem,
+  MealPhotoDish,
+  ProteinSuggestion,
+  NutritionAmounts,
+  ProteinDay,
+  ProteinDayWrite,
+  ProteinFood,
+} from './protein.types';
 
 @Injectable({ providedIn: 'root' })
 export class ProteinApi {
@@ -17,7 +28,11 @@ export class ProteinApi {
   }
 
   log(date: LogicalDate, foodName: string, amounts: NutritionAmounts): Observable<ProteinDayWrite> {
-    return this.http.post<ProteinDayWrite>(`${this.base}/protein/logs`, { date, foodName, ...amounts });
+    return this.http.post<ProteinDayWrite>(`${this.base}/protein/logs`, {
+      date,
+      foodName,
+      ...amounts,
+    });
   }
 
   /** Several entries in one write, e.g. the dishes from a meal photo. */
@@ -32,8 +47,14 @@ export class ProteinApi {
 
   /** Two or three options that fit what's left of the day's protein and calories. */
   /** `exclude`: what was already shown, so asking again brings new ideas. */
-  suggestions(date: LogicalDate, exclude: string[] = []): Observable<{ suggestions: ProteinSuggestion[] }> {
-    return this.http.post<{ suggestions: ProteinSuggestion[] }>(`${this.base}/protein/suggestions`, { date, exclude });
+  suggestions(
+    date: LogicalDate,
+    exclude: string[] = [],
+  ): Observable<{ suggestions: ProteinSuggestion[] }> {
+    return this.http.post<{ suggestions: ProteinSuggestion[] }>(
+      `${this.base}/protein/suggestions`,
+      { date, exclude },
+    );
   }
 
   /** "Fill my day": one meal that closes today's protein, fiber and calorie gaps. */
@@ -43,12 +64,16 @@ export class ProteinApi {
 
   /** What the user ate, in their own words; the answer is estimates, nothing is logged. */
   readMealText(description: string): Observable<{ dishes: MealPhotoDish[] }> {
-    return this.http.post<{ dishes: MealPhotoDish[] }>(`${this.base}/protein/meal-text`, { description });
+    return this.http.post<{ dishes: MealPhotoDish[] }>(`${this.base}/protein/meal-text`, {
+      description,
+    });
   }
 
   /** A JPEG as base64; the answer is estimates, nothing is logged. */
   readMealPhoto(photo: string): Observable<{ dishes: MealPhotoDish[] }> {
-    return this.http.post<{ dishes: MealPhotoDish[] }>(`${this.base}/protein/meal-photo`, { photo });
+    return this.http.post<{ dishes: MealPhotoDish[] }>(`${this.base}/protein/meal-photo`, {
+      photo,
+    });
   }
 
   deleteLog(id: string): Observable<ProteinDayWrite> {
@@ -70,11 +95,18 @@ export class ProteinApi {
 
   /** Food list changes are structural: they need "Enable edit". */
   /** `source`: PHOTO or BARCODE when saved from a meal photo or a scan; the list otherwise. */
-  addFood(name: string, amounts: NutritionAmounts, source?: 'PHOTO' | 'BARCODE'): Observable<ProteinFood> {
+  addFood(
+    name: string,
+    amounts: NutritionAmounts,
+    source?: 'PHOTO' | 'BARCODE',
+  ): Observable<ProteinFood> {
     return this.http.post<ProteinFood>(`${this.base}/protein/foods`, { name, ...amounts, source });
   }
 
-  updateFood(id: string, patch: { name?: string } & Partial<NutritionAmounts>): Observable<ProteinFood> {
+  updateFood(
+    id: string,
+    patch: { name?: string } & Partial<NutritionAmounts>,
+  ): Observable<ProteinFood> {
     return this.http.patch<ProteinFood>(`${this.base}/protein/foods/${id}`, patch);
   }
 
@@ -85,7 +117,9 @@ export class ProteinApi {
 
   /** A packaged food by barcode (Open Food Facts, via the server). 404 when unknown. */
   barcode(code: string): Observable<BarcodeProduct> {
-    return this.http.get<BarcodeProduct>(`${this.base}/protein/barcode/${encodeURIComponent(code)}`);
+    return this.http.get<BarcodeProduct>(
+      `${this.base}/protein/barcode/${encodeURIComponent(code)}`,
+    );
   }
 
   meals(): Observable<Meal[]> {

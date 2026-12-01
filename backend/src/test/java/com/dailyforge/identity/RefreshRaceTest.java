@@ -33,6 +33,7 @@ class RefreshRaceTest {
     @Autowired private RefreshTokenRepository repository;
     @Autowired private UserRepository users;
     @Autowired private UserSettingsRepository settings;
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     @Test
     void losingARefreshRaceRefusesThatRequestButKeepsTheSessionAlive() {
@@ -78,5 +79,30 @@ class RefreshRaceTest {
 
         // A garbage token must not be able to sign anyone out.
         assertThat(tokens.rotate(good, "phone").userId()).isEqualTo(user);
+    }
+
+    @Test
+    void anOldDevicesExpiredTokenEndsOnlyItsOwnSession() {
+        UUID user = TestUsers.create(users, settings);
+        String tablet = tokens.issue(user, "tablet");
+        String phone = tokens.issue(user, "phone");
+        jdbc.update("UPDATE refresh_token SET expires_at = ? WHERE user_id = ? AND device_label = ?",
+                java.sql.Timestamp.from(java.time.Instant.now().minusSeconds(3600)), user, "tablet");
+
+        assertThatThrownBy(() -> tokens.rotate(tablet, "tablet"))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("Sign in again");
+        // The phone, never expired, is untouched.
+        assertThat(tokens.rotate(phone, "phone").userId()).isEqualTo(user);
+    }
+
+    @Test
+    void losingTheRaceIsAConflictNotASignOut() {
+        UUID user = TestUsers.create(users, settings);
+        String original = tokens.issue(user, "phone");
+        tokens.rotate(original, "phone");
+        assertThatThrownBy(() -> tokens.rotate(original, "phone"))
+                .isInstanceOfSatisfying(ApiException.class,
+                        e -> assertThat(e.getStatus()).isEqualTo(org.springframework.http.HttpStatus.CONFLICT));
     }
 }

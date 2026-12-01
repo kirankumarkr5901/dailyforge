@@ -128,22 +128,34 @@ export class SettingsComponent {
     { value: 'MALE', label: 'Male' },
     { value: 'FEMALE', label: 'Female' },
   ];
+  /** Whether the Body profile has loaded: until then the goal it's saved with is unknown. */
+  private readonly profileLoaded = signal(false);
   private readonly loadSex = effect(() => {
     if (this.session.isAuthenticated()) {
-      untracked(() => {
-        this.bodyApi.profile().subscribe({
-          next: (p) => {
-            this.sex.set(p.sex);
-            this.bodyGoal.set(p.goal);
-          },
-          error: () => {},
-        });
-      });
+      untracked(() => void this.loadProfile());
     }
   });
 
+  private async loadProfile(): Promise<boolean> {
+    try {
+      const p = await firstValueFrom(this.bodyApi.profile());
+      this.sex.set(p.sex);
+      this.bodyGoal.set(p.goal);
+      this.profileLoaded.set(true);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   protected async saveSex(value: string): Promise<void> {
     const sex = (value || null) as BodySex | null;
+    // Sex and the Body goal are saved together: never send a goal we haven't read, or a
+    // slow or failed load would wipe it.
+    if (!this.profileLoaded() && !(await this.loadProfile())) {
+      this.toasts.show('Could not load your Body settings. Try again.', { tone: 'penalty' });
+      return;
+    }
     try {
       const p = await firstValueFrom(this.bodyApi.saveProfile(sex, this.bodyGoal()));
       this.sex.set(p.sex);

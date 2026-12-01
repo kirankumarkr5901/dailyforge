@@ -23,7 +23,9 @@ export const editingLockInterceptor: HttpInterceptorFn = (request, next) => {
       if (error instanceof HttpErrorResponse && error.status === 403) {
         const body = error.error as ApiError | null;
         if (body?.code === 'EDITING_LOCKED') {
-          toasts.show('Editing is off. Turn on "Enable edit" in Settings to change this.', { tone: 'penalty' });
+          toasts.show('Editing is off. Turn on "Enable edit" in Settings to change this.', {
+            tone: 'penalty',
+          });
           void firstValueFrom(api.me())
             .then((user) => session.patchUser(user))
             .catch(() => undefined);

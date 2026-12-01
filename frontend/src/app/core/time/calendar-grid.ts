@@ -14,8 +14,18 @@ export interface MonthGrid {
 }
 
 export const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
 ];
 
 /** The first day of the month `monthsBack` months before `date`'s month. */
@@ -60,7 +70,9 @@ export function buildMonth(year: number, month0: number): MonthGrid {
 
   const dates: (LogicalDate | null)[] = new Array(mondayFirstOffset).fill(null);
   for (let d = 1; d <= daysInMonth; d++) {
-    dates.push(`${year.toString().padStart(4, '0')}-${(month0 + 1).toString().padStart(2, '0')}-${d.toString().padStart(2, '0')}`);
+    dates.push(
+      `${year.toString().padStart(4, '0')}-${(month0 + 1).toString().padStart(2, '0')}-${d.toString().padStart(2, '0')}`,
+    );
   }
   while (dates.length % 7 !== 0) {
     dates.push(null);
@@ -76,7 +88,9 @@ export function buildMonth(year: number, month0: number): MonthGrid {
 
 export function formatCellDate(date: LogicalDate): string {
   const [year, month, day] = date.split('-').map(Number);
-  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(
-    new Date(Date.UTC(year, month - 1, day)),
-  );
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(year, month - 1, day)));
 }

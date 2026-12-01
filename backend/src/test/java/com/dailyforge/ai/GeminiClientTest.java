@@ -80,7 +80,7 @@ class GeminiClientTest {
         }
 
         @Override
-        Reply post(String body) throws Exception {
+        Reply post(String body, java.time.Duration timeout) throws Exception {
             String model = body.replaceFirst("(?s).*\"model\":\"([^\"]+)\".*", "$1");
             asked.add(model);
             if (Integer.valueOf(-1).equals(statuses.getOrDefault(model, new java.util.ArrayDeque<>()).peek())) {

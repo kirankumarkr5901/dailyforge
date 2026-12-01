@@ -54,9 +54,15 @@ export class PhotosApi {
   async upload(file: Blob, takenOn: LogicalDate, alreadyShrunk = false): Promise<Photo> {
     const blob = alreadyShrunk ? file : await shrink(file);
     const { key, uploadUrl } = await firstValueFrom(
-      this.http.post<{ key: string; uploadUrl: string }>(`${this.base}/photos/upload-url`, { sizeBytes: blob.size }),
+      this.http.post<{ key: string; uploadUrl: string }>(`${this.base}/photos/upload-url`, {
+        sizeBytes: blob.size,
+      }),
     );
-    const res = await fetch(uploadUrl, { method: 'PUT', body: blob, headers: { 'Content-Type': 'image/jpeg' } });
+    const res = await fetch(uploadUrl, {
+      method: 'PUT',
+      body: blob,
+      headers: { 'Content-Type': 'image/jpeg' },
+    });
     if (!res.ok) throw new Error(`upload-${res.status}`);
     return firstValueFrom(this.http.post<Photo>(`${this.base}/photos`, { key, takenOn }));
   }

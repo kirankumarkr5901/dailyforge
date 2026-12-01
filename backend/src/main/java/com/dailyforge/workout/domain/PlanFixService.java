@@ -189,10 +189,9 @@ public class PlanFixService {
         return out;
     }
 
+    /** Exercises the user has ever logged a set of: one small query, not every set. */
     private Set<UUID> loggedIds(UUID userId) {
-        return sets.findAllForUserBetween(userId, LocalDate.of(2000, 1, 1), LocalDate.of(2100, 1, 1)).stream()
-                .map(WorkoutSet::getExerciseId)
-                .collect(Collectors.toCollection(HashSet::new));
+        return new HashSet<>(sets.findLoggedExerciseIds(userId));
     }
 
     /** The main muscle an exercise's sets count toward: its first-listed group, like the weekly count. */
@@ -314,6 +313,14 @@ public class PlanFixService {
                         continue;
                     }
                     Exercise known = byName.get(name.toLowerCase(Locale.ROOT));
+                    // Already on that day: applying it would fail, so don't offer it.
+                    boolean onThatDay = lines.stream().anyMatch(l ->
+                            l.placement().getDayIndex() == pe.getDayIndex()
+                                    && (known != null ? l.exercise().getId().equals(known.getId())
+                                            : l.exercise().getName().trim().equalsIgnoreCase(name)));
+                    if (onThatDay) {
+                        continue;
+                    }
                     String muscle = known != null ? countsToward(known)
                             : MainMuscles.of(clean(f.path("muscle").asString("other"), 30).toLowerCase(Locale.ROOT));
                     Equipment equipment = known != null ? known.getEquipment() : equipment(f.path("equipment").asString(""));

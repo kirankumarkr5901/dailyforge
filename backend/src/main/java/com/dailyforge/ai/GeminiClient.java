@@ -41,6 +41,8 @@ public class GeminiClient {
     private static final String ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions";
     /** How long one request may take; a healthy answer comes well inside it. */
     static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(25);
+    /** Less time than this left: not worth starting another request. */
+    static final Duration MIN_REQUEST = Duration.ofSeconds(5);
     /** After this, no new model is asked: the user hears "busy" instead of waiting on. */
     static final Duration WHOLE_READ = Duration.ofSeconds(60);
     /** How long a busy or hanging model is skipped; demand spikes usually pass by then. */
@@ -58,6 +60,10 @@ public class GeminiClient {
     public GeminiClient(GeminiProperties props, ObjectMapper json) {
         this.props = props;
         this.json = json;
+        if (props.enabled()) {
+            // Which models each kind of request walks, so a setting that didn't take is visible.
+            log.info("Gemini models: {}; for meals: {}", props.models(), props.mealModels());
+        }
     }
 
     public boolean enabled() {
@@ -128,13 +134,16 @@ public class GeminiClient {
             // than waiting on a busy one (owner-reported: a meal read took minutes).
             int tries = i == order.size() - 1 ? 2 : 1;
             for (int attempt = 0; attempt < tries; attempt++) {
-                if (Instant.now().isAfter(giveUp)) {
-                    throw last;
-                }
                 if (attempt > 0) {
                     pauseBeforeRetry();
                 }
-                Outcome o = call(model, prompt, image, type, schema);
+                // Each request gets only what's left of the minute, so the whole read stays
+                // inside it instead of starting a full 25 s wait at second 59.
+                Duration left = Duration.between(Instant.now(), giveUp);
+                if (left.compareTo(MIN_REQUEST) < 0) {
+                    throw last;
+                }
+                Outcome o = call(model, prompt, image, type, schema, left.compareTo(REQUEST_TIMEOUT) < 0 ? left : REQUEST_TIMEOUT);
                 if (o.interaction() != null) {
                     return answer(o.interaction());
                 }
@@ -165,10 +174,10 @@ public class GeminiClient {
     record Reply(int status, String body) {}
 
     /** One request to Gemini; tests stand in for it. */
-    Reply post(String requestBody) throws Exception {
+    Reply post(String requestBody, Duration timeout) throws Exception {
         HttpResponse<String> res = http.send(
                 HttpRequest.newBuilder(URI.create(ENDPOINT))
-                        .timeout(REQUEST_TIMEOUT)
+                        .timeout(timeout)
                         .header("Content-Type", "application/json")
                         .header("x-goog-api-key", props.apiKey())
                         .POST(HttpRequest.BodyPublishers.ofString(requestBody))
@@ -182,9 +191,10 @@ public class GeminiClient {
         pause(1500);
     }
 
-    private Outcome call(String model, String prompt, byte[] image, String mimeType, Map<String, Object> schema) {
+    private Outcome call(
+            String model, String prompt, byte[] image, String mimeType, Map<String, Object> schema, Duration timeout) {
         try {
-            Reply res = post(requestBody(model, prompt, image, mimeType, schema));
+            Reply res = post(requestBody(model, prompt, image, mimeType, schema), timeout);
             int status = res.status();
             if (status < 300) {
                 return new Outcome(json.readTree(res.body()), null, false);

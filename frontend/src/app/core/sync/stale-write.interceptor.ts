@@ -28,7 +28,9 @@ export const staleWriteInterceptor: HttpInterceptorFn = (request, next) => {
       if (error instanceof HttpErrorResponse && error.status === 409) {
         const body = error.error as ApiError | null;
         if (body?.code === 'STALE_WRITE') {
-          toasts.show('That was changed on another device. Showing you the latest.', { tone: 'penalty' });
+          toasts.show('That was changed on another device. Showing you the latest.', {
+            tone: 'penalty',
+          });
           sync.request('conflict');
         }
       }

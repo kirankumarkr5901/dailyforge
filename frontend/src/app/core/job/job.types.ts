@@ -3,7 +3,8 @@
 import { LogicalDate } from '../time/logical-date';
 
 export type JobSource = 'APPLIED' | 'REFERRAL_REQUESTED' | 'REFERRED' | 'RECRUITER';
-export type JobStatus = 'APPLIED' | 'ASSESSMENT' | 'INTERVIEW' | 'OFFER' | 'REJECTED' | 'WITHDRAWN' | 'GHOSTED';
+export type JobStatus =
+  'APPLIED' | 'ASSESSMENT' | 'INTERVIEW' | 'OFFER' | 'REJECTED' | 'WITHDRAWN' | 'GHOSTED';
 /** Which kind of interview round — the backend caps technical at 3 and HR at 2. */
 export type InterviewStage = 'TECHNICAL' | 'HR';
 /**

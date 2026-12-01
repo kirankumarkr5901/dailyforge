@@ -63,6 +63,8 @@ export class SkillsApi {
   }
 
   markNotDone(code: string, date: LogicalDate): Observable<SkillWrite> {
-    return this.http.delete<SkillWrite>(`${this.base}/skills/${code}/done`, { params: new HttpParams().set('date', date) });
+    return this.http.delete<SkillWrite>(`${this.base}/skills/${code}/done`, {
+      params: new HttpParams().set('date', date),
+    });
   }
 }

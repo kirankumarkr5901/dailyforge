@@ -49,7 +49,10 @@ export class AppUpdateService {
     });
 
     void this.updates.checkForUpdate();
-    this.document.defaultView?.setInterval(() => void this.updates.checkForUpdate(), AppUpdateService.CHECK_INTERVAL_MS);
+    this.document.defaultView?.setInterval(
+      () => void this.updates.checkForUpdate(),
+      AppUpdateService.CHECK_INTERVAL_MS,
+    );
   }
 
   private async activate(): Promise<void> {

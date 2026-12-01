@@ -4,7 +4,7 @@ import { of, throwError } from 'rxjs';
 
 import { ToastService } from '../../shared/ui/df-toast/toast.service';
 import { LogicalDate } from '../time/logical-date';
-import { WorkoutOutboxService, isOffline } from './workout-outbox.service';
+import { WorkoutOutboxService, isOffline, worthRetrying } from './workout-outbox.service';
 import { WorkoutsApi } from './workouts.api';
 
 const noSignal = () => throwError(() => new HttpErrorResponse({ status: 0 }));
@@ -49,6 +49,16 @@ describe('WorkoutOutboxService', () => {
     expect(isOffline(new HttpErrorResponse({ status: 0 }))).toBe(true);
     expect(isOffline(new HttpErrorResponse({ status: 403 }))).toBe(false);
     expect(isOffline(new Error('x'))).toBe(false);
+  });
+
+  it('keeps a write queued while the server is waking up or busy, drops it on a refusal', () => {
+    for (const status of [0, 401, 408, 429, 500, 502, 503]) {
+      expect(worthRetrying(new HttpErrorResponse({ status }))).toBe(true);
+    }
+    for (const status of [400, 403, 404, 409]) {
+      expect(worthRetrying(new HttpErrorResponse({ status }))).toBe(false);
+    }
+    expect(worthRetrying(new Error('x'))).toBe(false);
   });
 
   it('keeps queued sets across a reload of the app', () => {

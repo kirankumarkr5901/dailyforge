@@ -199,14 +199,15 @@ class AuthFlowIntegrationTest {
         String second = json.readTree(body).get("refreshToken").asString();
         assertThat(second).isNotEqualTo(first);
 
-        // The retired token must not work a second time.
+        // The retired token must not work a second time. Moments after rotating, that is a
+        // refresh race (409: retry with the current token), not a signed-out session (401).
         mockMvc
                 .perform(
                         post("/api/v1/auth/refresh")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"refreshToken\":\"%s\"}".formatted(first)))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value("AUTH_TOKEN_EXPIRED"));
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CONFLICT"));
     }
 
     /**
@@ -239,14 +240,15 @@ class AuthFlowIntegrationTest {
                         .getContentAsString();
         String second = json.readTree(body).get("refreshToken").asString();
 
-        // The replay itself is refused: a rotated token is spent, whoever presents it.
+        // The replay itself is refused: a rotated token is spent, whoever presents it. It
+        // answers 409, so the phone retries with the winner's token instead of signing out.
         mockMvc
                 .perform(
                         post("/api/v1/auth/refresh")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"refreshToken\":\"%s\"}".formatted(first)))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value("AUTH_TOKEN_EXPIRED"));
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CONFLICT"));
 
         // But the token the winner was issued still works — the user stays signed in.
         mockMvc

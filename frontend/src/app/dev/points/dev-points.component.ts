@@ -9,7 +9,6 @@ import { SessionStore } from '../../core/auth/session.store';
 import { PointsApi } from '../../core/points/points.api';
 import { LedgerEntry, PointsCategory, ScoreSnapshot } from '../../core/points/points.types';
 import { DfButtonComponent } from '../../shared/ui/df-button/df-button.component';
-import { DfCardComponent } from '../../shared/ui/df-card/df-card.component';
 import { DfChipComponent } from '../../shared/ui/df-chip/df-chip.component';
 import { DfEmptyStateComponent } from '../../shared/ui/df-empty-state/df-empty-state.component';
 import { DfIconButtonComponent } from '../../shared/ui/df-icon-button/df-icon-button.component';
@@ -31,7 +30,6 @@ import { DfStepperInputComponent } from '../../shared/ui/df-stepper-input/df-ste
   imports: [
     ReactiveFormsModule,
     DfButtonComponent,
-    DfCardComponent,
     DfChipComponent,
     DfEmptyStateComponent,
     DfIconButtonComponent,

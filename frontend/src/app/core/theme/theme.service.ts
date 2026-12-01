@@ -31,7 +31,9 @@ export class ThemeService {
     if (choice !== 'SYSTEM') {
       return choice;
     }
-    const prefersDark = this.document.defaultView?.matchMedia('(prefers-color-scheme: dark)').matches;
+    const prefersDark = this.document.defaultView?.matchMedia(
+      '(prefers-color-scheme: dark)',
+    ).matches;
     return prefersDark ? 'DARK' : 'LIGHT';
   }
 

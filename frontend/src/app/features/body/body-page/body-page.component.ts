@@ -168,6 +168,7 @@ export class BodyPageComponent {
     try {
       await firstValueFrom(this.api.delete(entry.id));
       await this.refresh();
+      this.refreshForecast();
       this.toasts.show('Entry removed.');
     } catch {
       this.toasts.show('Could not remove that entry. Try again.', { tone: 'penalty' });

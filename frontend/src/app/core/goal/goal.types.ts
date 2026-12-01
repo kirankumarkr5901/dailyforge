@@ -2,7 +2,8 @@
 
 import { LogicalDate } from '../time/logical-date';
 
-export type GoalKind = 'HABIT_ADHERENCE' | 'EXERCISE_TARGET' | 'RUN_DISTANCE' | 'BODY_METRIC' | 'CUSTOM';
+export type GoalKind =
+  'HABIT_ADHERENCE' | 'EXERCISE_TARGET' | 'RUN_DISTANCE' | 'BODY_METRIC' | 'CUSTOM';
 export type GoalPeriodType = 'WEEK' | 'MONTH' | 'YEAR' | 'TARGET_DATE';
 export type GoalStatus = 'ACTIVE' | 'COMPLETED' | 'FAILED' | 'ARCHIVED';
 

@@ -22,18 +22,26 @@ const REFRESH_KEY = 'dailyforge.refresh';
  */
 @Injectable({ providedIn: 'root' })
 export class TokenStorage {
+  /**
+   * The last tokens written, for when storage is blocked: the session then lasts this
+   * visit instead of not at all (signed in on screen, but every request refused).
+   */
+  private memory: StoredTokens | null = null;
+
   read(): StoredTokens | null {
     const accessToken = this.get(ACCESS_KEY);
     const refreshToken = this.get(REFRESH_KEY);
-    return accessToken && refreshToken ? { accessToken, refreshToken } : null;
+    return accessToken && refreshToken ? { accessToken, refreshToken } : this.memory;
   }
 
   write(tokens: StoredTokens): void {
+    this.memory = tokens;
     this.set(ACCESS_KEY, tokens.accessToken);
     this.set(REFRESH_KEY, tokens.refreshToken);
   }
 
   clear(): void {
+    this.memory = null;
     this.remove(ACCESS_KEY);
     this.remove(REFRESH_KEY);
   }
