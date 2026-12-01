@@ -49,6 +49,21 @@ public class BodyForecastService {
 
     public record Targets(BigDecimal bodyFatPct, BigDecimal weightKg, BigDecimal muscleMassKg, Integer visceralFat) {}
 
+    /**
+     * "Eating your budget against your burn" (owner request): the weekly change the calorie
+     * budget gives at the daily burn, and when that reaches the goal weight: the weight at
+     * the body-fat target keeping today's lean mass, or the weight target.
+     */
+    public record Plan(
+            int tdeeKcal,
+            EnergyService.Method method,
+            int budgetKcal,
+            double weightKg,
+            double kgPerWeek,
+            Double goalWeightKg,
+            Double goalBodyFatPct,
+            LocalDate reachBy) {}
+
     public record Forecast(
             Metric metric,
             String label,
@@ -72,6 +87,7 @@ public class BodyForecastService {
     private final BodyInsightService insights;
     private final IdentityService identity;
     private final DayService days;
+    private final EnergyService energy;
 
     public BodyForecastService(
             JdbcTemplate jdbc,
@@ -79,7 +95,9 @@ public class BodyForecastService {
             BodyMetricService body,
             BodyInsightService insights,
             IdentityService identity,
-            DayService days) {
+            DayService days,
+            EnergyService energy) {
+        this.energy = energy;
         this.jdbc = jdbc;
         this.scale = scale;
         this.body = body;
@@ -117,6 +135,49 @@ public class BodyForecastService {
         out.add(build(Metric.WEIGHT, "Weight", "kg", weight, today,
                 own.weightKg(), suggestedWeight(settings.getHeightCm()), null));
         return out;
+    }
+
+    /** Null until there's a weight to work from. */
+    @Transactional(readOnly = true)
+    public Plan plan(UUID userId, List<Forecast> forecasts) {
+        EnergyService.Energy e = energy.estimate(userId);
+        if (e == null) {
+            return null;
+        }
+        LocalDate today = days.today(days.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        List<Integer> budgets = jdbc.queryForList(
+                "SELECT calorie_budget FROM nutrition_settings WHERE user_id = ?", Integer.class, userId);
+        int budget = budgets.isEmpty() ? 2250 : budgets.get(0);
+        Double fatTarget = forecasts.stream().filter(f -> f.metric() == Metric.BODY_FAT).map(Forecast::target)
+                .filter(java.util.Objects::nonNull).findFirst().orElse(null);
+        Double weightTarget = forecasts.stream().filter(f -> f.metric() == Metric.WEIGHT).map(Forecast::target)
+                .filter(java.util.Objects::nonNull).findFirst().orElse(null);
+        var scan = scale.list(userId, 1).stream().findFirst().orElse(null);
+        Double bodyFat = scan == null || scan.bodyFatPct() == null ? null : scan.bodyFatPct().doubleValue();
+        return plan(e, budget, bodyFat, fatTarget, weightTarget, today);
+    }
+
+    static Plan plan(EnergyService.Energy e, int budget, Double bodyFatNow, Double fatTarget, Double weightTarget,
+            LocalDate today) {
+        double weight = e.weightKg();
+        double kgPerWeek = Math.round((budget - e.tdeeKcal()) * 7 / EnergyService.KCAL_PER_KG_BODY * 100) / 100.0;
+        Double goal = null;
+        Double goalFat = null;
+        if (bodyFatNow != null && fatTarget != null && fatTarget < 100) {
+            double lean = weight * (1 - bodyFatNow / 100);
+            goal = Math.round(lean / (1 - fatTarget / 100) * 10) / 10.0;
+            goalFat = fatTarget;
+        } else if (weightTarget != null) {
+            goal = weightTarget;
+        }
+        LocalDate reachBy = null;
+        if (goal != null && kgPerWeek != 0) {
+            double weeks = (goal - weight) / kgPerWeek;
+            if (weeks > 0 && weeks <= MAX_DAYS / 7.0) {
+                reachBy = today.plusDays(Math.round(weeks * 7));
+            }
+        }
+        return new Plan(e.tdeeKcal(), e.method(), budget, weight, kgPerWeek, goal, goalFat, reachBy);
     }
 
     private static <N extends Number> List<Point> points(List<ScaleReadingService.Reading> scans, Function<ScaleReadingService.Reading, N> get) {
