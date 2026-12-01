@@ -13,7 +13,8 @@ import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 
 import { SessionStore } from '../../../core/auth/session.store';
-import { BodyTargets, Forecast, ScaleApi } from '../../../core/body/scale.api';
+import { BodyPlan, BodyTargets, Forecast, ScaleApi } from '../../../core/body/scale.api';
+import { energyExplained } from '../../../core/body/energy.types';
 import { formatLong } from '../../../core/time/logical-date';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
@@ -101,6 +102,40 @@ export class ForecastCardComponent {
   private readonly own = signal<BodyTargets | null>(null);
 
   /** Shown once there is anything to say: a weigh-in or a scale reading. */
+  /** Eating the budget against the daily burn (owner request: count what's really done). */
+  protected readonly plan = signal<BodyPlan | null>(null);
+
+  protected burnText(p: BodyPlan): string {
+    return energyExplained(p.energy);
+  }
+
+  /** "Eating 1,930 a day: −0.45 kg a week, 68.5 kg (15% body fat) around 14 Mar." */
+  protected planText(p: BodyPlan): string {
+    const rate = Math.round(p.kgPerWeek * 100) / 100;
+    const pace = rate === 0 ? 'about steady' : `${rate > 0 ? '+' : '−'}${Math.abs(rate)} kg a week`;
+    let text = `At your budget of ${p.budgetKcal.toLocaleString()} kcal: ${pace}`;
+    if (p.goalWeightKg !== null) {
+      const goal = `${p.goalWeightKg} kg${p.goalBodyFatPct !== null ? ` (${p.goalBodyFatPct}% body fat)` : ''}`;
+      text += p.reachBy
+        ? `, reaching ${goal} around ${formatLong(p.reachBy)}`
+        : `; ${goal} isn't reached at this pace`;
+    }
+    return text + '.';
+  }
+
+  /** "6,500 steps a day · 5 workouts and 5 km of running a week." */
+  protected activityText(p: BodyPlan): string {
+    const e = p.energy;
+    const bits: string[] = [];
+    if (e.stepDays > 0)
+      bits.push(`${e.avgSteps.toLocaleString()} steps a day (${e.stepDays} days entered)`);
+    const week: string[] = [];
+    if (e.workoutSessionsPerWeek > 0) week.push(`${e.workoutSessionsPerWeek} workouts`);
+    if (e.runKmPerWeek > 0) week.push(`${e.runKmPerWeek} km of running`);
+    if (week.length) bits.push(`${week.join(' and ')} a week`);
+    return bits.length ? `Last 4 weeks: ${bits.join(' · ')}.` : '';
+  }
+
   protected readonly visible = computed(() =>
     (this.forecasts() ?? []).some((f) => f.current !== null),
   );
@@ -127,6 +162,7 @@ export class ForecastCardComponent {
       const r = await firstValueFrom(this.api.forecast());
       this.forecasts.set(r.forecasts);
       this.own.set(r.ownTargets);
+      this.plan.set(r.plan);
     } catch {
       this.forecasts.set([]);
     }

@@ -16,17 +16,15 @@ import { environment } from '../../../../environments/environment';
 import { SessionStore } from '../../../core/auth/session.store';
 import { ProteinApi } from '../../../core/nutrition/protein.api';
 import { ProteinDayWrite } from '../../../core/nutrition/protein.types';
-import { LogicalDate, formatLong } from '../../../core/time/logical-date';
+import { Energy, energyExplained } from '../../../core/body/energy.types';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 
 interface Suggestion {
-  bmrKcal: number;
-  readingDate: LogicalDate;
-  activity: number;
+  kcal: number;
   goal: 'LOSE_FAT' | 'BUILD_MUSCLE' | 'RECOMP' | 'MAINTAIN' | null;
   adjustment: number;
-  kcal: number;
+  energy: Energy;
 }
 
 const DISMISSED_KEY = 'dailyforge.calorieSuggestion.dismissed';
@@ -38,9 +36,10 @@ const GOAL_LABEL: Record<NonNullable<Suggestion['goal']>, string> = {
 };
 
 /**
- * "Based on your scale" (owner request): the latest smart-scale BMR × 1.55, adjusted
- * for the Body goal, offered as the calorie budget. The budget only changes on "Use
- * this"; "Not now" hides it until a new reading suggests something else.
+ * The suggested calorie budget (owner request): the daily burn, learned from logged food
+ * and weight once there's enough, otherwise from resting burn plus logged steps, workouts
+ * and runs, then adjusted for the Body goal. The budget only changes on "Use this"; "Not
+ * now" hides it until the suggestion changes.
  */
 @Component({
   selector: 'df-calorie-suggestion',
@@ -49,13 +48,12 @@ const GOAL_LABEL: Record<NonNullable<Suggestion['goal']>, string> = {
     @if (visible(); as s) {
       <div class="suggest" role="status">
         <p class="suggest__text">
-          <strong>Based on your scale: {{ s.kcal.toLocaleString() }} kcal a day.</strong>
-          BMR {{ s.bmrKcal.toLocaleString() }} × {{ s.activity }} (training 3–5 days a week){{
-            s.adjustment
-              ? ', ' + (s.adjustment > 0 ? '+' : '−') + abs(s.adjustment) + ' to ' + goalLabel(s)
-              : ''
-          }}. From your reading on {{ formatLong(s.readingDate) }}.
+          <strong>Suggested budget: {{ s.kcal.toLocaleString() }} kcal a day.</strong>
+          {{ explain(s) }}
         </p>
+        @if (s.energy.learnedNote) {
+          <p class="suggest__note">{{ s.energy.learnedNote }}</p>
+        }
         <div class="suggest__actions">
           <button dfButton type="button" variant="primary" [disabled]="busy()" (click)="use(s)">
             Use this
@@ -81,6 +79,11 @@ const GOAL_LABEL: Record<NonNullable<Suggestion['goal']>, string> = {
     }
     .suggest__text {
       margin: 0;
+      font-size: var(--text-sm);
+    }
+    .suggest__note {
+      margin: 0;
+      color: var(--ink-muted);
       font-size: var(--text-sm);
     }
     .suggest__actions {
@@ -157,6 +160,13 @@ export class CalorieSuggestionComponent {
     }
   }
 
+  protected explain(s: Suggestion): string {
+    const goal = s.adjustment
+      ? ` ${s.adjustment > 0 ? '+' : '−'}${Math.abs(s.adjustment)} to ${this.goalLabel(s)}.`
+      : '';
+    return energyExplained(s.energy) + goal;
+  }
+
   protected goalLabel(s: Suggestion): string {
     return s.goal ? GOAL_LABEL[s.goal] : '';
   }
@@ -164,13 +174,11 @@ export class CalorieSuggestionComponent {
   protected abs(n: number): number {
     return Math.abs(n);
   }
-
-  protected readonly formatLong = formatLong;
 }
 
-/** "Not now" holds for this reading's suggestion; a new reading or goal asks again. */
+/** "Not now" holds for this suggestion; a different number (or method) asks again. */
 function keyOf(s: Suggestion): string {
-  return `${s.readingDate}|${s.kcal}`;
+  return `${s.energy.method}|${s.kcal}`;
 }
 
 function readDismissed(): string | null {

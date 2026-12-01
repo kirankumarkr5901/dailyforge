@@ -62,7 +62,9 @@ public class BodyForecastService {
             double kgPerWeek,
             Double goalWeightKg,
             Double goalBodyFatPct,
-            LocalDate reachBy) {}
+            LocalDate reachBy,
+            /** Where the burn comes from: steps, workouts, runs, or learned. */
+            EnergyService.Energy energy) {}
 
     public record Forecast(
             Metric metric,
@@ -177,7 +179,7 @@ public class BodyForecastService {
                 reachBy = today.plusDays(Math.round(weeks * 7));
             }
         }
-        return new Plan(e.tdeeKcal(), e.method(), budget, weight, kgPerWeek, goal, goalFat, reachBy);
+        return new Plan(e.tdeeKcal(), e.method(), budget, weight, kgPerWeek, goal, goalFat, reachBy, e);
     }
 
     private static <N extends Number> List<Point> points(List<ScaleReadingService.Reading> scans, Function<ScaleReadingService.Reading, N> get) {

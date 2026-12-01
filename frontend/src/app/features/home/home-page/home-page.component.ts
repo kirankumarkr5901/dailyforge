@@ -33,6 +33,7 @@ import { TodayChecklistComponent } from '../today-checklist/today-checklist.comp
 import { WaterCardComponent } from '../water-card/water-card.component';
 import { JournalNudgeComponent } from '../journal-nudge/journal-nudge.component';
 import { ScaleNudgeComponent } from '../scale-nudge/scale-nudge.component';
+import { StepsCardComponent } from '../steps-card/steps-card.component';
 import { WeekReviewComponent } from '../week-review/week-review.component';
 import { FutureYouComponent } from '../future-you/future-you.component';
 
@@ -83,6 +84,7 @@ interface DayGroup {
     WaterCardComponent,
     JournalNudgeComponent,
     ScaleNudgeComponent,
+    StepsCardComponent,
     WeekReviewComponent,
     FutureYouComponent,
   ],

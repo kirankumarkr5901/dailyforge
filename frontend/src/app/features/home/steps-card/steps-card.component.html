@@ -1,0 +1,60 @@
+@if (date()) {
+  <df-card class="steps" [class.steps--nudge]="nudge()">
+    @if (nudge()) {
+      <p class="steps__nudge" role="status">Add today's steps before midnight.</p>
+    }
+    <div class="steps__head">
+      <h2 class="steps__title">Steps</h2>
+      <span class="steps__total">
+        <span class="steps__value">{{ format(steps()) }}</span>
+        <span class="steps__target">/ {{ format(target()) }}</span>
+      </span>
+    </div>
+    <div
+      class="steps__meter"
+      [class.steps__meter--reached]="reached()"
+      role="progressbar"
+      [attr.aria-valuenow]="steps()"
+      aria-valuemin="0"
+      [attr.aria-valuemax]="target()"
+      [attr.aria-label]="format(steps()) + ' of ' + format(target()) + ' steps'"
+    >
+      <span class="steps__fill" [style.transform]="'scaleX(' + percent() / 100 + ')'"></span>
+    </div>
+    <form class="steps__entry" (submit)="$event.preventDefault(); saveDraft()">
+      <label class="steps__sr" for="steps-today">Today's steps from your phone</label>
+      <input
+        id="steps-today"
+        class="steps__input"
+        type="number"
+        inputmode="numeric"
+        min="0"
+        max="100000"
+        placeholder="Today's count"
+        name="steps"
+        [ngModel]="draft()"
+        (ngModelChange)="draft.set($event)"
+      />
+      <button dfButton type="submit" variant="primary" [disabled]="busy() || draft() === null">
+        Save
+      </button>
+    </form>
+    <div class="steps__buttons">
+      <button dfButton type="button" variant="secondary" [disabled]="busy()" (click)="add(1000)">
+        +1,000
+      </button>
+      <button dfButton type="button" variant="secondary" [disabled]="busy()" (click)="add(5000)">
+        +5,000
+      </button>
+      <button
+        dfButton
+        type="button"
+        variant="ghost"
+        [disabled]="busy() || steps() === 0"
+        (click)="add(-1000)"
+      >
+        −1,000
+      </button>
+    </div>
+  </df-card>
+}

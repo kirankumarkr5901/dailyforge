@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { LogicalDate } from '../time/logical-date';
+import { Energy } from './energy.types';
 
 /** One day's smart-scale reading (owner request); any figure may be missing. */
 export interface ScaleReading {
@@ -169,6 +170,19 @@ export interface Forecast {
   readings: number;
 }
 
+/** Eating the calorie budget against the daily burn: the weekly change and when it reaches the goal. */
+export interface BodyPlan {
+  tdeeKcal: number;
+  method: 'LEARNED' | 'ACTIVITY';
+  budgetKcal: number;
+  weightKg: number;
+  kgPerWeek: number;
+  goalWeightKg: number | null;
+  goalBodyFatPct: number | null;
+  reachBy: LogicalDate | null;
+  energy: Energy;
+}
+
 export interface BodyTargets {
   bodyFatPct: number | null;
   weightKg: number | null;
@@ -194,8 +208,12 @@ export class ScaleApi {
     return this.http.delete<void>(`${this.base}/${date}`);
   }
 
-  forecast(): Observable<{ forecasts: Forecast[]; ownTargets: BodyTargets }> {
-    return this.http.get<{ forecasts: Forecast[]; ownTargets: BodyTargets }>(
+  forecast(): Observable<{
+    forecasts: Forecast[];
+    ownTargets: BodyTargets;
+    plan: BodyPlan | null;
+  }> {
+    return this.http.get<{ forecasts: Forecast[]; ownTargets: BodyTargets; plan: BodyPlan | null }>(
       `${this.base}/forecast`,
     );
   }
