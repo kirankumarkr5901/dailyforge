@@ -2,7 +2,11 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AuthCapabilities, CurrentUser, LoginPayload, SignupPayload } from '../api/api.types';
 import { AuthApi } from './auth.api';
+import { sessionEnded } from './session-ended';
 import { TokenStorage } from './token-storage';
+
+/** Waits between tries when the server can't be reached at startup: about a minute in all. */
+const RESTORE_RETRIES = [2000, 4000, 8000, 15000, 30000];
 
 export type SessionStatus = 'unknown' | 'anonymous' | 'authenticated';
 
@@ -42,7 +46,9 @@ export class SessionStore {
   readonly editingEnabled = computed(() => this._user()?.settings.editingEnabled ?? false);
 
   /** Switched-off features (Settings → Features). Guests see everything. */
-  readonly disabledFeatures = computed(() => new Set(this._user()?.settings.disabledFeatures ?? []));
+  readonly disabledFeatures = computed(
+    () => new Set(this._user()?.settings.disabledFeatures ?? []),
+  );
 
   featureEnabled(code: string): boolean {
     return !this.disabledFeatures().has(code);
@@ -74,16 +80,31 @@ export class SessionStore {
       return;
     }
 
-    try {
-      const user = await firstValueFrom(this.api.me());
-      this._user.set(user);
-      this._status.set('authenticated');
-    } catch {
-      // The interceptor already tried to refresh. Reaching here means the session is
-      // genuinely over, so clear it rather than leaving a token that cannot work.
-      this.storage.clear();
-      this._user.set(null);
-      this._status.set('anonymous');
+    // A sleeping server (Render's free tier) can take a minute to answer, so a failure
+    // that isn't the server ending the session is retried, and the session is kept.
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const user = await firstValueFrom(this.api.me());
+        this._user.set(user);
+        this._status.set('authenticated');
+        return;
+      } catch (error) {
+        if (sessionEnded(error)) {
+          // The interceptor already tried to refresh: the session is genuinely over.
+          this.storage.clear();
+          this._user.set(null);
+          this._status.set('anonymous');
+          return;
+        }
+        if (attempt >= RESTORE_RETRIES.length) {
+          // Still out of reach. Show the app as a guest for now but keep the tokens, so
+          // the next open picks the session back up (owner report: logged out for nothing).
+          this._user.set(null);
+          this._status.set('anonymous');
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, RESTORE_RETRIES[attempt]));
+      }
     }
   }
 

@@ -13,6 +13,7 @@ import { ApiError, ApiErrorCode } from '../api/api.types';
 import { AuthApi, SKIP_AUTH_REFRESH } from './auth.api';
 import { AuthSheetService } from './auth-sheet.service';
 import { SessionStore } from './session.store';
+import { sessionEnded } from './session-ended';
 import { TokenStorage } from './token-storage';
 
 /**
@@ -49,7 +50,8 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   // and the only escape was clearing site data. Locked out by the credential you were
   // trying to replace.
   const isAuthEndpoint = /\/auth\/(login|signup|refresh|google)/.test(request.url);
-  const authed = isOurApi && !isAuthEndpoint ? withToken(request, storage.read()?.accessToken) : request;
+  const authed =
+    isOurApi && !isAuthEndpoint ? withToken(request, storage.read()?.accessToken) : request;
 
   return next(authed).pipe(
     catchError((error: unknown) => {
@@ -140,6 +142,14 @@ function retryAfterRefresh(
           outcome.next({ token: current.accessToken });
           return current.accessToken;
         }
+        // Only the server saying "this session is over" ends it. A server that is asleep,
+        // restarting, overloaded or out of reach says nothing about the session, and
+        // signing out then logged people out while a friend was using the app (owner
+        // report): keep the tokens, fail this request, and the next one tries again.
+        if (!sessionEnded(error)) {
+          outcome.next({ token: null, error });
+          throw error;
+        }
         // Through SessionStore, not storage directly: clearing only the tokens left the
         // store still holding the user, so the header kept showing their name and their
         // data while every request 401'd. "You are signed in" and "sign in again" on the
@@ -158,9 +168,7 @@ function retryAfterRefresh(
 }
 
 function withToken(request: HttpRequest<unknown>, token: string | undefined): HttpRequest<unknown> {
-  return token
-    ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
-    : request;
+  return token ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : request;
 }
 
 function errorCodeOf(error: HttpErrorResponse): ApiErrorCode | null {
