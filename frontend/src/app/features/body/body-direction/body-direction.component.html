@@ -4,12 +4,6 @@
 
     <div class="dir__fields">
       <df-select
-        label="Body-fat formula"
-        [options]="sexes"
-        [ngModel]="p.sex ?? ''"
-        (ngModelChange)="save($event, null)"
-      />
-      <df-select
         label="Aiming to"
         [options]="goals"
         [ngModel]="p.goal ?? ''"
@@ -17,7 +11,12 @@
       />
     </div>
 
-    @if (p.sex) {
+    @if (!p.sex) {
+      <p class="dir__muted">
+        Set your sex in <a routerLink="/settings" fragment="body">Settings → Body</a> to see a
+        body-fat estimate.
+      </p>
+    } @else {
       @if (latest(); as l) {
         <p class="dir__fat">
           <span class="dir__fat-value">{{ l.pct }}%</span>

@@ -9,6 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
@@ -35,7 +36,7 @@ import {
  */
 @Component({
   selector: 'df-body-direction',
-  imports: [FormsModule, DfButtonComponent, DfCardComponent, DfSelectComponent],
+  imports: [FormsModule, RouterLink, DfButtonComponent, DfCardComponent, DfSelectComponent],
   templateUrl: './body-direction.component.html',
   styleUrl: './body-direction.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,11 +48,6 @@ export class BodyDirectionComponent {
   /** Reloads the estimates when new entries arrive. */
   readonly entries = input.required<BodyMetric[]>();
 
-  protected readonly sexes: DfSelectOption[] = [
-    { value: '', label: 'Choose' },
-    { value: 'MALE', label: 'Male formula' },
-    { value: 'FEMALE', label: 'Female formula (uses hips)' },
-  ];
   protected readonly goals: DfSelectOption[] = [
     { value: '', label: 'Choose' },
     { value: 'LOSE_FAT', label: 'Lose fat' },
@@ -90,6 +86,7 @@ export class BodyDirectionComponent {
     }
   }
 
+  /** Only the goal is picked here; sex is set in Settings (owner request) and kept. */
   protected async save(sex: string | null, goal: string | null): Promise<void> {
     const p = this.profile();
     try {

@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  signal,
+  untracked,
+} from '@angular/core';
 import { environment } from '../../../environments/environment';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -6,6 +15,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 
 import { AuthApi } from '../../core/auth/auth.api';
+import { BodyApi } from '../../core/body/body.api';
+import { BodyGoal, BodySex } from '../../core/body/body.types';
 import { AuthSheetService } from '../../core/auth/auth-sheet.service';
 import { SessionStore } from '../../core/auth/session.store';
 import { InstallService } from '../../core/sync/install.service';
@@ -104,6 +115,44 @@ export class SettingsComponent {
   /** Height for the BMI on Body. Follows the saved value until you change it here. */
   protected readonly savedHeight = computed(() => this.session.user()?.settings.heightCm ?? null);
   protected readonly heightDraft = linkedSignal(() => this.savedHeight() ?? 170);
+
+  /**
+   * Sex lives here, not on Body (owner request: it doesn't change). It picks the body-fat
+   * formula and the healthy body-fat target. Stored with the Body goal, which is kept.
+   */
+  private readonly bodyApi = inject(BodyApi);
+  protected readonly sex = signal<BodySex | null>(null);
+  private readonly bodyGoal = signal<BodyGoal | null>(null);
+  protected readonly sexOptions: readonly DfSelectOption[] = [
+    { value: '', label: 'Not set' },
+    { value: 'MALE', label: 'Male' },
+    { value: 'FEMALE', label: 'Female' },
+  ];
+  private readonly loadSex = effect(() => {
+    if (this.session.isAuthenticated()) {
+      untracked(() => {
+        this.bodyApi.profile().subscribe({
+          next: (p) => {
+            this.sex.set(p.sex);
+            this.bodyGoal.set(p.goal);
+          },
+          error: () => {},
+        });
+      });
+    }
+  });
+
+  protected async saveSex(value: string): Promise<void> {
+    const sex = (value || null) as BodySex | null;
+    try {
+      const p = await firstValueFrom(this.bodyApi.saveProfile(sex, this.bodyGoal()));
+      this.sex.set(p.sex);
+      this.bodyGoal.set(p.goal);
+      this.toasts.show('Saved.');
+    } catch {
+      this.toasts.show('That did not save. Try again.', { tone: 'penalty' });
+    }
+  }
 
   protected readonly themeOptions: readonly DfSelectOption[] = [
     { value: 'SYSTEM', label: 'System' },
