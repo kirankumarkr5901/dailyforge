@@ -144,3 +144,12 @@
   outline: 2px solid var(--heat-2);
   outline-offset: 2px;
 }
+
+/* Invite-only AI (owner request): shown, but locked. */
+.snap__locked {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md, 10px);
+  background: var(--surface-sunken);
+  font-weight: 600;
+}

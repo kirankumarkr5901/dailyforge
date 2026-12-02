@@ -13,6 +13,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
+import { AiStatusService } from '../../../core/ai/ai-status.service';
 import { ProteinApi } from '../../../core/nutrition/protein.api';
 import { MealItem, MealPhotoDish, ProteinDayWrite } from '../../../core/nutrition/protein.types';
 import { shrink } from '../../../core/photos/photos.api';
@@ -60,6 +61,7 @@ const MAX_ORIGINAL_BYTES = 11 * 1024 * 1024;
 })
 export class MealPhotoComponent {
   private readonly api = inject(ProteinApi);
+  protected readonly ai = inject(AiStatusService);
   private readonly toasts = inject(ToastService);
 
   readonly open = input.required<boolean>();

@@ -67,6 +67,11 @@ dailyforge:
     models: ${GEMINI_MODELS:${GEMINI_MODEL:},${GEMINI_FALLBACK_MODEL:}}
     meal-models: ${GEMINI_MEAL_MODELS:}
 
+  # Who may use the AI features (owner request): AI_ALLOWED_EMAILS, comma-separated. Unset
+  # means everyone. Anyone else sees the features locked as invite-only.
+  ai:
+    allowed-emails: ${AI_ALLOWED_EMAILS:}
+
   push:
     vapid-public-key: ${VAPID_PUBLIC_KEY:}
     vapid-private-key: ${VAPID_PRIVATE_KEY:}

@@ -146,7 +146,7 @@ public class ForgeBossService {
         } else {
             var present = weekQuests.stream().map(q -> areaOf(q, byCode)).distinct().toList();
             area = present.stream().min(Comparator.comparingInt(a -> stats.getOrDefault(a, 0))).orElse(present.get(0));
-            String[] named = name(area, weekQuests.stream().filter(q -> areaOf(q, byCode) == area).map(q -> titleOf(q, byCode)).toList());
+            String[] named = name(userId, area, weekQuests.stream().filter(q -> areaOf(q, byCode) == area).map(q -> titleOf(q, byCode)).toList());
             name = named[0];
             description = named[1];
             level = 1;
@@ -224,9 +224,9 @@ public class ForgeBossService {
     }
 
     /** The AI's name for the boss, from the area and this week's quests in it; a plain one without AI. */
-    private String[] name(ForgeArea area, List<String> questTitles) {
+    private String[] name(UUID userId, ForgeArea area, List<String> questTitles) {
         String[] fallback = FALLBACK.get(area);
-        if (!gemini.enabled()) {
+        if (!gemini.enabledFor(userId)) {
             return fallback;
         }
         try {

@@ -6,6 +6,12 @@
 
     @switch (status()) {
       @case ('pick') {
+        @if (!ai.allowed()) {
+          <p class="snap__locked" role="note">
+            AI features are invite-only. Ask the app’s owner for access. Barcode scan and adding
+            food yourself still work.
+          </p>
+        }
         <p class="snap__muted">
           Take a photo of your plate from above. The dishes and their nutrition come back as
           estimates for you to check.

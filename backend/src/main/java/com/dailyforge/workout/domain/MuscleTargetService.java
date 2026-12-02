@@ -77,7 +77,7 @@ public class MuscleTargetService {
 
     /** The targets for showing: set (or re-checked after 30 days) by the AI first when it's on. */
     public Map<String, Target> targets(UUID userId, LocalDate today) {
-        if (gemini.enabled() && due(userId)) {
+        if (gemini.enabledFor(userId) && due(userId)) {
             try {
                 refreshWithAi(userId, today);
             } catch (RuntimeException e) {

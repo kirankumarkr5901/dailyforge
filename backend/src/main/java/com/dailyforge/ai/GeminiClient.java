@@ -57,6 +57,24 @@ public class GeminiClient {
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     private final Map<String, AtomicInteger> usedToday = new ConcurrentHashMap<>();
 
+    /** Who may use AI (owner request: invite-only); everyone until the server sets a list. */
+    private java.util.function.Predicate<UUID> access = userId -> true;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setAccess(AiAccess aiAccess) {
+        this.access = aiAccess::allows;
+    }
+
+    /** Whether this person may use the AI features at all. */
+    public boolean allowedFor(UUID userId) {
+        return access.test(userId);
+    }
+
+    /** Set up on this server, and this person may use it: for AI that runs on its own. */
+    public boolean enabledFor(UUID userId) {
+        return enabled() && allowedFor(userId);
+    }
+
     public GeminiClient(GeminiProperties props, ObjectMapper json) {
         this.props = props;
         this.json = json;
@@ -83,6 +101,13 @@ public class GeminiClient {
      * {@code dailyLimit}, with {@code what} naming it in the message ("meal photos").
      */
     public void countUse(UUID userId, String feature, int dailyLimit, String what) {
+        // Every AI request counts its use first, so this one check covers them all.
+        if (!allowedFor(userId)) {
+            throw new ApiException(
+                    ErrorCode.FORBIDDEN,
+                    HttpStatus.FORBIDDEN,
+                    "AI features are invite-only. Ask the app's owner for access.");
+        }
         String today = LocalDate.now(ZoneOffset.UTC).toString();
         usedToday.keySet().removeIf(k -> !k.endsWith(today));
         int used = usedToday.computeIfAbsent(userId + "|" + feature + "|" + today, k -> new AtomicInteger()).incrementAndGet();

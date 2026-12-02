@@ -432,7 +432,7 @@ public class GoalPlannerService {
             Review review = null;
             if (goal.getStatus() == GoalStatus.ACTIVE) {
                 review = review(goalId, week);
-                if (review == null && gemini.enabled() && goal.getStartDate().isBefore(week)) {
+                if (review == null && gemini.enabledFor(userId) && goal.getStartDate().isBefore(week)) {
                     try {
                         review = writeReview(userId, goal, week, today);
                     } catch (RuntimeException e) {

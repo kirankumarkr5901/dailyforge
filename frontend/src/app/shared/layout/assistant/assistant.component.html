@@ -7,6 +7,11 @@
     <div class="ask">
       <div class="ask__log" #log aria-live="polite">
         @if (turns().length === 0) {
+          @if (!ai.allowed()) {
+            <p class="ask__locked" role="note">
+              AI features are invite-only. Ask the app’s owner for access.
+            </p>
+          }
           <p class="ask__muted">
             Ask about your training, food, habits or goals, or tell me what to log.
           </p>

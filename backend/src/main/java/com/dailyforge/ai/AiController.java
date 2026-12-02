@@ -18,11 +18,12 @@ public class AiController {
         this.currentUser = currentUser;
     }
 
-    public record Status(boolean enabled) {}
+    /** {@code allowed}: this person may use it (invite-only when the server lists emails). */
+    public record Status(boolean enabled, boolean allowed) {}
 
     @GetMapping("/status")
     public Status status() {
-        currentUser.require();
-        return new Status(gemini.enabled());
+        var userId = currentUser.require();
+        return new Status(gemini.enabled(), gemini.allowedFor(userId));
     }
 }

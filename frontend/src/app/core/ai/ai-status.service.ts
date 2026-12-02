@@ -15,14 +15,20 @@ export class AiStatusService {
   private pending: Promise<boolean> | null = null;
 
   readonly enabled = signal(false);
+  /**
+   * Whether this person may use it (owner request: invite-only by email on the server).
+   * The features still show for everyone; for anyone not invited they're locked.
+   */
+  readonly allowed = signal(true);
 
   /** Safe to call often and from several screens at once: only one call asks the server. */
   load(): Promise<boolean> {
     this.pending ??= firstValueFrom(
-      this.http.get<{ enabled: boolean }>(`${this.base}/ai/status`),
+      this.http.get<{ enabled: boolean; allowed?: boolean }>(`${this.base}/ai/status`),
     ).then(
       (status) => {
         this.enabled.set(status.enabled);
+        this.allowed.set(status.allowed !== false);
         return status.enabled;
       },
       () => {
