@@ -67,6 +67,14 @@ class BodyMeasurementsTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"date\":\"" + TODAY + "\",\"weightKg\":80,\"waistCm\":5}"))
                 .andExpect(status().is4xxClientError());
+        // The error names the field, and says how to measure (owner report: "49" shoulders).
+        mockMvc.perform(post("/api/v1/body-metrics")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"date\":\"" + TODAY + "\",\"weightKg\":80,\"shouldersCm\":49}"))
+                .andExpect(status().is4xxClientError())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("Shoulders")))
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("around")));
         mockMvc.perform(post("/api/v1/body-metrics")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
