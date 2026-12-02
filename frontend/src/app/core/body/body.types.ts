@@ -53,7 +53,7 @@ export const MEASUREMENTS: readonly {
   max: number;
 }[] = [
   { key: 'neckCm', label: 'Neck', group: 'Body', min: 15, max: 80 },
-  { key: 'shouldersCm', label: 'Shoulders', group: 'Body', min: 50, max: 250 },
+  { key: 'shouldersCm', label: 'Shoulders (around)', group: 'Body', min: 50, max: 250 },
   { key: 'chestCm', label: 'Chest', group: 'Body', min: 20, max: 250 },
   { key: 'waistCm', label: 'Waist', group: 'Body', min: 20, max: 250 },
   { key: 'hipsCm', label: 'Hips', group: 'Body', min: 20, max: 250 },
