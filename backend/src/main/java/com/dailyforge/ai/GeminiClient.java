@@ -84,13 +84,30 @@ public class GeminiClient {
         }
     }
 
-    public boolean enabled() {
-        return props.enabled();
+    /** The backup AI (owner request: Groq, free), used when Gemini can't answer. */
+    private GroqClient backup;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setBackup(GroqClient groq) {
+        this.backup = groq;
     }
 
-    /** Off without a key: the feature says so instead of failing. */
+    private boolean backupOn() {
+        return backup != null && backup.enabled();
+    }
+
+    /** Until when Gemini is skipped because Google refused the server's location. */
+    private volatile Instant geminiBlockedUntil = Instant.MIN;
+    static final Duration LOCATION_REST = Duration.ofMinutes(10);
+
+    /** Some AI is set up: Gemini, or the Groq backup. */
+    public boolean enabled() {
+        return props.enabled() || backupOn();
+    }
+
+    /** Off without any key: the feature says so instead of failing. */
     public void requireEnabled() {
-        if (!props.enabled()) {
+        if (!enabled()) {
             throw new ApiException(
                     ErrorCode.CONFLICT, HttpStatus.SERVICE_UNAVAILABLE, "AI features aren't set up on this server yet.");
         }
@@ -144,6 +161,26 @@ public class GeminiClient {
             List<String> models, String prompt, byte[] image, String mimeType, Map<String, Object> schema) {
         requireEnabled();
         String type = mimeType == null ? "image/jpeg" : mimeType;
+        boolean tryGemini = props.enabled() && Instant.now().isAfter(geminiBlockedUntil);
+        if (tryGemini) {
+            try {
+                return walkGemini(models, prompt, image, type, schema);
+            } catch (ApiException e) {
+                if (!backupOn()) {
+                    throw e;
+                }
+                // Blocked, busy, used up or a bad answer: the backup gets the same request.
+                log.info("Gemini couldn't answer ({}); asking the Groq backup", e.getMessage());
+            }
+        }
+        if (backupOn()) {
+            return backup.generate(prompt, image, type, schema);
+        }
+        throw locationRefusedError();
+    }
+
+    private JsonNode walkGemini(
+            List<String> models, String prompt, byte[] image, String type, Map<String, Object> schema) {
         List<String> order = models.stream().filter(m -> !resting(m)).toList();
         if (order.isEmpty()) {
             order = models; // all resting: ask anyway rather than refuse unasked
@@ -223,6 +260,9 @@ public class GeminiClient {
             }
             log.info("Gemini {} answered {}", model, status);
             ApiException error = failure(status, res.body());
+            if (locationRefused(status, res.body())) {
+                geminiBlockedUntil = Instant.now().plus(LOCATION_REST);
+            }
             if (status == 401 || status == 403 || locationRefused(status, res.body())) {
                 // The key, or where the server is: no other model will take it either.
                 throw error;
@@ -327,6 +367,14 @@ public class GeminiClient {
                     ErrorCode.CONFLICT, HttpStatus.BAD_GATEWAY, "The AI refused this request. Please report it; the server log has the reason.");
         }
         return unavailable();
+    }
+
+    /** What the user hears while Gemini is skipped for its location and there's no backup. */
+    private static ApiException locationRefusedError() {
+        return new ApiException(
+                ErrorCode.CONFLICT,
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "The AI isn't available from the server's location right now. Try again later.");
     }
 
     /** Google's "User location is not supported": the same for every model, so stop at once. */
