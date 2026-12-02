@@ -19,9 +19,8 @@ hidden.
    <https://aistudio.google.com/rate-limit>), and the app walks a list, moving on when one
    is busy, used up or unknown. Two lists, as comma-separated model codes:
    - `GEMINI_MEAL_MODELS`, for reading a meal (photo, words, "Update nutrition"). Default:
-     `gemini-3.8-flash,gemini-3.6-flash,gemini-3-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite`:
-     the Flash models read a plate better but allow about 20 a day each, so the Lite
-     models take over once they're used up.
+     `gemini-3.5-flash-lite,gemini-3.1-flash-lite`, the same as everything else. The Flash
+     models read a plate a little better but were too often busy and allow only ~20 a day.
    - `GEMINI_MODELS`, for every other AI feature. Default:
      `gemini-3.5-flash-lite,gemini-3.1-flash-lite`.
 

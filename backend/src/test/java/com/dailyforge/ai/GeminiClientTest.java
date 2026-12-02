@@ -55,8 +55,9 @@ class GeminiClientTest {
         var defaults = new GeminiProperties("k", null, null);
         assertThat(defaults.models()).isEqualTo(GeminiProperties.DEFAULT_MODELS);
         assertThat(defaults.mealModels()).isEqualTo(GeminiProperties.DEFAULT_MEAL_MODELS);
-        assertThat(defaults.mealModels().getFirst()).contains("flash").doesNotContain("lite");
+        // Lite only, for meals too (owner decision): the Flash models were too often busy.
         assertThat(defaults.models()).allMatch(m -> m.contains("lite"));
+        assertThat(defaults.mealModels()).allMatch(m -> m.contains("lite"));
         var set = new GeminiProperties("k", java.util.List.of(" a ", "", "b", "a"), java.util.List.of(""));
         assertThat(set.models()).containsExactly("a", "b");
         assertThat(set.mealModels()).isEqualTo(GeminiProperties.DEFAULT_MEAL_MODELS);
@@ -90,6 +91,9 @@ class GeminiClientTest {
             int status = statuses.getOrDefault(model, new java.util.ArrayDeque<>()).isEmpty()
                     ? 200
                     : statuses.get(model).poll();
+            if (status == 451) {
+                return new Reply(400, "{\"error\":{\"message\":\"User location is not supported for the API use.\"}}");
+            }
             return new Reply(status, status == 200 ? "{\"output_text\":\"{\\\"ok\\\":true}\"}" : "{}");
         }
 
@@ -144,5 +148,14 @@ class GeminiClientTest {
         var off = new GeminiClient(new GeminiProperties("  ", null, null), json);
         assertThat(off.enabled()).isFalse();
         assertThatThrownBy(off::requireEnabled).isInstanceOf(ApiException.class);
+    }
+
+    @Test
+    void aRefusedLocationStopsAtOnceWithAClearMessage() {
+        var g = new Scripted(json, java.util.List.of("a", "b", "c")).answer("a", 451);
+        assertThatThrownBy(() -> g.generate("p", null, null, java.util.Map.of()))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("server's location");
+        assertThat(g.asked).containsExactly("a");
     }
 }
