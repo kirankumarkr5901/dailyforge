@@ -72,6 +72,16 @@ dailyforge:
   ai:
     allowed-emails: ${AI_ALLOWED_EMAILS:}
 
+  # Backup AI (owner request: free), used when Gemini is blocked, busy or used up: any
+  # OpenAI-style chat API. A blank AI_BACKUP_API_KEY leaves it off. AI_BACKUP_URL defaults to
+  # Groq; for OpenRouter use https://openrouter.ai/api/v1/chat/completions. AI_BACKUP_MODELS
+  # (text) and AI_BACKUP_VISION_MODELS (images) are comma-separated model codes.
+  ai-backup:
+    api-key: ${AI_BACKUP_API_KEY:}
+    url: ${AI_BACKUP_URL:}
+    models: ${AI_BACKUP_MODELS:}
+    vision-models: ${AI_BACKUP_VISION_MODELS:}
+
   push:
     vapid-public-key: ${VAPID_PUBLIC_KEY:}
     vapid-private-key: ${VAPID_PRIVATE_KEY:}

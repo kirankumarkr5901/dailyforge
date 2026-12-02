@@ -29,6 +29,21 @@ hidden.
    `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL` (the older settings) are still used for the
    other AI features when `GEMINI_MODELS` is unset; the server log shows the lists at startup.
 
+## Backup AI (free), when Gemini can't answer
+
+Gemini can be blocked for the server's location, busy, or used up. A second, OpenAI-style
+provider then gets the same request. Add on Render:
+
+- `AI_BACKUP_API_KEY`: the provider's API key. Blank leaves the backup off.
+- `AI_BACKUP_URL` (optional): defaults to Groq (`https://api.groq.com/openai/v1/chat/completions`).
+  For OpenRouter use `https://openrouter.ai/api/v1/chat/completions`.
+- `AI_BACKUP_MODELS` / `AI_BACKUP_VISION_MODELS` (optional): comma-separated model codes for
+  text and for images (meal photos, scale screenshots). Groq's list:
+  <https://console.groq.com/docs/models>; OpenRouter's free models end in `:free`.
+
+While Google refuses the server's location, Gemini is skipped for 10 minutes at a time and
+requests go straight to the backup.
+
 Never commit the key or paste it anywhere else.
 
 ## What to know
