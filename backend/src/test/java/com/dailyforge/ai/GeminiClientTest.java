@@ -49,7 +49,7 @@ class GeminiClientTest {
                 .hasMessageContaining("2 tries");
     }
 
-    /** Unset lists fall back to the defaults: Flash first for meals, Lite for the rest. */
+    /** Unset lists fall back to the defaults: Lite only, for meals and the rest. */
     @Test
     void modelListsDefaultAndAreCleaned() {
         var defaults = new GeminiProperties("k", null, null);
