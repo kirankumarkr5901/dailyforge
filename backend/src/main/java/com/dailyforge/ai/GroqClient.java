@@ -59,6 +59,11 @@ public class GroqClient {
 
     /** Gemini-shaped answer: the JSON object the prompt asked for. */
     public JsonNode generate(String prompt, byte[] image, String mimeType, Map<String, Object> schema) {
+        if (image != null) {
+            // Groq reads plain JPEG/PNG only, and not huge ones (owner log: "invalid image data").
+            image = toJpeg(image, mimeType);
+            mimeType = "image/jpeg";
+        }
         List<String> models = image == null ? props.models() : props.visionModels();
         List<String> order = models.stream().filter(m -> !resting(m)).toList();
         if (order.isEmpty()) {
@@ -101,6 +106,53 @@ public class GroqClient {
             }
         }
         throw last;
+    }
+
+    /** Longest side sent to the backup: plenty for a plate or a scale app's numbers. */
+    static final int MAX_SIDE = 1600;
+
+    /**
+     * The image as a JPEG no larger than {@link #MAX_SIDE} on its longest side. HEIC (many
+     * Android gallery photos) can't be read here, so that gets a message saying what to do.
+     */
+    static byte[] toJpeg(byte[] image, String mimeType) {
+        java.awt.image.BufferedImage source;
+        try {
+            source = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(image));
+        } catch (Exception e) {
+            source = null;
+        }
+        if (source == null) {
+            String type = mimeType == null ? "" : mimeType.toLowerCase(java.util.Locale.ROOT);
+            throw new ApiException(ErrorCode.OUT_OF_RANGE, HttpStatus.BAD_REQUEST,
+                    type.contains("hei")
+                            ? "This photo is in HEIC format, which the AI can't read right now. Use Take a photo, or screenshot the photo and choose the screenshot."
+                            : "The AI couldn't read that picture. Try a photo taken with the camera or a screenshot.");
+        }
+        int w = source.getWidth();
+        int h = source.getHeight();
+        double scale = Math.min(1.0, (double) MAX_SIDE / Math.max(w, h));
+        int nw = Math.max(1, (int) Math.round(w * scale));
+        int nh = Math.max(1, (int) Math.round(h * scale));
+        // Drawn onto white: a transparent PNG screenshot would otherwise turn black as a JPEG.
+        java.awt.image.BufferedImage out = new java.awt.image.BufferedImage(nw, nh, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        java.awt.Graphics2D g = out.createGraphics();
+        try {
+            g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.setColor(java.awt.Color.WHITE);
+            g.fillRect(0, 0, nw, nh);
+            g.drawImage(source, 0, 0, nw, nh, null);
+        } finally {
+            g.dispose();
+        }
+        try {
+            java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(out, "jpg", bytes);
+            return bytes.toByteArray();
+        } catch (java.io.IOException e) {
+            throw new ApiException(ErrorCode.CONFLICT, HttpStatus.BAD_GATEWAY,
+                    "The AI couldn't read that picture. Try again.");
+        }
     }
 
     private boolean resting(String model) {

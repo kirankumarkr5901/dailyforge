@@ -56,7 +56,7 @@ class GroqClientTest {
         assertThat(groq.asked).containsExactly("text-a");
         assertThat(groq.bodies.get(0)).contains("JSON Schema").contains("json_object");
 
-        groq.generate("Read this", new byte[] {1, 2, 3}, "image/jpeg", Map.of());
+        groq.generate("Read this", png(2400, 1200), "image/png", Map.of());
         assertThat(groq.asked).containsExactly("text-a", "vision-a");
         assertThat(groq.bodies.get(1)).contains("data:image/jpeg;base64,");
     }
@@ -121,5 +121,32 @@ class GroqClientTest {
         gemini.setBackup(groq);
         assertThat(gemini.enabled()).isTrue();
         assertThat(gemini.generate("p", null, Map.of()).path("ok").asBoolean()).isTrue();
+    }
+
+    /** A real PNG of the given size, with a transparent corner like a screenshot can have. */
+    static byte[] png(int w, int h) {
+        try {
+            var img = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            var out = new java.io.ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(img, "png", out);
+            return out.toByteArray();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @Test
+    void imagesGoAsJpegNoLargerThan1600AndHeicGetsAClearMessage() throws Exception {
+        byte[] jpeg = GroqClient.toJpeg(png(2400, 1200), "image/png");
+        var read = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(jpeg));
+        assertThat(read.getWidth()).isEqualTo(1600);
+        assertThat(read.getHeight()).isEqualTo(800);
+        assertThat(jpeg[0] & 0xFF).isEqualTo(0xFF); // JPEG starts FF D8
+        assertThat(jpeg[1] & 0xFF).isEqualTo(0xD8);
+
+        // Bytes ImageIO can't read, labelled HEIC: say what to do instead.
+        assertThatThrownBy(() -> GroqClient.toJpeg(new byte[] {0, 0, 0, 24, 'f', 't', 'y', 'p'}, "image/heic"))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("HEIC");
     }
 }
