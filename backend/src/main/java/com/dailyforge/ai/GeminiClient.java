@@ -104,10 +104,7 @@ public class GeminiClient {
         return generate(props.models(), prompt, image, mimeType, schema);
     }
 
-    /**
-     * For reading a meal (owner decision): the Flash models first, which read a plate
-     * better, then the Lite models once their free allowance is used up.
-     */
+    /** For reading a meal: its own model list (Lite only by default), set apart on the server. */
     public JsonNode generateMeal(String prompt, byte[] image, String mimeType, Map<String, Object> schema) {
         return generate(props.mealModels(), prompt, image, mimeType, schema);
     }
@@ -201,8 +198,9 @@ public class GeminiClient {
             }
             log.info("Gemini {} answered {}", model, status);
             ApiException error = failure(status, res.body());
-            if (status == 401 || status == 403) {
-                throw error; // the key itself: no other model will take it
+            if (status == 401 || status == 403 || locationRefused(status, res.body())) {
+                // The key, or where the server is: no other model will take it either.
+                throw error;
             }
             if (status == 429) {
                 restingUntil.put(model, Instant.now().plus(QUOTA_REST));
@@ -290,12 +288,25 @@ public class GeminiClient {
             return new ApiException(
                     ErrorCode.CONFLICT, HttpStatus.SERVICE_UNAVAILABLE, "Gemini is busy right now. Try again in a minute.");
         }
+        if (locationRefused(status, body)) {
+            // Google serves the API only from some countries, judged by the server's address.
+            log.error("Gemini refuses this server's location; AI features are off until it's served from a supported region");
+            return new ApiException(
+                    ErrorCode.CONFLICT,
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "The AI isn't available from the server's location right now. Try again later.");
+        }
         if (status == 400) {
             // Reached Gemini, which refused the request itself: not a connection problem.
             return new ApiException(
                     ErrorCode.CONFLICT, HttpStatus.BAD_GATEWAY, "The AI refused this request. Please report it; the server log has the reason.");
         }
         return unavailable();
+    }
+
+    /** Google's "User location is not supported": the same for every model, so stop at once. */
+    static boolean locationRefused(int status, String body) {
+        return (status == 400 || status == 403) && body != null && body.toLowerCase(java.util.Locale.ROOT).contains("location is not supported");
     }
 
     private static ApiException unavailable() {
