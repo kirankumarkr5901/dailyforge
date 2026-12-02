@@ -69,7 +69,7 @@ public class WeeklyCoachService {
             return stored;
         }
         LocalDate today = weeks.today(userId);
-        if (!gemini.enabled() || today.isBefore(start.plusDays(6))) {
+        if (!gemini.enabledFor(userId) || today.isBefore(start.plusDays(6))) {
             return null;
         }
         gemini.countUse(userId, "weekly-coach", 3, "weekly reviews");
@@ -90,7 +90,7 @@ public class WeeklyCoachService {
      * null otherwise (not Sunday, already announced, AI off). Marks it announced.
      */
     public Review forSundayPush(UUID userId, LocalDate today) {
-        if (today.getDayOfWeek() != DayOfWeek.SUNDAY || !gemini.enabled()) {
+        if (today.getDayOfWeek() != DayOfWeek.SUNDAY || !gemini.enabledFor(userId)) {
             return null;
         }
         Review review = review(userId, today);

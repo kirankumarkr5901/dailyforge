@@ -93,7 +93,7 @@ public class FutureYouService {
             return null;
         }
         Projection stored = stored(userId, today);
-        if (stored != null || !gemini.enabled()) {
+        if (stored != null || !gemini.enabledFor(userId)) {
             return stored;
         }
         String facts = facts(userId, today);
