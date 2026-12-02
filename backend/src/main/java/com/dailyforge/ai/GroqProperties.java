@@ -17,7 +17,8 @@ public record GroqProperties(String apiKey, String url, List<String> models, Lis
 
     public static final List<String> DEFAULT_MODELS = List.of("openai/gpt-oss-120b", "llama-3.3-70b-versatile");
 
-    public static final List<String> DEFAULT_VISION_MODELS = List.of("meta-llama/llama-4-scout-17b-16e-instruct");
+    /** Groq retired Llama 4 Scout for this account (owner log: 404); Qwen reads images now. */
+    public static final List<String> DEFAULT_VISION_MODELS = List.of("qwen/qwen3.8-27b", "qwen/qwen3.6-27b");
 
     public GroqProperties {
         apiKey = apiKey == null ? "" : apiKey.trim();
