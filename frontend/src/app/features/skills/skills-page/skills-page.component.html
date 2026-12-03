@@ -1,6 +1,9 @@
 <div class="skills__header">
   <h1 class="skills__title">Skills</h1>
-  <p class="skills__lede">10 minutes right after your warm-up, while you're fresh. Move up a level once every drill in your current one feels clean.</p>
+  <p class="skills__lede">
+    10 minutes right after your warm-up, while you're fresh. Move up a level once every drill in
+    your current one feels clean.
+  </p>
 </div>
 
 @if (!session.isResolved() || (session.isAuthenticated() && loading() && !board())) {
@@ -8,7 +11,11 @@
     <df-skeleton height="10rem" />
   </df-card>
 } @else if (!session.isAuthenticated()) {
-  <df-empty-state [icon]="skillIcon" title="You are browsing as a guest" body="Sign in to track your skill work.">
+  <df-empty-state
+    [icon]="skillIcon"
+    title="You are browsing as a guest"
+    body="Sign in to track your skill work."
+  >
     <button dfButton type="button" variant="primary" (click)="signIn()">Sign in</button>
   </df-empty-state>
 } @else {
@@ -26,7 +33,12 @@
               <h2 class="skill__name">{{ skill.name }}</h2>
             </div>
             @if (skill.doneOnDate) {
-              <lucide-icon class="skill__done-icon" [img]="doneIcon" [size]="22" aria-hidden="true" />
+              <lucide-icon
+                class="skill__done-icon"
+                [img]="doneIcon"
+                [size]="22"
+                aria-hidden="true"
+              />
             }
           </div>
 
@@ -73,15 +85,25 @@
             >
               {{ skill.doneOnDate ? 'Not done after all' : 'Mark done today' }}
             </button>
-            <span class="skill__count">{{ skill.daysDone }} {{ skill.daysDone === 1 ? 'day' : 'days' }} done</span>
+            <span class="skill__count"
+              >{{ skill.daysDone }} {{ skill.daysDone === 1 ? 'day' : 'days' }} done</span
+            >
           </div>
           @if (skill.custom) {
             @if (armedRemove() === skill.code) {
-              <button dfButton type="button" variant="danger" [disabled]="busy() === skill.code" (click)="removeCustom(skill)">
+              <button
+                dfButton
+                type="button"
+                variant="danger"
+                [disabled]="busy() === skill.code"
+                (click)="removeCustom(skill)"
+              >
                 Remove this skill?
               </button>
             } @else {
-              <button dfButton type="button" variant="ghost" (click)="armedRemove.set(skill.code)">Remove skill</button>
+              <button dfButton type="button" variant="ghost" (click)="armedRemove.set(skill.code)">
+                Remove skill
+              </button>
             }
           }
 

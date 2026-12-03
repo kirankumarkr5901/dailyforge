@@ -21,7 +21,13 @@ import { ToastService } from '../../../shared/ui/df-toast/toast.service';
  */
 @Component({
   selector: 'df-skills-page',
-  imports: [LucideAngularModule, DfButtonComponent, DfCardComponent, DfEmptyStateComponent, DfSkeletonComponent],
+  imports: [
+    LucideAngularModule,
+    DfButtonComponent,
+    DfCardComponent,
+    DfEmptyStateComponent,
+    DfSkeletonComponent,
+  ],
   templateUrl: './skills-page.component.html',
   styleUrl: './skills-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -97,7 +103,9 @@ export class SkillsPageComponent {
       this.board.set(await firstValueFrom(this.api.removeCustom(skill.code)));
       this.armedRemove.set(null);
     } catch {
-      this.toasts.show('That did not save. Check your connection and try again.', { tone: 'penalty' });
+      this.toasts.show('That did not save. Check your connection and try again.', {
+        tone: 'penalty',
+      });
     } finally {
       this.busy.set(null);
     }
@@ -109,7 +117,9 @@ export class SkillsPageComponent {
     try {
       this.board.set(await firstValueFrom(this.api.setLevel(skill.code, level)));
     } catch {
-      this.toasts.show('That did not save. Check your connection and try again.', { tone: 'penalty' });
+      this.toasts.show('That did not save. Check your connection and try again.', {
+        tone: 'penalty',
+      });
     } finally {
       this.busy.set(null);
     }
@@ -119,7 +129,9 @@ export class SkillsPageComponent {
     const date = this.board()!.date;
     return this.write(
       skill.code,
-      skill.doneOnDate ? this.api.markNotDone(skill.code, date) : this.api.markDone(skill.code, date),
+      skill.doneOnDate
+        ? this.api.markNotDone(skill.code, date)
+        : this.api.markDone(skill.code, date),
     );
   }
 
@@ -132,10 +144,15 @@ export class SkillsPageComponent {
       this.points.applyEnvelope(result.points);
       const delta = result.points.delta;
       if (delta !== 0) {
-        this.toasts.show(`${delta > 0 ? '+' : ''}${delta} pts`, { tone: delta > 0 ? 'earned' : 'penalty', heatStep: 1 });
+        this.toasts.show(`${delta > 0 ? '+' : ''}${delta} pts`, {
+          tone: delta > 0 ? 'earned' : 'penalty',
+          heatStep: 1,
+        });
       }
     } catch {
-      this.toasts.show('That did not save. Check your connection and try again.', { tone: 'penalty' });
+      this.toasts.show('That did not save. Check your connection and try again.', {
+        tone: 'penalty',
+      });
     } finally {
       this.busy.set(null);
     }
