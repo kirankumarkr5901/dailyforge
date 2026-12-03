@@ -41,7 +41,10 @@
           [attr.aria-valuemax]="d.targetG"
           [attr.aria-label]="d.totalG + ' of ' + d.targetG + ' grams of protein'"
         >
-          <span class="nutrition__meter-fill" [style.width.%]="percent()"></span>
+          <span
+            class="nutrition__meter-fill"
+            [style.transform]="'scaleX(' + percent() / 100 + ')'"
+          ></span>
         </div>
         <p class="nutrition__message" aria-live="polite">{{ message() }}</p>
         @if (mealPhotoEnabled()) {
@@ -69,7 +72,10 @@
             [attr.aria-valuemax]="d.calorieBudget"
             [attr.aria-label]="d.totalKcal + ' of a ' + d.calorieBudget + ' calorie budget'"
           >
-            <span class="nutrition__meter-fill" [style.width.%]="c.percent"></span>
+            <span
+              class="nutrition__meter-fill"
+              [style.transform]="'scaleX(' + c.percent / 100 + ')'"
+            ></span>
           </div>
           <p class="nutrition__message" [class.nutrition__message--over]="c.over">
             {{ c.label }}. A day that ends within budget earns points.
@@ -107,7 +113,10 @@
                 (m.over ? ', over the limit' : '')
               "
             >
-              <span class="nutrition__meter-fill" [style.width.%]="m.percent"></span>
+              <span
+                class="nutrition__meter-fill"
+                [style.transform]="'scaleX(' + m.percent / 100 + ')'"
+              ></span>
             </div>
           </div>
         }
@@ -135,7 +144,9 @@
       >
         <span
           class="nutrition__meter-fill"
-          [style.width.%]="d.waterTargetMl ? (d.waterMl / d.waterTargetMl) * 100 : 0"
+          [style.transform]="
+            'scaleX(' + (d.waterTargetMl ? (d.waterMl / d.waterTargetMl) * 100 : 0) / 100 + ')'
+          "
         ></span>
       </div>
       <div class="nutrition__water">
