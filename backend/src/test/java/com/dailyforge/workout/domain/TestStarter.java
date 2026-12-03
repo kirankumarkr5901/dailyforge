@@ -1,0 +1,13 @@
+package com.dailyforge.workout.domain;
+
+import java.util.UUID;
+
+/** Reaches the package-private build step, for tests outside the package. */
+public final class TestStarter {
+
+    private TestStarter() {}
+
+    public static WorkoutPlan give(StarterPlanService starter, UUID userId) {
+        return starter.give(userId);
+    }
+}

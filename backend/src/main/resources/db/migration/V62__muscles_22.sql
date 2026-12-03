@@ -43,3 +43,12 @@ DELETE FROM muscle_target WHERE muscle IN ('back', 'shoulders', 'core');
 ALTER TABLE muscle_target DROP CONSTRAINT ck_muscle_target_range;
 ALTER TABLE muscle_target ADD CONSTRAINT ck_muscle_target_range
     CHECK (min_sets BETWEEN 0 AND 40 AND max_sets BETWEEN min_sets AND 50 AND max_sets >= 1);
+
+-- The owner's 5-day plan is given once per invited user (owner request); this remembers who has it.
+CREATE TABLE starter_plan_given (
+    user_id   UUID         NOT NULL,
+    code      VARCHAR(40)  NOT NULL,
+    given_at  TIMESTAMP WITH TIME ZONE NOT NULL,
+    CONSTRAINT pk_starter_plan_given PRIMARY KEY (user_id, code),
+    CONSTRAINT fk_starter_plan_given_user FOREIGN KEY (user_id) REFERENCES app_user (id) ON DELETE CASCADE
+);

@@ -44,6 +44,7 @@ public class WorkoutPlanController {
     private final CurrentUser currentUser;
     private final com.dailyforge.common.time.DayService dayService;
     private final com.dailyforge.identity.domain.IdentityService identity;
+    private final com.dailyforge.workout.domain.StarterPlanService starter;
 
     public WorkoutPlanController(
             WorkoutPlanService plans,
@@ -51,7 +52,9 @@ public class WorkoutPlanController {
             CurrentUser currentUser,
             com.dailyforge.common.time.DayService dayService,
             com.dailyforge.identity.domain.IdentityService identity,
-            com.dailyforge.workout.domain.WorkoutPlanAiService aiPlans) {
+            com.dailyforge.workout.domain.WorkoutPlanAiService aiPlans,
+            com.dailyforge.workout.domain.StarterPlanService starter) {
+        this.starter = starter;
         this.aiPlans = aiPlans;
         this.dayService = dayService;
         this.identity = identity;
@@ -63,6 +66,8 @@ public class WorkoutPlanController {
     @GetMapping
     public List<PlanResponse> list() {
         UUID userId = currentUser.require();
+        // An invited user gets the owner's 5-day plan the first time they open their plans.
+        starter.ensure(userId);
         return plans.listActive(userId).stream().map(this::toResponse).toList();
     }
 
