@@ -10,24 +10,33 @@
     />
     <div class="targets__row">
       <df-stepper-input
-        label="Reps from"
+        [label]="field().label + ' from'"
+        [suffix]="field().suffix"
         hint="0 = no target"
         [min]="0"
-        [max]="100"
+        [max]="field().max"
+        [step]="field().step"
         [ngModel]="reps()"
         (ngModelChange)="reps.set($event)"
       />
       <df-stepper-input
-        label="Reps to"
+        [label]="field().label + ' to'"
+        [suffix]="field().suffix"
         hint="0 = just one number"
         [min]="0"
-        [max]="100"
+        [max]="field().max"
+        [step]="field().step"
         [ngModel]="repsMax()"
         (ngModelChange)="repsMax.set($event)"
       />
     </div>
     <p class="targets__help">
-      Once every set reaches the top of the range, the card suggests adding weight.
+      @if (field().suffix) {
+        Once most sets reach the bottom of the range, the card suggests a little more
+        {{ field().label === 'Seconds' ? 'time' : 'distance' }}; at the top, more weight.
+      } @else {
+        Once most sets reach the top of the range, the card suggests adding weight.
+      }
     </p>
 
     <div class="targets__rest">

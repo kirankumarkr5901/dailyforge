@@ -47,8 +47,22 @@ public class ExerciseService {
             List<String> muscleGroups,
             List<String> secondaryMuscles,
             boolean elite) {
+        return create(userId, name, kind, equipment, muscleGroups, secondaryMuscles, elite, null);
+    }
+
+    @Transactional
+    public Exercise create(
+            UUID userId,
+            String name,
+            ExerciseKind kind,
+            Equipment equipment,
+            List<String> muscleGroups,
+            List<String> secondaryMuscles,
+            boolean elite,
+            ExerciseMeasure measure) {
         Exercise exercise = Exercise.create(userId, name, kind, equipment, muscleGroups,
                 secondaryMuscles == null ? List.of() : secondaryMuscles, elite);
+        exercise.setMeasure(measure);
         return exercises.save(exercise);
     }
 
@@ -61,7 +75,20 @@ public class ExerciseService {
             Equipment equipment,
             List<String> muscleGroups,
             Boolean elite) {
-        return update(id, userId, name, kind, equipment, muscleGroups, null, elite);
+        return update(id, userId, name, kind, equipment, muscleGroups, null, elite, null);
+    }
+
+    @Transactional
+    public Exercise update(
+            UUID id,
+            UUID userId,
+            String name,
+            ExerciseKind kind,
+            Equipment equipment,
+            List<String> muscleGroups,
+            List<String> secondaryMuscles,
+            Boolean elite) {
+        return update(id, userId, name, kind, equipment, muscleGroups, secondaryMuscles, elite, null);
     }
 
     /** {@code secondaryMuscles} null keeps the helpers as they are. */
@@ -74,7 +101,8 @@ public class ExerciseService {
             Equipment equipment,
             List<String> muscleGroups,
             List<String> secondaryMuscles,
-            Boolean elite) {
+            Boolean elite,
+            ExerciseMeasure measure) {
         Exercise exercise = requireOwned(id, userId);
         exercise.update(
                 name != null ? name : exercise.getName(),
@@ -84,6 +112,9 @@ public class ExerciseService {
                 elite != null ? elite : exercise.isElite());
         if (secondaryMuscles != null) {
             exercise.setMuscles(exercise.getMuscleGroups(), secondaryMuscles);
+        }
+        if (measure != null) {
+            exercise.setMeasure(measure);
         }
         return exercises.save(exercise);
     }

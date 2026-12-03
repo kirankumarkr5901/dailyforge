@@ -208,10 +208,9 @@
       </span>
       @if (pe.targetSets || pe.targetReps || pe.restSeconds) {
         <span class="plan-manager__exercise-targets">
-          {{ pe.targetSets ?? '—' }} sets × {{ pe.targetReps ?? '—'
-          }}{{ pe.targetRepsMax ? '–' + pe.targetRepsMax : '' }} reps{{
-            pe.restSeconds ? ' · rest ' + pe.restSeconds + 's' : ''
-          }}
+          {{ pe.targetSets ?? '—' }} sets ×
+          {{ pe.targetReps ? rangeText(pe.targetReps, pe.targetRepsMax, pe.measure) : '—'
+          }}{{ pe.restSeconds ? ' · rest ' + pe.restSeconds + 's' : '' }}
         </span>
       }
       @if (pe.notes) {
@@ -261,17 +260,21 @@
         (ngModelChange)="targetSetsDraft.set($event)"
       />
       <df-stepper-input
-        label="Reps from"
+        [label]="fieldOf(pe.measure).label + ' from'"
+        [suffix]="fieldOf(pe.measure).suffix"
         [min]="0"
-        [max]="100"
+        [max]="fieldOf(pe.measure).max"
+        [step]="fieldOf(pe.measure).step"
         [ngModel]="targetRepsDraft()"
         (ngModelChange)="targetRepsDraft.set($event)"
       />
       <df-stepper-input
-        label="Reps to"
+        [label]="fieldOf(pe.measure).label + ' to'"
+        [suffix]="fieldOf(pe.measure).suffix"
         hint="0 = just one number"
         [min]="0"
-        [max]="100"
+        [max]="fieldOf(pe.measure).max"
+        [step]="fieldOf(pe.measure).step"
         [ngModel]="targetRepsMaxDraft()"
         (ngModelChange)="targetRepsMaxDraft.set($event)"
       />

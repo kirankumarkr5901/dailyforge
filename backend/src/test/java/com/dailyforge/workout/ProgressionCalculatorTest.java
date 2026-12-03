@@ -42,19 +42,50 @@ class ProgressionCalculatorTest {
     }
 
     @Test
-    void oneShortSetMeansStayAtThisWeight() {
+    void mostSetsOnTargetIsEnough() {
+        // Owner decision: at least half the target sets, not every one (3 of 4 here).
         var s = ProgressionCalculator.suggest(
                 Equipment.BARBELL, 4, 8, LAST, sets(Equipment.BARBELL, WeightMode.COMBINED, "60", 8, 8, 7, 8));
+
+        assertThat(s).isPresent();
+        assertThat(s.get().suggestedWeightKg()).isEqualByComparingTo("62.5");
+    }
+
+    @Test
+    void fewerThanHalfOnTargetMeansStayAtThisWeight() {
+        var s = ProgressionCalculator.suggest(
+                Equipment.BARBELL, 4, 8, LAST, sets(Equipment.BARBELL, WeightMode.COMBINED, "60", 8, 7, 6, 6));
 
         assertThat(s).isEmpty();
     }
 
     @Test
-    void fewerSetsThanTheTargetIsNotOnTarget() {
-        var s = ProgressionCalculator.suggest(
-                Equipment.BARBELL, 4, 8, LAST, sets(Equipment.BARBELL, WeightMode.COMBINED, "60", 8, 8, 8));
+    void aTimedHoldGetsMoreTimeFirstThenWeight() {
+        // Side plank, 2 sets of 30-45 s: 35 s and 38 s -> try 43 s, same weight.
+        var s = ProgressionCalculator.suggest(com.dailyforge.workout.domain.ExerciseMeasure.TIME, Equipment.BODYWEIGHT,
+                2, 30, 45, LAST, sets(Equipment.BODYWEIGHT, WeightMode.COMBINED, "0", 35, 38));
+        assertThat(s).isPresent();
+        assertThat(s.get().suggestedAmount()).isEqualTo(43);
+        assertThat(s.get().suggestedWeightKg()).isEqualByComparingTo("0");
+        // At the top of the range on most sets: add weight.
+        var top = ProgressionCalculator.suggest(com.dailyforge.workout.domain.ExerciseMeasure.TIME, Equipment.BODYWEIGHT,
+                2, 30, 45, LAST, sets(Equipment.BODYWEIGHT, WeightMode.COMBINED, "0", 45, 40));
+        assertThat(top).isPresent();
+        assertThat(top.get().suggestedAmount()).isNull();
+        assertThat(top.get().suggestedWeightKg()).isEqualByComparingTo("2.5");
+        // Short of the target itself: no hint yet.
+        assertThat(ProgressionCalculator.suggest(com.dailyforge.workout.domain.ExerciseMeasure.TIME, Equipment.BODYWEIGHT,
+                2, 30, 45, LAST, sets(Equipment.BODYWEIGHT, WeightMode.COMBINED, "0", 20, 25))).isEmpty();
+    }
 
-        assertThat(s).isEmpty();
+    @Test
+    void aCarryGetsMoreDistanceFirstAndKeepsItsWeight() {
+        // Farmer's carry with 2 x 24 kg, 3 sets of 30-40 m: 30, 32, 31 m -> try 37 m with the same dumbbells.
+        var s = ProgressionCalculator.suggest(com.dailyforge.workout.domain.ExerciseMeasure.DISTANCE, Equipment.DUMBBELL,
+                3, 30, 40, LAST, sets(Equipment.DUMBBELL, WeightMode.SINGLE, "24", 30, 32, 31));
+        assertThat(s).isPresent();
+        assertThat(s.get().suggestedAmount()).isEqualTo(37);
+        assertThat(s.get().lastWeightKg()).isEqualByComparingTo("48");
     }
 
     @Test

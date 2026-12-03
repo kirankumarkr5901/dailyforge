@@ -22,6 +22,7 @@ import {
 import { LucideAngularModule, Search, Star } from 'lucide-angular';
 
 import { WorkoutsApi } from '../../../core/workouts/workouts.api';
+import { ExerciseMeasure, MEASURE_OPTIONS } from '../../../core/workouts/measure';
 import { Equipment, Exercise, ExerciseKind } from '../../../core/workouts/workouts.types';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfChipComponent } from '../../../shared/ui/df-chip/df-chip.component';
@@ -83,6 +84,7 @@ export class ExercisePickerSheetComponent {
   protected readonly creating = signal(false);
 
   protected readonly newKind = signal<ExerciseKind>('STRENGTH');
+  protected readonly newMeasure = signal<ExerciseMeasure>('REPS');
   protected readonly newEquipment = signal<Equipment>('BARBELL');
   protected readonly newMuscleGroups = signal<readonly string[]>([]);
   protected readonly newSecondary = signal<readonly string[]>([]);
@@ -98,6 +100,7 @@ export class ExercisePickerSheetComponent {
   protected readonly equipmentLabel = equipmentLabel;
 
   protected readonly kindOptions: readonly DfSelectOption[] = KIND_OPTIONS;
+  protected readonly measureOptions: readonly DfSelectOption[] = MEASURE_OPTIONS;
 
   protected readonly equipmentOptions: readonly DfSelectOption[] = EQUIPMENT_OPTIONS;
 
@@ -164,6 +167,7 @@ export class ExercisePickerSheetComponent {
           muscleGroups: [...this.newMuscleGroups()],
           secondaryMuscles: [...this.newSecondary()],
           isElite: this.newElite(),
+          measure: this.newMeasure(),
         }),
       );
       this.picked.emit(exercise);
@@ -183,6 +187,7 @@ export class ExercisePickerSheetComponent {
     this.results.set([]);
     this.newMuscleGroups.set([]);
     this.newSecondary.set([]);
+    this.newMeasure.set('REPS');
     this.newElite.set(false);
   }
 }

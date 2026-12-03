@@ -22,6 +22,7 @@ import {
   WeightMode,
   WorkoutSet,
 } from '../../../core/workouts/workouts.types';
+import { ExerciseMeasure, fieldOf } from '../../../core/workouts/measure';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
 import { DfStepperInputComponent } from '../../../shared/ui/df-stepper-input/df-stepper-input.component';
@@ -45,6 +46,9 @@ export class LogSetSheetComponent {
   readonly exerciseId = input<string | null>(null);
   readonly exerciseName = input('');
   readonly equipment = input<Equipment>('BARBELL');
+  /** Reps, seconds or metres: what the count field asks for (owner request). */
+  readonly measure = input<ExerciseMeasure | null | undefined>('REPS');
+  protected readonly field = computed(() => fieldOf(this.measure()));
   readonly date = input<LogicalDate | null>(null);
   readonly planId = input<string | null>(null);
   readonly dayIndex = input<number | null>(null);

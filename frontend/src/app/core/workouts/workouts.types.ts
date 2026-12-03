@@ -1,3 +1,4 @@
+import { ExerciseMeasure } from './measure';
 /** Mirrors the backend's WorkoutDtos (spec §6, §8.3). */
 
 import { LogicalDate } from '../time/logical-date';
@@ -16,6 +17,8 @@ export interface Exercise {
   /** Helper (indirect) muscles: shown, never counted for sets. */
   secondaryMuscles?: string[];
   isElite: boolean;
+  /** Reps (default), TIME (seconds) or DISTANCE (metres). */
+  measure?: ExerciseMeasure;
   ownedByMe: boolean;
   archived: boolean;
   /** Sent back as If-Match when editing, so a stale device cannot overwrite a newer one. */
@@ -29,6 +32,7 @@ export interface CreateExercisePayload {
   muscleGroups?: string[];
   secondaryMuscles?: string[];
   isElite?: boolean;
+  measure?: ExerciseMeasure;
 }
 
 /** Every field optional: a PATCH changes only what it names. */
@@ -39,6 +43,7 @@ export interface UpdateExercisePayload {
   muscleGroups?: string[];
   secondaryMuscles?: string[];
   isElite?: boolean;
+  measure?: ExerciseMeasure;
 }
 
 export interface PlanExercise {
@@ -49,6 +54,8 @@ export interface PlanExercise {
   /** Helper (indirect) muscles: shown, never counted for sets. */
   secondaryMuscles?: string[];
   isElite: boolean;
+  /** Reps (default), TIME (seconds) or DISTANCE (metres). */
+  measure?: ExerciseMeasure;
   dayIndex: number;
   sortOrder: number;
   targetSets: number | null;
@@ -100,6 +107,8 @@ export interface ExerciseBoardEntry {
   /** Helper (indirect) muscles: shown, never counted for sets. */
   secondaryMuscles?: string[];
   isElite: boolean;
+  /** Reps (default), TIME (seconds) or DISTANCE (metres). */
+  measure?: ExerciseMeasure;
   recentPr: Pr | null;
   lifetimePr: Pr | null;
   sets: WorkoutSet[];
@@ -137,6 +146,8 @@ export interface Progression {
   suggestedWeightKg: number;
   /** Logged per hand: shown as "(2 × each)"; the weights above are still totals. */
   perHand?: boolean;
+  /** Set when the step is more time or distance (weight stays): seconds or metres. */
+  suggestedAmount?: number | null;
 }
 
 export interface WorkoutSession {

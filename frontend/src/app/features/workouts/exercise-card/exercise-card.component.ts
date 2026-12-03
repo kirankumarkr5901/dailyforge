@@ -12,6 +12,7 @@ import {
 } from 'lucide-angular';
 
 import { ExerciseBoardEntry, WorkoutSet } from '../../../core/workouts/workouts.types';
+import { amount, rangeText, setText } from '../../../core/workouts/measure';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
 import { DfChipComponent } from '../../../shared/ui/df-chip/df-chip.component';
@@ -114,11 +115,7 @@ export class ExerciseCardComponent {
     }
     const parts = [targetSets ? `${sets.length} / ${targetSets} sets` : `${sets.length} sets`];
     if (targetReps) {
-      parts.push(
-        targetRepsMax && targetRepsMax > targetReps
-          ? `${targetReps}–${targetRepsMax} reps`
-          : `${targetReps} reps`,
-      );
+      parts.push(rangeText(targetReps, targetRepsMax, this.entry().measure));
     }
     if (rest !== null) parts.push(`rest ${this.restLabel(rest)}`);
     return parts.join(' · ');
@@ -139,7 +136,13 @@ export class ExerciseCardComponent {
     }
     // Per hand (owner request): "(2 × 10 kg)", like the sets, not the 20 kg total.
     const label = (kg: number) => (p.perHand ? perHandLabel(kg / 2) : this.weightLabel(kg));
-    return `Last time ${p.lastSets} × ${p.lastReps} at ${label(p.lastWeightKg)}, every set on target. Try ${label(p.suggestedWeightKg)}.`;
+    const m = entry.measure;
+    const last = `Last time ${p.lastSets} sets of ${amount(p.lastReps, m)} at ${label(p.lastWeightKg)}`;
+    // A hold or a carry gets more time or distance first, then weight (owner decision).
+    if (p.suggestedAmount) {
+      return `${last}, on target. Try ${amount(p.suggestedAmount, m)} at the same weight.`;
+    }
+    return `${last}, most sets at the top. Try ${label(p.suggestedWeightKg)}.`;
   });
 
   private weightLabel(kg: number): string {
@@ -150,29 +153,41 @@ export class ExerciseCardComponent {
       : `${kg} kg`;
   }
 
+  /**
+   * The weight part of a set or record. Bodyweight counts only what's added (a record
+   * compares added weight, never body weight); a hold with nothing added shows no weight.
+   */
+  private weightPart(totalKg: number, perHand: boolean, added: number | null): string | null {
+    const m = this.entry().measure;
+    if (this.entry().equipment === 'BODYWEIGHT') {
+      const kg = added ?? totalKg;
+      if (kg > 0) return m && m !== 'REPS' ? `+${kg} kg` : `BW + ${kg} kg`;
+      return m && m !== 'REPS' ? null : 'BW';
+    }
+    // Per hand (owner request): "(2 × 10 kg)", not the 20 kg total the record compares.
+    if (perHand) return perHandLabel(totalKg / 2);
+    return totalKg > 0 ? `${totalKg} kg` : null;
+  }
+
   protected prLabel(pr: { totalWeightKg: number; reps: number; perHand?: boolean } | null): string {
     if (!pr) {
       return '—';
     }
-    if (this.entry().equipment === 'BODYWEIGHT') {
-      return pr.totalWeightKg > 0 ? `BW + ${pr.totalWeightKg} kg × ${pr.reps}` : `BW × ${pr.reps}`;
-    }
-    if (pr.perHand) {
-      return `${perHandLabel(pr.totalWeightKg / 2)} × ${pr.reps}`;
-    }
-    return `${pr.totalWeightKg} kg × ${pr.reps}`;
+    return setText(
+      this.weightPart(pr.totalWeightKg, !!pr.perHand, null),
+      pr.reps,
+      this.entry().measure,
+    );
   }
 
   protected setLabel(set: WorkoutSet): string {
-    if (this.entry().equipment === 'BODYWEIGHT') {
-      const added = set.addedWeight ?? 0;
-      return added > 0 ? `BW + ${added} kg × ${set.reps}` : `BW × ${set.reps}`;
-    }
-    // Per hand (owner request): "(2 × 10 kg)", not the 20 kg total the record compares.
-    if (set.weightMode === 'SINGLE') {
-      return `${perHandLabel(set.enteredWeight)} × ${set.reps}`;
-    }
-    return `${set.totalWeightKg} kg × ${set.reps}`;
+    const perHand = set.weightMode === 'SINGLE' && this.entry().equipment !== 'BODYWEIGHT';
+    const total = perHand ? set.enteredWeight * 2 : set.totalWeightKg;
+    return setText(
+      this.weightPart(total, perHand, set.addedWeight),
+      set.reps,
+      this.entry().measure,
+    );
   }
 }
 

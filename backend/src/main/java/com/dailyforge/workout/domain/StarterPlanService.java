@@ -43,7 +43,16 @@ public class StarterPlanService {
             String notes,
             List<String> main,
             List<String> helps,
-            String alias) {}
+            String alias) {
+
+        ExerciseMeasure measure() {
+            return switch (name) {
+                case "Side plank" -> ExerciseMeasure.TIME;
+                case "Farmer's carry" -> ExerciseMeasure.DISTANCE;
+                default -> ExerciseMeasure.REPS;
+            };
+        }
+    }
 
     private static Line l(int day, String name, Equipment eq, int sets, int reps, int max, int rest, String notes,
             List<String> main, List<String> helps) {
@@ -88,7 +97,7 @@ public class StarterPlanService {
                     List.of("biceps", "forearms"), List.of()),
             l(2, "Wrist curl + reverse wrist curl", Equipment.DUMBBELL, 2, 15, 20, 45,
                     "Superset: 15-20 of each, 45 s rest per pair.", List.of("forearms"), List.of()),
-            l(2, "Side plank", Equipment.BODYWEIGHT, 2, 30, 45, 30, "Core finisher: seconds per side.",
+            l(2, "Side plank", Equipment.BODYWEIGHT, 2, 30, 45, 30, "Core finisher: per side.",
                     List.of("obliques"), List.of("lower_back", "glute_med")),
             // Day 3: Legs
             a(3, "Back squat", "Squat", Equipment.BARBELL, 4, 5, 8, 180, null,
@@ -146,7 +155,7 @@ public class StarterPlanService {
                     List.of("tibialis"), List.of()),
             l(5, "Hanging leg raise", Equipment.BODYWEIGHT, 3, 8, 12, 75, null,
                     List.of("abs"), List.of("hip_flexors", "forearms")),
-            l(5, "Farmer's carry", Equipment.DUMBBELL, 3, 30, 40, 60, "Heavy dumbbells; metres per carry.",
+            l(5, "Farmer's carry", Equipment.DUMBBELL, 3, 30, 40, 60, "Heavy dumbbells.",
                     List.of("forearms"), List.of("upper_traps", "obliques")));
 
     private final JdbcTemplate jdbc;
@@ -214,6 +223,7 @@ public class StarterPlanService {
         if (own.isPresent()) {
             Exercise e = own.get();
             e.setMuscles(line.main(), line.helps());
+            e.setMeasure(line.measure());
             exercises.save(e);
             return e.getId();
         }
@@ -222,7 +232,8 @@ public class StarterPlanService {
         if (common.isPresent()) {
             return common.get().getId();
         }
-        return exerciseService.create(userId, line.name(), ExerciseKind.STRENGTH, line.equipment(), line.main(), line.helps(), false)
+        return exerciseService.create(userId, line.name(), ExerciseKind.STRENGTH, line.equipment(), line.main(), line.helps(),
+                        false, line.measure())
                 .getId();
     }
 }

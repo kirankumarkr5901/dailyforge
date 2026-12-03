@@ -8,6 +8,7 @@ import { SyncStore } from '../../../core/sync/sync.store';
 import { formatLong } from '../../../core/time/logical-date';
 import { PlanFix, PlanFixApi, PlanFixes } from '../../../core/workouts/plan-fix.api';
 import { WorkoutsApi } from '../../../core/workouts/workouts.api';
+import { rangeText } from '../../../core/workouts/measure';
 import {
   MuscleVolume,
   PlanExercise,
@@ -244,12 +245,7 @@ export class BodyMapComponent {
 
   private lineOf(p: WorkoutPlan, e: PlanExercise): PlanLine {
     const sets = e.targetSets ?? 3;
-    const reps =
-      e.targetReps === null
-        ? ''
-        : e.targetRepsMax !== null && e.targetRepsMax > e.targetReps
-          ? `${e.targetReps}–${e.targetRepsMax}`
-          : `${e.targetReps}`;
+    const reps = e.targetReps ? rangeText(e.targetReps, e.targetRepsMax, e.measure) : '';
     return {
       id: e.id,
       name: e.exerciseName,

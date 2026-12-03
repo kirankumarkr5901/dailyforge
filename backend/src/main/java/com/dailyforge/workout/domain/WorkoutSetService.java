@@ -133,7 +133,7 @@ public class WorkoutSetService {
         }
         requireEditableDate(userId, date);
         Exercise exercise = exerciseService.requireVisible(exerciseId, userId);
-        checkSanityLimits(exercise.getEquipment(), enteredWeight, addedWeight, reps);
+        checkSanityLimits(exercise, enteredWeight, addedWeight, reps);
 
         WorkoutSession session = getOrCreateSession(userId, date, planId, dayIndex);
         int setNumber = (int) sets.countBySessionIdAndExerciseIdAndDeletedAtIsNull(session.getId(), exerciseId) + 1;
@@ -156,7 +156,7 @@ public class WorkoutSetService {
         WorkoutSession session = requireSession(set.getSessionId());
         requireEditableDate(userId, session.getOccurredOn());
         Exercise exercise = exerciseService.requireVisible(set.getExerciseId(), userId);
-        checkSanityLimits(exercise.getEquipment(), enteredWeight, addedWeight, reps);
+        checkSanityLimits(exercise, enteredWeight, addedWeight, reps);
 
         set.apply(exercise.getEquipment(), enteredWeight, weightMode, addedWeight);
         set.updateReps(reps);
@@ -213,12 +213,19 @@ public class WorkoutSetService {
     @Transactional(readOnly = true)
     public java.util.Optional<ProgressionCalculator.Suggestion> progression(
             UUID userId, Exercise exercise, Integer targetSets, Integer targetReps, LocalDate date) {
-        if (targetReps == null) {
+        return progression(userId, exercise, targetSets, targetReps, targetReps, date);
+    }
+
+    /** {@code bottom}..{@code top}: the target range, in the exercise's unit. */
+    @Transactional(readOnly = true)
+    public java.util.Optional<ProgressionCalculator.Suggestion> progression(
+            UUID userId, Exercise exercise, Integer targetSets, Integer bottom, Integer top, LocalDate date) {
+        if (top == null) {
             return java.util.Optional.empty();
         }
         return sets.findLastDateBefore(userId, exercise.getId(), date)
-                .flatMap(last -> ProgressionCalculator.suggest(
-                        exercise.getEquipment(), targetSets, targetReps, last, sets.findOnDate(userId, exercise.getId(), last)));
+                .flatMap(last -> ProgressionCalculator.suggest(exercise.getMeasure(),
+                        exercise.getEquipment(), targetSets, bottom, top, last, sets.findOnDate(userId, exercise.getId(), last)));
     }
 
     /**
@@ -254,10 +261,12 @@ public class WorkoutSetService {
         return new PointsResult(List.of(), 0, points.snapshot(userId, ZoneId.of("UTC")).total(), List.of());
     }
 
-    private void checkSanityLimits(Equipment equipment, BigDecimal enteredWeight, BigDecimal addedWeight, int reps) {
+    private void checkSanityLimits(Exercise exercise, BigDecimal enteredWeight, BigDecimal addedWeight, int reps) {
+        Equipment equipment = exercise.getEquipment();
         var limits = ruleConfigs.getSystemDefault("SANITY_LIMITS");
         int maxWeight = limits.getInt("setMaxWeightKg");
-        int maxReps = limits.getInt("setMaxReps");
+        // Reps, seconds or metres: each its own ceiling (a plank can run past any rep limit).
+        int maxReps = exercise.getMeasure().maxPerSet(limits.getInt("setMaxReps"));
 
         // A bodyweight exercise's enteredWeight never enters totalWeightKg (spec §5.5) —
         // only addedWeight does — so only addedWeight is worth bounding for one.
@@ -270,7 +279,11 @@ public class WorkoutSetService {
             throw ApiException.outOfRange("weight", "That looks out of range. Check the weight.");
         }
         if (reps < 0 || reps > maxReps) {
-            throw ApiException.outOfRange("reps", "That looks out of range. Check the reps.");
+            throw ApiException.outOfRange("reps", switch (exercise.getMeasure()) {
+                case TIME -> "That looks out of range. Check the seconds.";
+                case DISTANCE -> "That looks out of range. Check the metres.";
+                case REPS -> "That looks out of range. Check the reps.";
+            });
         }
     }
 

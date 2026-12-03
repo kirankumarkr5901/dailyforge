@@ -40,7 +40,9 @@ public final class WorkoutDtos {
             List<String> muscleGroups,
             /** Helper (indirect) muscles; optional. */
             List<String> secondaryMuscles,
-            Boolean isElite) {}
+            Boolean isElite,
+            /** Reps (default), TIME (seconds) or DISTANCE (metres). */
+            com.dailyforge.workout.domain.ExerciseMeasure measure) {}
 
     public record UpdateExerciseRequest(
             @Size(max = 120) String name,
@@ -48,7 +50,8 @@ public final class WorkoutDtos {
             Equipment equipment,
             List<String> muscleGroups,
             List<String> secondaryMuscles,
-            Boolean isElite) {}
+            Boolean isElite,
+            com.dailyforge.workout.domain.ExerciseMeasure measure) {}
 
     public record ExerciseResponse(
             UUID id,
@@ -57,6 +60,7 @@ public final class WorkoutDtos {
             Equipment equipment,
             List<String> muscleGroups,
             List<String> secondaryMuscles,
+            com.dailyforge.workout.domain.ExerciseMeasure measure,
             boolean isElite,
             boolean ownedByMe,
             boolean archived,
@@ -71,6 +75,7 @@ public final class WorkoutDtos {
                     exercise.getEquipment(),
                     exercise.getMuscleGroups(),
                     exercise.getSecondaryMuscles(),
+                    exercise.getMeasure(),
                     exercise.isElite(),
                     exercise.isOwnedBy(viewerId),
                     exercise.isArchived(),
@@ -107,6 +112,7 @@ public final class WorkoutDtos {
             String exerciseName,
             List<String> muscleGroups,
             List<String> secondaryMuscles,
+            com.dailyforge.workout.domain.ExerciseMeasure measure,
             boolean isElite,
             int dayIndex,
             int sortOrder,
@@ -123,6 +129,7 @@ public final class WorkoutDtos {
                     exercise.getName(),
                     exercise.getMuscleGroups(),
                     exercise.getSecondaryMuscles(),
+                    exercise.getMeasure(),
                     exercise.isElite(),
                     pe.getDayIndex(),
                     pe.getSortOrder(),
@@ -216,6 +223,7 @@ public final class WorkoutDtos {
             Equipment equipment,
             List<String> muscleGroups,
             List<String> secondaryMuscles,
+            com.dailyforge.workout.domain.ExerciseMeasure measure,
             boolean isElite,
             PrResponse recentPr,
             PrResponse lifetimePr,
@@ -247,12 +255,20 @@ public final class WorkoutDtos {
 
     /** "Last time: 4 x 8 at 60 kg, every set on target. Try 62.5 kg." */
     public record ProgressionResponse(
-            LocalDate lastDate, BigDecimal lastWeightKg, int lastSets, int lastReps, BigDecimal suggestedWeightKg, boolean perHand) {
+            LocalDate lastDate,
+            BigDecimal lastWeightKg,
+            int lastSets,
+            int lastReps,
+            BigDecimal suggestedWeightKg,
+            boolean perHand,
+            /** Set when the step is more time or distance (weight stays): seconds or metres. */
+            Integer suggestedAmount) {
         public static ProgressionResponse of(com.dailyforge.workout.domain.ProgressionCalculator.Suggestion s) {
             return s == null
                     ? null
                     : new ProgressionResponse(
-                            s.lastDate(), s.lastWeightKg(), s.lastSets(), s.lastReps(), s.suggestedWeightKg(), s.perHand());
+                            s.lastDate(), s.lastWeightKg(), s.lastSets(), s.lastReps(), s.suggestedWeightKg(), s.perHand(),
+                            s.suggestedAmount());
         }
     }
 
