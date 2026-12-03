@@ -194,6 +194,10 @@ export class WorkoutsPageComponent {
   protected readonly selectedPlanId = signal<string | null>(null);
   protected readonly selectedDayIndex = signal<number>(1);
   protected readonly workoutSession = signal<WorkoutSession | null>(null);
+  /** Lifts on today's board with no gain in 2 weeks; two or more offer a deload week. */
+  protected readonly stalledNames = computed(() =>
+    (this.workoutSession()?.exercises ?? []).filter((e) => e.stalled).map((e) => e.name),
+  );
 
   protected readonly planManagerOpen = signal(false);
   protected readonly pickerOpen = signal(false);

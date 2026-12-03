@@ -44,3 +44,24 @@ export interface RunRecords {
   topByPace: Run[];
   byBracket: Record<Bracket, Run[]>;
 }
+
+/** One week of running (Monday start), split by felt effort. */
+export interface RunWeek {
+  weekStart: LogicalDate;
+  metres: number;
+  easyMetres: number;
+  hardMetres: number;
+  unratedMetres: number;
+}
+
+/** Weekly load: the ~10% rule against last week and the easy share (server-computed). */
+export interface RunLoad {
+  weeks: RunWeek[];
+  thisWeekMetres: number;
+  lastWeekMetres: number;
+  changePercent: number | null;
+  warning: boolean;
+  capMetres: number | null;
+  easyPercent: number | null;
+  unratedRuns: number;
+}

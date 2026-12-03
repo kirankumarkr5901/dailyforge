@@ -202,3 +202,9 @@
   font-style: normal;
   font-weight: 600;
 }
+
+.exercise-card__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}

@@ -2,9 +2,14 @@
   <div class="exercise-card__header">
     <div>
       <h3 class="exercise-card__name">{{ entry().name }}</h3>
-      <df-chip tone="equipment" [equipment]="equipmentTone(entry().equipment)">{{
-        equipmentLabel(entry().equipment)
-      }}</df-chip>
+      <span class="exercise-card__chips">
+        <df-chip tone="equipment" [equipment]="equipmentTone(entry().equipment)">{{
+          equipmentLabel(entry().equipment)
+        }}</df-chip>
+        @if (entry().stalled) {
+          <df-chip tone="penalty">No gain in 2 weeks</df-chip>
+        }
+      </span>
     </div>
     <span class="exercise-card__header-actions">
       @if (state() === 'done') {

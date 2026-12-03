@@ -4,7 +4,14 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ifMatch } from '../sync/if-match';
 import { LogicalDate } from '../time/logical-date';
-import { DeleteRunResponse, LogRunPayload, Run, RunRecords, RunWriteResponse } from './runs.types';
+import {
+  DeleteRunResponse,
+  LogRunPayload,
+  Run,
+  RunLoad,
+  RunRecords,
+  RunWriteResponse,
+} from './runs.types';
 
 @Injectable({ providedIn: 'root' })
 export class RunsApi {
@@ -28,6 +35,10 @@ export class RunsApi {
 
   delete(id: string): Observable<DeleteRunResponse> {
     return this.http.delete<DeleteRunResponse>(`${this.base}/runs/${id}`);
+  }
+
+  load(): Observable<RunLoad> {
+    return this.http.get<RunLoad>(`${this.base}/runs/load`);
   }
 
   records(): Observable<RunRecords> {

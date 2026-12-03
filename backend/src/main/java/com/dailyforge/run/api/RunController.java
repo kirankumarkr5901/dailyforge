@@ -8,6 +8,8 @@ import com.dailyforge.run.api.RunDtos.LogRunRequest;
 import com.dailyforge.run.api.RunDtos.RecordsResponse;
 import com.dailyforge.run.api.RunDtos.RunResponse;
 import com.dailyforge.run.api.RunDtos.RunWriteResponse;
+import com.dailyforge.run.domain.RunLoad;
+import com.dailyforge.run.domain.RunLoadService;
 import com.dailyforge.run.domain.RunRecordsService;
 import com.dailyforge.run.domain.RunService;
 import jakarta.validation.Valid;
@@ -36,11 +38,20 @@ public class RunController {
     private final RunService runService;
     private final RunRecordsService recordsService;
     private final CurrentUser currentUser;
+    private final RunLoadService loadService;
 
-    public RunController(RunService runService, RunRecordsService recordsService, CurrentUser currentUser) {
+    public RunController(
+            RunService runService, RunRecordsService recordsService, CurrentUser currentUser, RunLoadService loadService) {
         this.runService = runService;
         this.recordsService = recordsService;
         this.currentUser = currentUser;
+        this.loadService = loadService;
+    }
+
+    /** Km per week for the last 8 weeks, the ~10% rule against last week, and the easy share. */
+    @GetMapping("/load")
+    public RunLoad.Load load() {
+        return loadService.load(currentUser.require());
     }
 
     @GetMapping

@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { LucideAngularModule, Footprints, Plus, SquarePen, Trash2 } from 'lucide-angular';
@@ -10,7 +17,7 @@ import { SessionStore } from '../../../core/auth/session.store';
 import { SyncStore } from '../../../core/sync/sync.store';
 import { PointsStore } from '../../../core/points/points.store';
 import { Celebration } from '../../../core/points/points.types';
-import { Bracket, Run, RunRecords, RunWriteResponse } from '../../../core/runs/runs.types';
+import { Bracket, Run, RunLoad, RunRecords, RunWriteResponse } from '../../../core/runs/runs.types';
 import { RunsApi } from '../../../core/runs/runs.api';
 import { LogicalDate, formatLong } from '../../../core/time/logical-date';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
@@ -78,6 +85,21 @@ export class RunsPageComponent {
   protected readonly error = signal<string | null>(null);
   protected readonly runs = signal<Run[]>([]);
   protected readonly records = signal<RunRecords | null>(null);
+  protected readonly load = signal<RunLoad | null>(null);
+
+  /** The 8 weekly bars, scaled to the biggest week; the current week is the last. */
+  protected readonly bars = computed(() => {
+    const weeks = this.load()?.weeks ?? [];
+    const max = Math.max(1, ...weeks.map((w) => w.metres));
+    return weeks.map((w, i) => ({
+      label: shortWeek(w.weekStart),
+      km: this.distanceLabel(w.metres),
+      easy: (w.easyMetres / max) * 100,
+      hard: (w.hardMetres / max) * 100,
+      unrated: (w.unratedMetres / max) * 100,
+      current: i === weeks.length - 1,
+    }));
+  });
   protected readonly todayDate = signal<LogicalDate | null>(null);
 
   protected readonly formOpen = signal(false);
@@ -122,6 +144,7 @@ export class RunsPageComponent {
       this.todayDate.set(today.date);
       this.runs.set(runs);
       this.records.set(records);
+      void this.loadLoad();
     } catch {
       this.error.set('Could not load your runs. Check your connection and try again.');
     } finally {
@@ -131,17 +154,38 @@ export class RunsPageComponent {
 
   private async refresh(): Promise<void> {
     try {
-      const [runs, records] = await Promise.all([firstValueFrom(this.api.list()), firstValueFrom(this.api.records())]);
+      const [runs, records] = await Promise.all([
+        firstValueFrom(this.api.list()),
+        firstValueFrom(this.api.records()),
+      ]);
       this.runs.set(runs);
       this.records.set(records);
+      void this.loadLoad();
     } catch {
       this.toasts.show('Could not refresh your runs. Check your connection.', { tone: 'penalty' });
     }
   }
 
+  /** The weekly card is extra: if it fails, the rest of the page still shows. */
+  private async loadLoad(): Promise<void> {
+    try {
+      this.load.set(await firstValueFrom(this.api.load()));
+    } catch {
+      this.load.set(null);
+    }
+  }
+
+  protected effortLabel(effort: number | null): string | null {
+    if (effort === null) return null;
+    return effort <= 2 ? 'Easy' : 'Hard';
+  }
+
   protected openLogSheet(): void {
     if (!this.session.isAuthenticated()) {
-      this.pendingAction.capture({ description: 'Sign in to log a run.', run: () => this.formOpen.set(true) });
+      this.pendingAction.capture({
+        description: 'Sign in to log a run.',
+        run: () => this.formOpen.set(true),
+      });
       this.authSheet.open('write');
       return;
     }
@@ -203,7 +247,9 @@ export class RunsPageComponent {
     const h = Math.floor(seconds / 3600);
     const m = Math.floor((seconds % 3600) / 60);
     const s = seconds % 60;
-    return h > 0 ? `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}` : `${m}:${s.toString().padStart(2, '0')}`;
+    return h > 0
+      ? `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`
+      : `${m}:${s.toString().padStart(2, '0')}`;
   }
 
   protected distanceLabel(distanceMeters: number): string {
@@ -223,4 +269,24 @@ export class RunsPageComponent {
     }
     return null;
   }
+}
+
+/** "24 Nov" for a week's Monday. */
+function shortWeek(date: LogicalDate): string {
+  const [, m, d] = date.split('-').map(Number);
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  return `${d} ${months[m - 1]}`;
 }

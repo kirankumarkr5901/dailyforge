@@ -171,7 +171,8 @@ public class WorkoutController {
                                                 be.notes(),
                                                 WorkoutDtos.ProgressionResponse.of(be.progression()),
                                                 be.planExerciseId(),
-                                                be.restSeconds()))
+                                                be.restSeconds(),
+                                                be.stalled()))
                         .toList();
         return new SessionResponse(
                 session.getId(),

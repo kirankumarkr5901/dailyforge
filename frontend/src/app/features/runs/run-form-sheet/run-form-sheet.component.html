@@ -60,6 +60,31 @@
       }
     </div>
 
+    <div class="run-form__field">
+      <span class="run-form__label">How hard did it feel?</span>
+      <div
+        class="run-form__toggle-row run-form__toggle-row--wrap"
+        role="radiogroup"
+        aria-label="How hard did it feel?"
+      >
+        @for (option of effortOptions; track option.value) {
+          <button
+            type="button"
+            role="radio"
+            class="run-form__toggle"
+            [attr.aria-checked]="feltEffort() === option.value"
+            [class.run-form__toggle--selected]="feltEffort() === option.value"
+            (click)="feltEffort.set(feltEffort() === option.value ? null : option.value)"
+          >
+            {{ option.label }}
+          </button>
+        }
+      </div>
+      <p class="run-form__hint">
+        Very easy and Easy count as easy running (you could chat the whole way).
+      </p>
+    </div>
+
     <df-input label="Note (optional)" [ngModel]="note()" (ngModelChange)="note.set($event)" />
 
     @if (error(); as message) {

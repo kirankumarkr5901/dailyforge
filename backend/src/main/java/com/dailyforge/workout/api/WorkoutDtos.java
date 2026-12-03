@@ -251,7 +251,9 @@ public final class WorkoutDtos {
             /** The plan row this card comes from, for editing its targets; null on a freeform session. */
             UUID planExerciseId,
             /** Rest between sets for this exercise; null means the default rest. */
-            Integer restSeconds) {}
+            Integer restSeconds,
+            /** No improvement in 2 weeks: the card flags it and the page offers a deload week. */
+            boolean stalled) {}
 
     /** "Last time: 4 x 8 at 60 kg, every set on target. Try 62.5 kg." */
     public record ProgressionResponse(

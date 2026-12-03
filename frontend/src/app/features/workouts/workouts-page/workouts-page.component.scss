@@ -215,6 +215,24 @@
   font-size: var(--text-sm);
 }
 
+.workouts-page__stall {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--penalty);
+  border-radius: 6px;
+  background: var(--surface-sunken);
+}
+
+.workouts-page__stall-text {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+
 /* The time estimate under the day's progress bar. */
 .workouts-page__estimate {
   margin: var(--space-2) 0 0;
