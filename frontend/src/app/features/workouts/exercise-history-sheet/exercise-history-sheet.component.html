@@ -1,4 +1,8 @@
-<df-sheet [open]="open()" (openChange)="$event ? null : close()" [heading]="exerciseName() + ' — history'">
+<df-sheet
+  [open]="open()"
+  (openChange)="$event ? null : close()"
+  [heading]="exerciseName() + ' — history'"
+>
   <div class="exercise-history">
     @if (loading()) {
       <df-skeleton height="2.5rem" />

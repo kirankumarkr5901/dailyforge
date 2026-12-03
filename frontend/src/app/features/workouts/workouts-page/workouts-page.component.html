@@ -176,7 +176,7 @@
           [class.workouts-page__muscle-chip--selected]="muscleFilter() === group"
           (click)="setMuscleFilter(group)"
         >
-          {{ group }}
+          {{ muscleLabel(group) }}
         </button>
       }
     </div>

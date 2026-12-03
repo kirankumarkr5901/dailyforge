@@ -98,7 +98,8 @@ public class WorkoutPlanAiService {
         String prompt = "You are a strength coach designing a weekly workout plan. Use ONLY exercises from the LIBRARY "
                 + "(exact names), preferring those marked [LOGGED BEFORE] whenever they fit, so their history carries on. "
                 + "Only if nothing in the library can train a needed muscle with the available equipment, add a new, "
-                + "common exercise (give its main muscle and equipment). Design " + r.daysPerWeek() + " training days for: "
+                + "common exercise (give its main muscle, one of: " + String.join(", ", MainMuscles.ALL)
+                + ", and equipment). Design " + r.daysPerWeek() + " training days for: "
                 + "goal " + clean(r.goal(), 80) + ", experience " + clean(r.experience(), 40) + ", about " + r.sessionMinutes()
                 + " minutes per session, equipment: " + (r.equipment() == null || r.equipment().isEmpty()
                         ? "any" : String.join(", ", r.equipment())) + ". Limits or injuries (respect them, never medical "
@@ -146,7 +147,7 @@ public class WorkoutPlanAiService {
                 Equipment equipment = known != null ? known.getEquipment() : equipment(e.path("equipment").asString(""));
                 String muscle = known != null && !known.getMuscleGroups().isEmpty()
                         ? known.getMuscleGroups().get(0)
-                        : clean(e.path("muscle").asString("other"), 30).toLowerCase(Locale.ROOT);
+                        : MainMuscles.of(clean(e.path("muscle").asString("other"), 30));
                 list.add(new DraftExercise(
                         known == null ? null : known.getId(),
                         known == null ? name : known.getName(),

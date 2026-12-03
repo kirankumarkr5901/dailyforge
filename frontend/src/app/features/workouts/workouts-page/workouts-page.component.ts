@@ -18,6 +18,7 @@ import {
   StretchHorizontal,
 } from 'lucide-angular';
 import { WorkoutCoachComponent } from '../workout-coach/workout-coach.component';
+import { muscleLabel } from '../muscle-groups';
 import { AiStatusService } from '../../../core/ai/ai-status.service';
 
 import { AuthSheetService } from '../../../core/auth/auth-sheet.service';
@@ -148,6 +149,7 @@ export class WorkoutsPageComponent {
   protected readonly settingsIcon = Settings2;
   protected readonly timerIcon = TimerReset;
   protected readonly targetIcon = Target;
+  protected readonly muscleLabel = muscleLabel;
   /** Templates cannot call the global String() directly. */
   protected readonly String = String;
 

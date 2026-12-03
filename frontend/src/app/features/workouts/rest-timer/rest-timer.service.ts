@@ -244,7 +244,9 @@ export class RestTimerService {
       vibrate: pattern,
       // Angular's worker reads this to bring the app forward when the notification is
       // tapped; without it a tap on Android dismisses the toast and nothing else.
-      data: { onActionClick: { default: { operation: 'focusLastFocusedOrOpen', url: '/workout' } } },
+      data: {
+        onActionClick: { default: { operation: 'focusLastFocusedOrOpen', url: '/workout' } },
+      },
     };
 
     void this.showViaWorker(view, 'Rest is over', options).then((shown) => {
@@ -260,7 +262,11 @@ export class RestTimerService {
   }
 
   /** True when a worker registration took the notification; false means fall back. */
-  private async showViaWorker(view: Window, title: string, options: NotificationOptions): Promise<boolean> {
+  private async showViaWorker(
+    view: Window,
+    title: string,
+    options: NotificationOptions,
+  ): Promise<boolean> {
     const container = view.navigator?.serviceWorker;
     if (!container) {
       return false;
@@ -299,7 +305,9 @@ export class RestTimerService {
   private readDefault(): number {
     const stored = this.safeStorage()?.getItem(STORAGE_KEY);
     const parsed = stored ? Number.parseInt(stored, 10) : NaN;
-    return Number.isFinite(parsed) && parsed >= MIN_SECONDS && parsed <= MAX_SECONDS ? parsed : DEFAULT_SECONDS;
+    return Number.isFinite(parsed) && parsed >= MIN_SECONDS && parsed <= MAX_SECONDS
+      ? parsed
+      : DEFAULT_SECONDS;
   }
 
   /** Private browsing and blocked site data both throw on access, not on write. */

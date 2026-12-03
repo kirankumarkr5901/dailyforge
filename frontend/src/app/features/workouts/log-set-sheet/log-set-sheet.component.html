@@ -83,7 +83,9 @@
       [disabled]="saving()"
       (click)="save()"
     >
-      {{ isEditing() ? 'Save changes' : setCount() > 1 ? 'Log ' + setCount() + ' sets' : 'Log set' }}
+      {{
+        isEditing() ? 'Save changes' : setCount() > 1 ? 'Log ' + setCount() + ' sets' : 'Log set'
+      }}
     </button>
   </div>
 </df-sheet>
