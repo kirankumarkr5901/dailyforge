@@ -253,14 +253,15 @@ public class WorkoutCoachService {
         }
         List<Gap> gaps = new ArrayList<>();
         for (JsonNode g : answer.path("gaps")) {
-            String muscle = g.path("muscle").asString("").strip().toLowerCase(Locale.ROOT);
+            // The AI may say "Back" or "front delts": read it as the tracked muscle.
+            String muscle = MainMuscles.of(g.path("muscle").asString(""));
             String message = trim(g.path("message").asString(""), 240);
             int done = setsByMuscle.getOrDefault(muscle, 0);
-            Integer min = minimums.get(MainMuscles.of(muscle));
-            if (muscle.isEmpty() || message.isEmpty() || min == null || done >= min) {
+            Integer min = minimums.get(muscle);
+            if (muscle.isEmpty() || message.isEmpty() || min == null || min <= 0 || done >= min) {
                 continue;
             }
-            gaps.add(new Gap(muscle, done, message));
+            gaps.add(new Gap(MainMuscles.label(muscle), done, message));
         }
         return new Coaching(note, alerts, gaps);
     }

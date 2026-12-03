@@ -156,6 +156,7 @@ public class WorkoutController {
                                                 be.exercise().getKind(),
                                                 be.exercise().getEquipment(),
                                                 be.exercise().getMuscleGroups(),
+                                                be.exercise().getSecondaryMuscles(),
                                                 be.exercise().isElite(),
                                                 PrResponse.of(be.recentPr()),
                                                 PrResponse.of(be.lifetimePr()),

@@ -61,9 +61,14 @@ public class WeeklyVolumeService {
             if (exercise == null || exercise.getKind() == ExerciseKind.CARDIO || exercise.getMuscleGroups().isEmpty()) {
                 continue;
             }
-            counts.merge(MainMuscles.of(exercise.getMuscleGroups().get(0)), 1, Integer::sum);
+            // Each main (direct) muscle gets the set; helpers never do (owner decision).
+            for (String m : exercise.getMuscleGroups()) {
+                if (MainMuscles.ALL.contains(m)) {
+                    counts.merge(m, 1, Integer::sum);
+                }
+            }
         }
-        // Every main muscle shows, even at zero: each has a weekly target (owner request).
+        // Every tracked muscle shows, even at zero (owner request).
         MainMuscles.ALL.forEach(m -> counts.putIfAbsent(m, 0));
         List<MuscleSets> muscles = counts.entrySet().stream()
                 .map(e -> new MuscleSets(e.getKey(), e.getValue()))
