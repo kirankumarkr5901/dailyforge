@@ -24,6 +24,12 @@
         [ngModel]="equipment()"
         (ngModelChange)="equipment.set($event)"
       />
+      <df-select
+        label="Counts"
+        [options]="measureOptions"
+        [ngModel]="measure()"
+        (ngModelChange)="measure.set($event)"
+      />
     </div>
 
     <div class="exercise-edit__muscle-field">

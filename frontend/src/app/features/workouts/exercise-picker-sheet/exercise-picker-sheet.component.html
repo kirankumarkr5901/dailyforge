@@ -55,6 +55,12 @@
             [ngModel]="newEquipment()"
             (ngModelChange)="newEquipment.set($event)"
           />
+          <df-select
+            label="Counts"
+            [options]="measureOptions"
+            [ngModel]="newMeasure()"
+            (ngModelChange)="newMeasure.set($event)"
+          />
         </div>
 
         <div class="exercise-picker__muscle-field">

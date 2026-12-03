@@ -256,6 +256,7 @@
   [exerciseId]="logSheetContext()?.id ?? null"
   [exerciseName]="logSheetContext()?.name ?? ''"
   [equipment]="logSheetContext()?.equipment ?? 'BARBELL'"
+  [measure]="logSheetContext()?.measure"
   [date]="viewedDate()"
   [planId]="selectedPlan()?.id ?? null"
   [dayIndex]="selectedPlan() ? selectedDayIndex() : null"
@@ -277,6 +278,7 @@
   [exerciseId]="historyContext()?.id ?? null"
   [exerciseName]="historyContext()?.name ?? ''"
   [equipment]="historyContext()?.equipment ?? 'BARBELL'"
+  [measure]="historyContext()?.measure"
   (closed)="closeHistorySheet()"
 />
 

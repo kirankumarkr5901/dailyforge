@@ -36,6 +36,7 @@ import {
 } from '@angular/cdk/drag-drop';
 
 import { WorkoutsApi } from '../../../core/workouts/workouts.api';
+import { fieldOf, rangeText } from '../../../core/workouts/measure';
 import { Exercise, PlanExercise, WorkoutPlan } from '../../../core/workouts/workouts.types';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
@@ -100,6 +101,8 @@ export class PlanManagerSheetComponent {
   protected readonly plusIcon = Plus;
   /** Templates cannot call the global String() directly. */
   protected readonly String = String;
+  protected readonly rangeText = rangeText;
+  protected readonly fieldOf = fieldOf;
   protected readonly deleteIcon = Trash2;
   protected readonly editIcon = SquarePen;
   protected readonly restoreIcon = ArchiveRestore;

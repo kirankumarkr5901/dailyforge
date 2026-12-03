@@ -55,6 +55,11 @@ public class Exercise {
     @Column(name = "is_elite", nullable = false)
     private boolean elite;
 
+    /** What a set counts: reps, seconds or metres (V63, owner request). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "measure", nullable = false, length = 10)
+    private ExerciseMeasure measure = ExerciseMeasure.REPS;
+
     @Column(name = "archived_at")
     private Instant archivedAt;
 
@@ -192,6 +197,14 @@ public class Exercise {
     }
 
     /** The helper muscles, as tracked keys. */
+    public ExerciseMeasure getMeasure() {
+        return measure == null ? ExerciseMeasure.REPS : measure;
+    }
+
+    public void setMeasure(ExerciseMeasure measure) {
+        this.measure = measure == null ? ExerciseMeasure.REPS : measure;
+    }
+
     public List<String> getSecondaryMuscles() {
         return secondaryMuscles == null || secondaryMuscles.isBlank()
                 ? List.of()

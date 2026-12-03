@@ -127,7 +127,7 @@ public class WorkoutBoardService {
                             deloadWeek
                                     ? null
                                     : setService
-                                            .progression(userId, exercise, targetSets, repsToProgress, session.getOccurredOn())
+                                            .progression(userId, exercise, targetSets, targetReps, repsToProgress, session.getOccurredOn())
                                             .orElse(null),
                             pe == null ? null : pe.getId(),
                             pe == null ? null : pe.getRestSeconds()));

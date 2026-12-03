@@ -19,6 +19,7 @@ import {
 } from 'lucide-angular';
 import { WorkoutCoachComponent } from '../workout-coach/workout-coach.component';
 import { muscleLabel } from '../muscle-groups';
+import { ExerciseMeasure } from '../../../core/workouts/measure';
 import { AiStatusService } from '../../../core/ai/ai-status.service';
 
 import { AuthSheetService } from '../../../core/auth/auth-sheet.service';
@@ -201,6 +202,7 @@ export class WorkoutsPageComponent {
     id: string;
     name: string;
     equipment: Equipment;
+    measure?: ExerciseMeasure;
   } | null>(null);
   protected readonly editingSet = signal<WorkoutSet | null>(null);
   /** What the log sheet is pre-filled from when logging fresh — see openLogSheetForCard. */
@@ -213,6 +215,7 @@ export class WorkoutsPageComponent {
     id: string;
     name: string;
     equipment: Equipment;
+    measure?: ExerciseMeasure;
   } | null>(null);
   /** null means "every muscle group" — the default, unfiltered view. */
   protected readonly muscleFilter = signal<string | null>(null);
@@ -570,6 +573,7 @@ export class WorkoutsPageComponent {
       id: entry.exerciseId,
       name: entry.name,
       equipment: entry.equipment,
+      measure: entry.measure,
     });
 
     const today = entry.sets[entry.sets.length - 1] ?? null;
@@ -597,12 +601,18 @@ export class WorkoutsPageComponent {
       id: entry.exerciseId,
       name: entry.name,
       equipment: entry.equipment,
+      measure: entry.measure,
     });
     this.logSheetOpen.set(true);
   }
 
   protected openHistorySheet(entry: ExerciseBoardEntry): void {
-    this.historyContext.set({ id: entry.exerciseId, name: entry.name, equipment: entry.equipment });
+    this.historyContext.set({
+      id: entry.exerciseId,
+      name: entry.name,
+      equipment: entry.equipment,
+      measure: entry.measure,
+    });
     this.historySheetOpen.set(true);
   }
 
@@ -723,6 +733,8 @@ export class WorkoutsPageComponent {
       kind: entry.kind,
       equipment: entry.equipment,
       muscleGroups: entry.muscleGroups,
+      secondaryMuscles: entry.secondaryMuscles,
+      measure: entry.measure,
       isElite: entry.isElite,
       version: entry.version,
     });
@@ -755,13 +767,19 @@ export class WorkoutsPageComponent {
     this.pickerOpen.set(true);
   }
 
-  protected onExercisePicked(exercise: { id: string; name: string; equipment: Equipment }): void {
+  protected onExercisePicked(exercise: {
+    id: string;
+    name: string;
+    equipment: Equipment;
+    measure?: ExerciseMeasure;
+  }): void {
     this.pickerOpen.set(false);
     this.editingSet.set(null);
     this.logSheetContext.set({
       id: exercise.id,
       name: exercise.name,
       equipment: exercise.equipment,
+      measure: exercise.measure,
     });
     this.logSheetOpen.set(true);
   }

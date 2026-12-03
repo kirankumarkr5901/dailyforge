@@ -14,6 +14,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { WorkoutsApi } from '../../../core/workouts/workouts.api';
 import { ExerciseBoardEntry } from '../../../core/workouts/workouts.types';
+import { fieldOf } from '../../../core/workouts/measure';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfInputComponent } from '../../../shared/ui/df-input/df-input.component';
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
@@ -56,6 +57,8 @@ export class ExerciseTargetsSheetComponent {
   readonly saved = output<void>();
 
   protected readonly open = computed(() => this.context() !== null);
+  /** Reps, seconds or metres, from the exercise's type (owner request). */
+  protected readonly field = computed(() => fieldOf(this.context()?.entry.measure));
   protected readonly heading = computed(() => 'Targets — ' + (this.context()?.entry.name ?? ''));
 
   protected readonly sets = signal(0);

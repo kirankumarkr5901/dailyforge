@@ -51,9 +51,11 @@
     <p class="log-set__total">{{ computedTotal() }} kg total</p>
 
     <df-stepper-input
-      label="Reps"
+      [label]="field().label"
+      [suffix]="field().suffix"
       [min]="0"
-      [max]="100"
+      [max]="field().max"
+      [step]="field().step"
       [ngModel]="reps()"
       (ngModelChange)="reps.set($event)"
     />
@@ -61,7 +63,7 @@
     @if (!isEditing()) {
       <df-stepper-input
         label="Sets"
-        hint="Logs this same weight and reps that many times."
+        [hint]="'Logs this same weight and ' + field().label.toLowerCase() + ' that many times.'"
         [min]="1"
         [max]="20"
         [ngModel]="setCount()"
