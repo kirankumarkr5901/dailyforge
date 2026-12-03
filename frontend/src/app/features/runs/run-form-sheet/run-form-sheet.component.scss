@@ -40,8 +40,13 @@
   gap: var(--space-2);
 }
 
+.run-form__toggle-row--wrap {
+  flex-wrap: wrap;
+}
+
 .run-form__toggle {
   flex: 1;
+  min-height: var(--tap-min);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);

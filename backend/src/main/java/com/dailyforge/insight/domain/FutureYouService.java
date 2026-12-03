@@ -155,6 +155,8 @@ public class FutureYouService {
                 .collect(Collectors.groupingBy(WorkoutSet::getExerciseId));
         Map<UUID, Exercise> lifts = exercises.findAllById(byExercise.keySet()).stream()
                 .filter(e -> e.getKind() == ExerciseKind.STRENGTH)
+                // A hold or a carry has no one-rep max: seconds or metres aren't reps.
+                .filter(e -> e.getMeasure() == com.dailyforge.workout.domain.ExerciseMeasure.REPS)
                 .collect(Collectors.toMap(Exercise::getId, e -> e));
         byExercise.entrySet().stream()
                 .filter(e -> lifts.containsKey(e.getKey()))

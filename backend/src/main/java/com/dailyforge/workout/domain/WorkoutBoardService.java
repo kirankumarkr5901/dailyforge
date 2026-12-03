@@ -71,7 +71,9 @@ public class WorkoutBoardService {
             /** Present only when last time hit every target: time to go up in weight. */
             ProgressionCalculator.Suggestion progression,
             UUID planExerciseId,
-            Integer restSeconds) {}
+            Integer restSeconds,
+            /** No improvement in 2 weeks; never during or right after a deload week. */
+            boolean stalled) {}
 
     @Transactional(readOnly = true)
     public List<BoardExercise> board(UUID userId, WorkoutSession session) {
@@ -80,6 +82,8 @@ public class WorkoutBoardService {
 
         List<WorkoutSet> loggedSets = setService.setsFor(session.getId());
         boolean deloadWeek = deload.isDeload(userId, session.getOccurredOn());
+        // A deload is lighter on purpose: this week and the week after it never count as a stall.
+        boolean checkStalls = !deloadWeek && !deload.isDeload(userId, session.getOccurredOn().minusWeeks(1));
         Map<UUID, java.time.Instant> completedAt =
                 completions.findAllBySessionId(session.getId()).stream()
                         .collect(
@@ -130,7 +134,8 @@ public class WorkoutBoardService {
                                             .progression(userId, exercise, targetSets, targetReps, repsToProgress, session.getOccurredOn())
                                             .orElse(null),
                             pe == null ? null : pe.getId(),
-                            pe == null ? null : pe.getRestSeconds()));
+                            pe == null ? null : pe.getRestSeconds(),
+                            checkStalls && setService.stalled(userId, exercise, session.getOccurredOn())));
         }
         return board;
     }

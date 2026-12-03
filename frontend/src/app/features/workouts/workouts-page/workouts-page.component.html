@@ -97,6 +97,16 @@
           Deload week: the sets below are already halved. Use about 10% lighter weights and leave
           feeling fresh.
         </p>
+      } @else if (stalledNames().length >= 2) {
+        <div class="workouts-page__stall" role="status">
+          <p class="workouts-page__stall-text">
+            {{ stalledNames().join(', ') }} haven't improved in 2 weeks. A lighter week often gets
+            lifts moving again.
+          </p>
+          <button dfButton type="button" variant="secondary" (click)="setDeload(true)">
+            Make this a deload week
+          </button>
+        </div>
       }
     </div>
   }

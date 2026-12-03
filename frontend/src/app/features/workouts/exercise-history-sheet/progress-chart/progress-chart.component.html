@@ -1,7 +1,15 @@
 @if (points().length >= 2) {
   <figure class="chart">
     <figcaption class="chart__title">
-      {{ byReps() ? 'Best reps per session' : 'Heaviest set per session' }}
+      {{
+        byReps()
+          ? measure() === 'TIME'
+            ? 'Longest hold per session'
+            : measure() === 'DISTANCE'
+              ? 'Longest distance per session'
+              : 'Best reps per session'
+          : 'Heaviest set per session'
+      }}
     </figcaption>
     <p class="chart__readout" aria-live="polite">
       @if (selected() !== null) {

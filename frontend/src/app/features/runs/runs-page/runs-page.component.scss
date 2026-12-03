@@ -114,3 +114,132 @@
   color: var(--ink-muted);
   font-size: var(--text-xs);
 }
+
+/* Weekly load: km this week against last, the ~10% rule, 8 weeks of bars split by effort. */
+.runs-page__load {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.runs-page__load-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0);
+}
+
+.runs-page__load-km {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-variant-numeric: tabular-nums;
+}
+
+.runs-page__load-sub,
+.runs-page__load-hint {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.runs-page__load-warn {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--penalty);
+  border-radius: 6px;
+  background: var(--penalty-wash);
+  color: var(--penalty-ink);
+  font-size: var(--text-sm);
+}
+
+.runs-page__bars {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.runs-page__bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.runs-page__bar-track {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+  gap: 2px;
+  width: 100%;
+  max-width: 28px;
+  height: 72px;
+}
+
+.runs-page__bar-seg {
+  display: block;
+  width: 100%;
+  border-radius: 4px;
+}
+
+.runs-page__bar-seg--easy {
+  background: var(--done);
+}
+
+.runs-page__bar-seg--hard {
+  background: var(--heat-3);
+}
+
+.runs-page__bar-seg--unrated {
+  background: var(--line-strong);
+}
+
+.runs-page__bar-label {
+  color: var(--ink-faint);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.runs-page__bar--current .runs-page__bar-label {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.runs-page__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+}
+
+.runs-page__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.runs-page__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.runs-page__dot--easy {
+  background: var(--done);
+}
+
+.runs-page__dot--hard {
+  background: var(--heat-3);
+}
+
+.runs-page__dot--unrated {
+  background: var(--line-strong);
+}
+
+.runs-page__row-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}

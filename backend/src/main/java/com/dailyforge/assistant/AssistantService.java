@@ -246,7 +246,8 @@ public class AssistantService {
                     .orElseThrow();
             LocalDate last = list.stream().map(x -> x.getLoggedAt().atZone(ZoneOffset.UTC).toLocalDate()).max(LocalDate::compareTo).orElse(today);
             s.append("- ").append(e.getName()).append(": ").append(best.getTotalWeightKg().stripTrailingZeros().toPlainString())
-                    .append(" kg x ").append(best.getReps()).append(", ").append(list.size()).append(" sets, last ").append(last).append('\n');
+                    .append(e.getMeasure() == com.dailyforge.workout.domain.ExerciseMeasure.REPS ? " kg x " + best.getReps()
+                            : " kg for " + best.getReps() + " " + e.getMeasure().unit()).append(", ").append(list.size()).append(" sets, last ").append(last).append('\n');
         });
         s.append("Sets per muscle this week: ").append(volume.forWeekOf(userId, today).muscles().stream()
                 .map(m -> m.group() + " " + m.sets()).collect(Collectors.joining(", "))).append('\n');

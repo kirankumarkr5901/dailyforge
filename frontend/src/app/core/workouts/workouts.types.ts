@@ -135,6 +135,8 @@ export interface ExerciseBoardEntry {
   planExerciseId: string | null;
   /** Rest between sets for this exercise; null means the default rest. */
   restSeconds: number | null;
+  /** No better set in 2 weeks than in the 4 weeks before; never in or right after a deload. */
+  stalled?: boolean;
 }
 
 /** "Last time: 4 x 8 at 60 kg, every set on target. Try 62.5 kg." Weights are totals, as the board shows them. */

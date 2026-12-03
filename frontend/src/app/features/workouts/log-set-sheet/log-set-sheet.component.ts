@@ -22,7 +22,7 @@ import {
   WeightMode,
   WorkoutSet,
 } from '../../../core/workouts/workouts.types';
-import { ExerciseMeasure, fieldOf } from '../../../core/workouts/measure';
+import { ExerciseMeasure, fieldOf, setText } from '../../../core/workouts/measure';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
 import { DfStepperInputComponent } from '../../../shared/ui/df-stepper-input/df-stepper-input.component';
@@ -121,7 +121,13 @@ export class LogSetSheetComponent {
             addedWeight: seed.addedWeight ?? 0,
             reps: seed.reps,
           }
-        : { weight: 0, weightMode: 'COMBINED' as WeightMode, addedWeight: 0, reps: 8 };
+        : {
+            weight: 0,
+            weightMode: 'COMBINED' as WeightMode,
+            addedWeight: 0,
+            // A first hold starts at 30 s and a first carry at 20 m, not "8".
+            reps: this.measure() === 'TIME' ? 30 : this.measure() === 'DISTANCE' ? 20 : 8,
+          };
       this.weight.set(next.weight);
       this.weightMode.set(next.weightMode);
       this.addedWeight.set(next.addedWeight);
@@ -222,15 +228,20 @@ export class LogSetSheetComponent {
     this.closed.emit();
   }
 
-  /** "60 kg × 8", the way the card labels a set. */
+  /** "60 kg × 8" or "+10 kg · 45 s", the way the card labels a set. */
   private pendingLabel(): string {
+    const m = this.measure();
+    const timed = !!m && m !== 'REPS';
     if (this.isBodyweight()) {
-      return this.addedWeight() > 0
-        ? `BW + ${this.addedWeight()} kg × ${this.reps()}`
-        : `BW × ${this.reps()}`;
+      const added = this.addedWeight();
+      return setText(
+        added > 0 ? (timed ? `+${added} kg` : `BW + ${added} kg`) : timed ? null : 'BW',
+        this.reps(),
+        m,
+      );
     }
     const total = this.weightMode() === 'SINGLE' ? this.weight() * 2 : this.weight();
-    return `${total} kg × ${this.reps()}`;
+    return setText(timed && total === 0 ? null : `${total} kg`, this.reps(), m);
   }
 
   private messageFor(error: unknown): string {

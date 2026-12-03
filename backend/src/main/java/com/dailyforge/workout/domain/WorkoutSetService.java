@@ -228,6 +228,25 @@ public class WorkoutSetService {
                         exercise.getEquipment(), targetSets, bottom, top, last, sets.findOnDate(userId, exercise.getId(), last)));
     }
 
+    /** No better set in 2 weeks than in the 4 weeks before (see {@link StallDetector}). Cardio never stalls. */
+    @Transactional(readOnly = true)
+    public boolean stalled(UUID userId, Exercise exercise, LocalDate date) {
+        if (exercise.getKind() == ExerciseKind.CARDIO) {
+            return false;
+        }
+        LocalDate oldest = date.minusDays(StallDetector.WINDOW_DAYS + StallDetector.BASELINE_DAYS);
+        List<StallDetector.DatedSet> history = new java.util.ArrayList<>();
+        for (Object[] row : sets.findHistory(userId, exercise.getId())) {
+            LocalDate on = (LocalDate) row[1];
+            if (on.isBefore(oldest)) {
+                break; // newest first
+            }
+            WorkoutSet s = (WorkoutSet) row[0];
+            history.add(new StallDetector.DatedSet(on, s.getTotalWeightKg(), s.getReps()));
+        }
+        return StallDetector.stalled(history, date);
+    }
+
     /**
      * "Recent PR": the best set from the last day this exercise was done before
      * {@code date}. Doing chest press on Monday and again on Thursday, Thursday's card

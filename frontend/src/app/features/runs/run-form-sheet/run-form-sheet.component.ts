@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
@@ -26,7 +35,13 @@ const LONG_THRESHOLD_METRES = 10_000;
  */
 @Component({
   selector: 'df-run-form-sheet',
-  imports: [FormsModule, DfButtonComponent, DfInputComponent, DfSheetComponent, DfStepperInputComponent],
+  imports: [
+    FormsModule,
+    DfButtonComponent,
+    DfInputComponent,
+    DfSheetComponent,
+    DfStepperInputComponent,
+  ],
   templateUrl: './run-form-sheet.component.html',
   styleUrl: './run-form-sheet.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,6 +65,14 @@ export class RunFormSheetComponent {
   protected readonly seconds = signal(0);
   protected readonly type = signal<RunType>('TEMPO');
   protected readonly feltEffort = signal<number | null>(null);
+  /** 1–2 count as easy for the 80/20 share on the Runs page. */
+  protected readonly effortOptions = [
+    { value: 1, label: 'Very easy' },
+    { value: 2, label: 'Easy' },
+    { value: 3, label: 'Steady' },
+    { value: 4, label: 'Hard' },
+    { value: 5, label: 'All-out' },
+  ] as const;
   protected readonly note = signal('');
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
