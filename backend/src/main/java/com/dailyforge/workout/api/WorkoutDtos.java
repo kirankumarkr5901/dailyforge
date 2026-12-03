@@ -321,9 +321,11 @@ public final class WorkoutDtos {
                                 : new MuscleSetsResponse(m.group(), m.sets(), t.min(), t.max(), t.source());
                     })
                     .toList();
-            int reached = (int) rows.stream().filter(r -> r.min() != null && r.sets() >= r.min()).count();
+            // Muscles with no target (min 0) don't count either way.
+            int reached = (int) rows.stream().filter(r -> r.min() != null && r.min() > 0 && r.sets() >= r.min()).count();
+            int targeted = (int) targets.values().stream().filter(t -> t.min() > 0).count();
             return new WeeklyVolumeResponse(
-                    v.weekStart(), v.weekEnd(), rows, reached, targets.size(), pointsPerMuscle, allBonus);
+                    v.weekStart(), v.weekEnd(), rows, reached, targeted, pointsPerMuscle, allBonus);
         }
     }
 }

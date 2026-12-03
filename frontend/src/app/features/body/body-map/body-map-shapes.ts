@@ -1,90 +1,100 @@
 /**
- * The body map's drawing: one half of the body (the viewer's left), front and back, in a
- * 200 × 410 box; the other half is its mirror image. Each shape is a muscle (one of the
- * ten main muscles, tappable), `x` for a muscle with no weekly target (forearms, shins),
- * or `null` for tendon and skin. `a` is the fibre angle in degrees (90 = vertical).
+ * The body map's figure (owner request: drawn like their 5-day plan's map): a simple front
+ * and back figure in a 200 × 410 box each, every tracked muscle a shape. A shape is an
+ * ellipse `[cx, cy, rx, ry, rotation]` or a path; `m` mirrors it onto the other side.
  */
-export interface BodyShape {
-  readonly m: MainMuscle | 'x' | null;
-  readonly d: string;
-  readonly a?: number;
+export interface Shape {
+  readonly e?: readonly [number, number, number, number, number];
+  readonly d?: string;
+  readonly m?: boolean;
 }
 
-export type MainMuscle =
-  | 'chest'
-  | 'back'
-  | 'shoulders'
-  | 'biceps'
-  | 'triceps'
-  | 'quads'
-  | 'hamstrings'
-  | 'glutes'
-  | 'calves'
-  | 'core';
+const E = (cx: number, cy: number, rx: number, ry: number, rot = 0, m = false): Shape => ({
+  e: [cx, cy, rx, ry, rot],
+  m,
+});
 
-export const MAIN_MUSCLES: readonly MainMuscle[] = [
-  'chest',
-  'back',
-  'shoulders',
-  'biceps',
-  'triceps',
-  'core',
-  'quads',
-  'hamstrings',
-  'glutes',
-  'calves',
-];
-
-/** The silhouette under the muscles; its colour shows through the gaps as tendon. */
-export const BODY_OUTLINE =
-  'M100 50 L90 52 Q78 60 66 63 Q51 66 48 82 L46 108 L50 150 L44 196 L58 200 L64 150 L68 112 L70 152 Q73 176 74 192 Q66 226 68 264 Q71 290 78 300 Q70 326 74 352 L78 372 L72 394 Q84 402 94 396 L92 370 Q98 340 96 300 Q99 262 99 222 L100 200 Z';
-
-const FOREARM = 'M49 151 Q43 168 43 184 Q45 195 49 199 L55 199 Q59 180 61 162 Q60 152 57 150 Z';
-const UPPER_ARM = 'M55 107 Q49 120 49 134 Q51 145 57 148 Q63 138 65 122 Q64 111 59 105 Z';
-
-export const FRONT: readonly BodyShape[] = [
-  { m: 'back', a: 30, d: 'M90 54 Q80 60 70 63 L92 66 Z' },
-  { m: null, d: 'M92 51 L99 70 L96 71 L89 55 Z' },
-  { m: 'shoulders', a: 70, d: 'M69 64 Q55 66 51 82 Q50 96 55 104 Q62 92 69 84 Q75 74 79 68 Z' },
+/** The silhouette under the muscles. */
+export const BASE: readonly Shape[] = [
+  E(100, 30, 17, 21),
+  { d: 'M92 46h16v18H92z' },
   {
-    m: 'chest',
-    a: 15,
-    d: 'M81 68 Q90 66 99 69 L99 104 Q86 108 75 102 Q68 97 64 92 Q70 79 81 68 Z',
+    d: 'M68 66Q100 58 132 66L135 84Q132 120 126 150Q123 172 128 192H72Q77 172 74 150Q68 120 65 84Z',
   },
-  { m: 'biceps', a: 85, d: UPPER_ARM },
-  { m: 'x', a: 80, d: FOREARM },
-  { m: 'core', a: 60, d: 'M72 106 Q70 126 74 146 Q78 160 84 168 L86 112 Q80 108 72 106 Z' },
-  { m: 'core', a: 90, d: 'M88 108 L98.5 108 L98.5 121 L87.5 122 Q87 114 88 108 Z' },
-  { m: 'core', a: 90, d: 'M87.5 124 L98.5 123.5 L98.5 138 L87.5 138.5 Z' },
-  { m: 'core', a: 90, d: 'M87.5 140.5 L98.5 140 L98.5 155 L88 156 Z' },
-  { m: 'core', a: 90, d: 'M88 158 L98.5 157 L98.5 186 Q93 178 88 158 Z' },
-  { m: 'quads', a: 95, d: 'M78 194 Q68 226 70 262 Q73 280 81 287 Q79 250 82 210 Z' },
-  { m: 'quads', a: 92, d: 'M85 200 Q80 232 83 264 Q86 280 91 285 Q96 252 94 214 Q90 204 85 200 Z' },
-  { m: 'quads', a: 100, d: 'M95 252 Q98 270 96 291 Q90 293 87 284 Q93 268 95 252 Z' },
-  { m: 'quads', a: 100, d: 'M96 204 L99 206 L98.5 242 Q95 232 95 216 Z' },
-  { m: 'calves', a: 95, d: 'M78 306 Q72 330 76 354 Q80 362 83 360 Q83 334 84 310 Z' },
-  { m: 'x', a: 92, d: 'M86 306 Q91 334 88 362 L84.5 362 Q86 334 86 306 Z' },
+  E(60, 112, 11, 34, 8, true),
+  E(52, 170, 9, 30, 6, true),
+  E(47, 208, 7, 10, 0, true),
+  E(84, 240, 15, 52, 0, true),
+  E(83, 292, 10, 9, 0, true),
+  E(82, 330, 11, 40, -2, true),
+  E(81, 378, 12, 6, 0, true),
 ];
 
-export const BACK: readonly BodyShape[] = [
-  { m: 'back', a: 25, d: 'M99.5 53 L91 54 Q80 62 68 65 Q83 80 89 102 Q94 120 99.5 134 Z' },
-  { m: 'shoulders', a: 70, d: 'M67 66 Q54 68 51 84 Q50 97 55 104 Q63 90 71 80 Q71 72 67 66 Z' },
-  { m: 'back', a: 40, d: 'M73 81 Q67 90 67 100 Q75 104 86 100 Q84 88 79 80 Z' },
-  {
-    m: 'back',
-    a: 65,
-    d: 'M67 104 Q67 128 74 150 Q82 166 91 170 L97 168 Q95 140 91 121 Q88 108 86 103 Q76 107 67 104 Z',
-  },
-  { m: 'triceps', a: 90, d: UPPER_ARM },
-  { m: 'x', a: 80, d: FOREARM },
-  { m: 'glutes', a: 30, d: 'M78 172 Q72 180 74 192 L84 182 Q85 176 78 172 Z' },
-  { m: 'glutes', a: 25, d: 'M99 183 Q86 179 78 187 Q72 200 76 214 Q86 224 99 222 Z' },
-  { m: 'hamstrings', a: 95, d: 'M76 220 Q70 250 76 280 Q80 290 85 290 Q84 256 84 226 Z' },
-  { m: 'hamstrings', a: 88, d: 'M86 226 Q88 256 88 288 Q94 286 96 276 Q98 250 96 224 Z' },
-  { m: 'calves', a: 95, d: 'M77 298 Q70 318 74 338 Q80 344 85.5 340 L85.5 300 Z' },
-  { m: 'calves', a: 88, d: 'M88 300 L88 340 Q94 344 97 334 Q99 314 94 300 Z' },
-  { m: 'x', a: 92, d: 'M78 342 Q80 360 84 368 L91 368 Q95 356 96 337 Q89 346 78 342 Z' },
+export const FRONT: readonly (readonly [string, Shape])[] = [
+  ['upper_traps', { d: 'M93 56Q82 62 70 67L90 68Z', m: true }],
+  ['side_delts', E(60, 86, 7, 13, 0, true)],
+  ['front_delts', E(70, 80, 9, 12, 0, true)],
+  ['chest', { d: 'M99 70L78 71Q69 82 74 97Q85 109 99 104Z', m: true }],
+  ['biceps', E(59, 117, 8, 20, 8, true)],
+  ['forearms', E(52, 170, 7.5, 26, 6, true)],
+  ['obliques', { d: 'M87 110L76 104Q73 132 78 160L87 172Z', m: true }],
+  ['abs', { d: 'M89 108h22v64q0 8-11 8t-11-8z' }],
+  ['hip_flexors', { d: 'M80 178L96 187L95 197Z', m: true }],
+  ['quads', E(82, 240, 12, 42, 0, true)],
+  ['adductors', { d: 'M95 200Q90 224 94 254L99.5 252V200Z', m: true }],
+  ['tibialis', E(79, 324, 5, 27, 0, true)],
 ];
 
-/** Mirrors a shape onto the other half of the body. */
+export const BACK: readonly (readonly [string, Shape])[] = [
+  ['lats', { d: 'M88 96L69 90Q67 122 76 150L92 162Q89 130 88 96Z', m: true }],
+  ['upper_traps', { d: 'M100 50L84 61L69 68L87 75L100 70Z', m: true }],
+  ['mid_back', { d: 'M100 72L87 77L89 108L100 126Z', m: true }],
+  ['rear_delts', E(63, 82, 10, 11, 0, true)],
+  ['rotator_cuff', E(80, 89, 7.5, 6.5, 0, true)],
+  ['triceps', E(58, 117, 8, 20, 8, true)],
+  ['forearms', E(52, 170, 7.5, 26, 6, true)],
+  ['lower_back', { d: 'M100 128L91 121L90 170L100 178Z', m: true }],
+  ['glute_med', E(76, 182, 9, 8, 0, true)],
+  ['glutes', E(88, 200, 13, 15, 0, true)],
+  ['hamstrings', E(84, 252, 12, 34, 0, true)],
+  ['calves', E(82, 322, 10, 24, 0, true)],
+];
+
+/** The anatomy behind each muscle, shown under its name. */
+export const ANATOMY: Readonly<Record<string, string>> = {
+  chest: 'Pectoralis major, sternal and clavicular heads',
+  front_delts: 'Anterior deltoid',
+  side_delts: 'Lateral deltoid',
+  rear_delts: 'Posterior deltoid',
+  rotator_cuff: 'Infraspinatus, teres minor, supraspinatus',
+  upper_traps: 'Upper trapezius',
+  mid_back: 'Rhomboids, middle and lower trapezius',
+  lats: 'Latissimus dorsi, teres major',
+  lower_back: 'Erector spinae, quadratus lumborum',
+  biceps: 'Biceps brachii, brachialis',
+  triceps: 'Triceps brachii: long, lateral and medial heads',
+  forearms: 'Wrist flexors and extensors, brachioradialis',
+  abs: 'Rectus abdominis, transverse abdominis',
+  obliques: 'External and internal obliques',
+  hip_flexors: 'Iliopsoas',
+  quads: 'Vastus lateralis, medialis and intermedius; rectus femoris',
+  adductors: 'Adductor longus, brevis and magnus; gracilis',
+  glutes: 'Gluteus maximus',
+  glute_med: 'Gluteus medius and minimus, TFL',
+  hamstrings: 'Biceps femoris, semitendinosus, semimembranosus',
+  calves: 'Gastrocnemius, soleus',
+  tibialis: 'Tibialis anterior',
+};
+
+/** One colour per plan day, like bumper plates: red, blue, yellow, green, orange, then purple and teal. */
+export const DAY_COLOURS = [
+  '#e4002b',
+  '#1d5bd6',
+  '#e8a800',
+  '#12a150',
+  '#f06a1d',
+  '#8e44ad',
+  '#0e9aa7',
+];
+
 export const MIRROR = 'matrix(-1 0 0 1 200 0)';

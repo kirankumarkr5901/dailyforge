@@ -11,6 +11,7 @@ import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 
 import { WorkoutsApi } from '../../../core/workouts/workouts.api';
+import { muscleLabel } from '../muscle-groups';
 import { MuscleVolume, WeeklyVolume } from '../../../core/workouts/workouts.types';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
@@ -50,7 +51,7 @@ export class WeeklyVolumeCardComponent {
   });
 
   protected band(m: MuscleVolume): { left: number; width: number } | null {
-    if (m.min === null || m.max === null) return null;
+    if (m.min === null || m.max === null || m.min === 0) return null;
     return { left: (m.min / this.max()) * 100, width: ((m.max - m.min) / this.max()) * 100 };
   }
 
@@ -58,12 +59,15 @@ export class WeeklyVolumeCardComponent {
     return (sets / this.max()) * 100;
   }
 
+  protected readonly label = muscleLabel;
+
   protected reached(m: MuscleVolume): boolean {
-    return m.min !== null && m.sets >= m.min;
+    return m.min !== null && m.min > 0 && m.sets >= m.min;
   }
 
   protected status(m: MuscleVolume): string {
     if (m.min === null || m.max === null) return `${m.sets} sets`;
+    if (m.min === 0) return `${m.sets} sets (no target: your plan only helps this one)`;
     if (m.sets < m.min)
       return `${m.sets} sets, ${m.min - m.sets} to go for the ${m.min}–${m.max} target`;
     if (m.sets > m.max) return `${m.sets} sets, above the ${m.min}–${m.max} target`;

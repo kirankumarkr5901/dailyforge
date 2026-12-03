@@ -14,11 +14,13 @@
           class="volume__row"
           [class.volume__row--reached]="reached(m)"
           [disabled]="m.min === null"
-          [attr.aria-label]="m.group + ': ' + status(m) + (m.min !== null ? '. Change target' : '')"
+          [attr.aria-label]="
+            label(m.group) + ': ' + status(m) + (m.min !== null ? '. Change target' : '')
+          "
           [attr.title]="status(m)"
           (click)="edit(m)"
         >
-          <span class="volume__group">{{ m.group }}</span>
+          <span class="volume__group">{{ label(m.group) }}</span>
           <span class="volume__track" aria-hidden="true">
             @if (band(m); as b) {
               <span class="volume__zone" [style.left.%]="b.left" [style.width.%]="b.width"></span>
@@ -27,7 +29,7 @@
           </span>
           <span class="volume__count">
             {{ m.sets }}
-            @if (m.min !== null) {
+            @if (m.min !== null && m.min > 0) {
               <span class="volume__target">/{{ m.min }}</span>
             }
           </span>

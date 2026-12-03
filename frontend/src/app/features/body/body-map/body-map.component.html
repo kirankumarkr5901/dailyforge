@@ -21,108 +21,177 @@
       Try again
     </button>
   } @else if (volume()) {
-    <div class="map__figures" aria-hidden="true">
-      @for (side of ['f', 'b']; track side) {
-        <figure class="map__figure">
-          <svg class="map__svg" viewBox="0 0 200 410" focusable="false">
-            <defs>
-              @if (side === 'f') {
-                <radialGradient [attr.id]="shadeId" cx="0.38" cy="0.32" r="0.8">
-                  <stop offset="0" stop-color="#fff" stop-opacity="0.3" />
-                  <stop offset="0.5" stop-color="#fff" stop-opacity="0" />
-                  <stop offset="1" stop-color="#000" stop-opacity="0.2" />
-                </radialGradient>
-                <pattern [attr.id]="fibreId" width="3" height="3" patternUnits="userSpaceOnUse">
-                  <line
-                    x1="0"
-                    y1="0"
-                    x2="0"
-                    y2="3"
-                    stroke="#000"
-                    stroke-opacity="0.09"
-                    stroke-width="0.7"
+    @if (days().length > 0) {
+      <div class="map__days" role="group" aria-label="Plan days">
+        @for (d of days(); track d.index) {
+          <button
+            type="button"
+            class="map__day"
+            [attr.aria-pressed]="day() === d.index"
+            (click)="pickDay(d.index)"
+          >
+            <span class="map__dot" [style.background]="d.colour" aria-hidden="true"></span>
+            <span class="map__day-num">Day {{ d.index }}</span>
+            <span class="map__day-name">{{ d.label }}</span>
+          </button>
+        }
+      </div>
+    }
+
+    <div class="map__box">
+      <div class="map__mode">
+        <span>{{ mode() }}</span>
+        @if (day() !== null || exercise() !== null) {
+          <button type="button" class="map__all" (click)="wholeWeek()">Show this week</button>
+        }
+      </div>
+      <svg
+        class="map__svg"
+        viewBox="0 0 440 410"
+        role="group"
+        aria-label="Body map, front and back"
+      >
+        @for (side of ['f', 'b']; track side) {
+          <g [attr.transform]="side === 'f' ? 'translate(10 6)' : 'translate(230 6)'">
+            @for (s of base; track $index) {
+              @for (flip of halves(s); track flip) {
+                @if (s.e) {
+                  <ellipse
+                    class="map__base"
+                    [attr.cx]="s.e[0]"
+                    [attr.cy]="s.e[1]"
+                    [attr.rx]="s.e[2]"
+                    [attr.ry]="s.e[3]"
+                    [attr.transform]="ellipseTransform(s, flip)"
                   />
-                </pattern>
-              }
-              @for (s of side === 'f' ? front : back; track $index) {
-                <clipPath [attr.id]="clipId($any(side), $index)"><path [attr.d]="s.d" /></clipPath>
-              }
-            </defs>
-
-            <ellipse class="map__tendon" cx="100" cy="30" rx="16" ry="20" />
-            @for (flip of halves; track flip) {
-              <path
-                class="map__tendon"
-                [attr.d]="outline"
-                [attr.transform]="flip ? mirror : null"
-              />
-            }
-
-            @for (s of side === 'f' ? front : back; track $index; let i = $index) {
-              @for (flip of halves; track flip) {
-                <g
-                  class="map__shape"
-                  [attr.transform]="flip ? mirror : null"
-                  [attr.data-state]="stateOf(s.m)"
-                  [class.map__shape--target]="s.m !== null && s.m !== 'x'"
-                  [class.map__shape--selected]="s.m !== null && s.m === selected()"
-                  (click)="tap(s.m)"
-                >
-                  @if (s.m === null) {
-                    <path class="map__tendon" [attr.d]="s.d" />
-                  } @else {
-                    <path class="map__fill" [attr.d]="s.d" />
-                    <g [attr.clip-path]="clipUrl($any(side), i)">
-                      <rect
-                        x="-60"
-                        y="-60"
-                        width="320"
-                        height="530"
-                        [attr.fill]="fibreFill"
-                        [attr.transform]="fibreTransform(s)"
-                      />
-                    </g>
-                    <path [attr.d]="s.d" [attr.fill]="shadeFill" />
-                    <path class="map__edge" [attr.d]="s.d" />
-                  }
-                </g>
+                } @else {
+                  <path class="map__base" [attr.d]="s.d" [attr.transform]="flip ? mirror : null" />
+                }
               }
             }
-          </svg>
-          <figcaption class="map__caption">{{ side === 'f' ? 'Front' : 'Back' }}</figcaption>
-        </figure>
+            @for (item of side === 'f' ? front : back; track $index) {
+              @for (flip of halves(item[1]); track flip) {
+                @if (item[1].e; as e) {
+                  <ellipse
+                    class="map__mu"
+                    [class.map__mu--sel]="selected() === item[0]"
+                    [attr.cx]="e[0]"
+                    [attr.cy]="e[1]"
+                    [attr.rx]="e[2]"
+                    [attr.ry]="e[3]"
+                    [attr.transform]="ellipseTransform(item[1], flip)"
+                    [style.fill]="fill(item[0])"
+                    tabindex="0"
+                    role="button"
+                    [attr.aria-label]="label(item[0])"
+                    (click)="pickMuscle(item[0])"
+                    (keydown)="keyPick($event, item[0])"
+                  />
+                } @else {
+                  <path
+                    class="map__mu"
+                    [class.map__mu--sel]="selected() === item[0]"
+                    [attr.d]="item[1].d"
+                    [attr.transform]="flip ? mirror : null"
+                    [style.fill]="fill(item[0])"
+                    tabindex="0"
+                    role="button"
+                    [attr.aria-label]="label(item[0])"
+                    (click)="pickMuscle(item[0])"
+                    (keydown)="keyPick($event, item[0])"
+                  />
+                }
+              }
+            }
+            <text class="map__cap" x="100" y="400">{{ side === 'f' ? 'Front' : 'Back' }}</text>
+          </g>
+        }
+      </svg>
+      @if (highlightColour(); as c) {
+        <p class="map__key" aria-hidden="true">
+          <span class="map__dot" [style.background]="c"></span>Main target
+          <span class="map__dot map__dot--helps" [style.background]="c"></span>Helps
+        </p>
+      } @else {
+        <ul class="map__legend" aria-hidden="true">
+          <li><span class="map__swatch" data-state="none"></span>Not trained</li>
+          <li><span class="map__swatch" data-state="low"></span>Below target</li>
+          <li><span class="map__swatch" data-state="ok"></span>In range</li>
+          <li><span class="map__swatch" data-state="over"></span>Over max</li>
+          <li><span class="map__swatch" data-state="free"></span>No target</li>
+        </ul>
       }
     </div>
-
-    <ul class="map__legend" aria-hidden="true">
-      <li><span class="map__swatch" data-state="none"></span>Not trained</li>
-      <li><span class="map__swatch" data-state="low"></span>Below target</li>
-      <li><span class="map__swatch" data-state="ok"></span>In range</li>
-      <li><span class="map__swatch" data-state="over"></span>Over max</li>
-    </ul>
 
     @if (current(); as r) {
       <div class="map__detail" aria-live="polite">
         <div class="map__detail-head">
-          <h3 class="map__detail-name">{{ title(r.muscle) }}</h3>
+          <h3 class="map__detail-name">{{ label(r.muscle) }}</h3>
           <span class="map__pill" [attr.data-state]="r.state">{{ stateLabel(r.state) }}</span>
         </div>
-        <div class="map__bar" aria-hidden="true">
-          <span
-            class="map__band"
-            [style.left.%]="(r.min / scale(r)) * 100"
-            [style.width.%]="((r.max - r.min) / scale(r)) * 100"
-          ></span>
-          <span
-            class="map__bar-fill"
-            [attr.data-state]="r.state"
-            [style.width.%]="(r.sets / scale(r)) * 100"
-          ></span>
-        </div>
-        <p class="map__text">
-          <strong>{{ r.sets }} sets</strong> · target {{ r.min }}–{{ r.max }} a week.
-          {{ detail(r) }}
-        </p>
+        <p class="map__sci">{{ anatomy(r.muscle) }}</p>
+        @if (r.min > 0) {
+          <div class="map__bar" aria-hidden="true">
+            <span
+              class="map__band"
+              [style.left.%]="(r.min / scale(r)) * 100"
+              [style.width.%]="((r.max - r.min) / scale(r)) * 100"
+            ></span>
+            <span
+              class="map__bar-fill"
+              [attr.data-state]="r.state"
+              [style.width.%]="(r.sets / scale(r)) * 100"
+            ></span>
+          </div>
+          <p class="map__text">
+            <strong>{{ r.sets }} direct sets</strong> this week · target {{ r.min }}–{{ r.max }}.
+            {{ detail(r) }}
+          </p>
+        } @else {
+          <p class="map__text">
+            <strong>{{ r.sets }} direct sets</strong> this week. {{ detail(r) }}
+          </p>
+        }
+        @if (trainedBy(); as t) {
+          @if (t.main.length > 0 || t.helps.length > 0) {
+            <ul class="map__ex-list">
+              @for (l of t.main; track l.id) {
+                <li>
+                  <button
+                    type="button"
+                    class="map__ex"
+                    [attr.aria-pressed]="exercise() === l.id"
+                    (click)="pickExercise(l)"
+                  >
+                    <span class="map__tag" [style.background]="l.colour">{{ l.dayLabel }}</span>
+                    <span class="map__ex-name">{{ l.name }}</span>
+                    <span class="map__ex-sets">{{ l.setsReps }}</span>
+                    <span class="map__ex-role"
+                      >Main target{{ l.rest ? ', rest ' + l.rest + ' s' : '' }}</span
+                    >
+                  </button>
+                </li>
+              }
+              @for (l of t.helps; track l.id) {
+                <li>
+                  <button
+                    type="button"
+                    class="map__ex"
+                    [attr.aria-pressed]="exercise() === l.id"
+                    (click)="pickExercise(l)"
+                  >
+                    <span class="map__tag" [style.background]="l.colour">{{ l.dayLabel }}</span>
+                    <span class="map__ex-name">{{ l.name }}</span>
+                    <span class="map__ex-sets">{{ l.setsReps }}</span>
+                    <span class="map__ex-role">Helps</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else if (plan()) {
+            <p class="map__muted">Nothing in your plan trains this muscle.</p>
+          }
+        }
       </div>
     }
 
@@ -133,20 +202,18 @@
           class="map__chip"
           [attr.data-state]="r.state"
           [attr.aria-pressed]="selected() === r.muscle"
-          [attr.aria-label]="
-            title(r.muscle) + ': ' + r.sets + ' of ' + r.min + ' sets, ' + stateLabel(r.state)
-          "
-          (click)="selected.set(r.muscle)"
+          [attr.aria-label]="label(r.muscle) + ': ' + r.sets + ' sets, ' + stateLabel(r.state)"
+          (click)="pickMuscle(r.muscle)"
         >
           <span class="map__chip-dot" aria-hidden="true"></span>
-          {{ title(r.muscle) }}
-          <span class="map__chip-count">{{ r.sets }}/{{ r.min }}</span>
+          {{ label(r.muscle) }}
+          <span class="map__chip-count">{{ r.min > 0 ? r.sets + '/' + r.min : r.sets }}</span>
         </button>
       }
     </div>
 
     <p class="map__muted">
-      {{ reached() }} of {{ rows().length }} muscles at target.
+      {{ reached() }} of {{ targeted().length }} muscles at target.
       @if (volume()!.allBonus) {
         All of them pays {{ volume()!.allBonus }} bonus pts.
       }
@@ -161,7 +228,7 @@
           @for (r of behind(); track r.muscle) {
             <li class="map__gap">
               <span class="map__chip-dot" [attr.data-state]="r.state" aria-hidden="true"></span>
-              <span class="map__gap-name">{{ title(r.muscle) }}</span>
+              <span class="map__gap-name">{{ label(r.muscle) }}</span>
               <span class="map__gap-note">
                 {{ r.state === 'none' ? 'missed' : r.sets + ' of ' + r.min }} ·
                 {{ r.min - r.sets }} to go
@@ -171,7 +238,7 @@
           @for (r of over(); track r.muscle) {
             <li class="map__gap">
               <span class="map__chip-dot" data-state="over" aria-hidden="true"></span>
-              <span class="map__gap-name">{{ title(r.muscle) }}</span>
+              <span class="map__gap-name">{{ label(r.muscle) }}</span>
               <span class="map__gap-note"
                 >{{ r.sets }} sets, {{ r.sets - r.max }} over the max</span
               >
