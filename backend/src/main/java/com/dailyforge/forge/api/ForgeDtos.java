@@ -123,7 +123,9 @@ public final class ForgeDtos {
             int lengthDays,
             int daysCompleted,
             /** Hard mode restart: the day number that was missed or left partial; null otherwise. */
-            Integer failedDayNumber) {}
+            Integer failedDayNumber,
+            /** That run's own final stats (owner request: shown here, not carried into the next). */
+            List<StatResponse> stats) {}
 
     /** This week's boss: beat it by finishing every quest in its area this week. */
     public record BossResponse(
@@ -165,8 +167,12 @@ public final class ForgeDtos {
                                                 p.getStatus() == com.dailyforge.forge.domain.ForgeProgramStatus.RESTARTED
                                                         ? (int) (p.lastCountedDay().toEpochDay() - p.getStartDate().toEpochDay()) + 1
                                                         : null;
+                                        Map<ForgeArea, Integer> own = progress.programStats().getOrDefault(p.getId(), Map.of());
                                         return new FinishedProgramResponse(
-                                                p.getId(), p.getStatus(), p.getStartDate(), p.getEndDate(), days.size(), completed, failedDay);
+                                                p.getId(), p.getStatus(), p.getStartDate(), p.getEndDate(), days.size(), completed, failedDay,
+                                                Arrays.stream(ForgeArea.values())
+                                                        .map(a -> new StatResponse(a, own.getOrDefault(a, 0)))
+                                                        .toList());
                                     })
                             .orElse(null);
 

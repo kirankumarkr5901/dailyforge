@@ -415,13 +415,24 @@ public class ForgeService {
                         .map(q -> new QuestFact(q.getProgramId(), q.getQuestDate(), areaOf(byCode, q), q.getXp(), q.isDone()))
                         .toList();
         Progress base = ForgeProgressCalculator.compute(all, facts, today, settings);
-        Map<ForgeArea, Integer> bossXp = bosses.defeatedXpByArea(userId);
+        Map<UUID, Map<ForgeArea, Integer>> bossXp = bosses.defeatedXpByProgramAndArea(userId);
         if (bossXp.isEmpty()) {
             return base;
         }
-        Map<ForgeArea, Integer> stats = new java.util.EnumMap<>(base.stats());
-        bossXp.forEach((area, xp) -> stats.merge(area, xp, Integer::sum));
-        int total = base.totalXp() + bossXp.values().stream().mapToInt(Integer::intValue).sum();
+        // A defeated boss adds its XP to the total (lifetime) and to its own program's stats.
+        Map<UUID, Map<ForgeArea, Integer>> programStats = new java.util.HashMap<>();
+        base.programStats().forEach((id, stats) -> {
+            Map<ForgeArea, Integer> merged = new java.util.EnumMap<>(stats);
+            bossXp.getOrDefault(id, Map.of()).forEach((area, xp) -> merged.merge(area, xp, Integer::sum));
+            programStats.put(id, merged);
+        });
+        int total = base.totalXp() + bossXp.values().stream()
+                .flatMap(m -> m.values().stream()).mapToInt(Integer::intValue).sum();
+        UUID shownProgram = all.stream().filter(ForgeProgram::isActive).findFirst()
+                .or(() -> all.isEmpty() ? Optional.empty() : Optional.of(all.get(all.size() - 1)))
+                .map(ForgeProgram::getId)
+                .orElse(null);
+        Map<ForgeArea, Integer> stats = shownProgram == null ? base.stats() : programStats.getOrDefault(shownProgram, base.stats());
         return new Progress(
                 total,
                 LevelCurve.levelFor(total, settings.levelBase(), settings.levelExponent()),
@@ -429,7 +440,8 @@ public class ForgeService {
                 base.bestStreak(),
                 stats,
                 base.daysCompleted(),
-                base.days());
+                base.days(),
+                programStats);
     }
 
     private Overview buildOverview(UUID userId, LocalDate today) {

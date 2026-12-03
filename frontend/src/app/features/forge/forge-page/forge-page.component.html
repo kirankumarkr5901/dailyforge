@@ -100,6 +100,15 @@
           <p class="forge__lede">
             You completed {{ last.daysCompleted }} of {{ last.lengthDays }} days. Ready for another run?
           </p>
+          @if (last.stats?.length) {
+            <h2 class="forge__section">That run's stats</h2>
+            <div class="forge__panel">
+              <df-forge-stats [stats]="last.stats!" />
+            </div>
+            <p class="forge__lede">
+              A new program starts its stats at 0. Your level, XP and best streak carry on.
+            </p>
+          }
         } @else {
           <p class="forge__lede">
             Sixty-six days to rebuild how you live.
@@ -142,10 +151,14 @@
       </div>
     }
 
-    <h2 class="forge__section">Stats</h2>
-    <div class="forge__panel">
-      <df-forge-stats [stats]="forge.profile.stats" [focusAreas]="program()?.focusAreas ?? []" />
-    </div>
+    <!-- This program's stats (owner request: each program starts at 0); a finished
+         run's show in its summary above instead. -->
+    @if (program()) {
+      <h2 class="forge__section">Stats</h2>
+      <div class="forge__panel">
+        <df-forge-stats [stats]="forge.profile.stats" [focusAreas]="program()?.focusAreas ?? []" />
+      </div>
+    }
 
     @if (program() && session.editingEnabled()) {
       <div class="forge__footer">
