@@ -17,7 +17,11 @@ const PAD = { top: 16, right: 12, bottom: 22, left: 36 };
 
 function shortDate(date: LogicalDate): string {
   const [y, m, d] = date.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
 }
 
 /**
@@ -44,7 +48,9 @@ export class ProgressChartComponent {
 
   /** Reps when every set is plain bodyweight; otherwise the weight. */
   protected readonly byReps = computed(
-    () => this.equipment() === 'BODYWEIGHT' && this.entries().every((e) => (e.set.addedWeight ?? 0) === 0),
+    () =>
+      this.equipment() === 'BODYWEIGHT' &&
+      this.entries().every((e) => (e.set.addedWeight ?? 0) === 0),
   );
 
   private readonly best = computed(() => {
@@ -52,11 +58,17 @@ export class ProgressChartComponent {
     for (const e of this.entries()) {
       const value = this.byReps() ? e.set.reps : e.set.totalWeightKg;
       const current = perDay.get(e.date);
-      if (!current || value > current.value || (value === current.value && e.set.reps > current.reps)) {
+      if (
+        !current ||
+        value > current.value ||
+        (value === current.value && e.set.reps > current.reps)
+      ) {
         perDay.set(e.date, { value, reps: e.set.reps });
       }
     }
-    return [...perDay.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([date, v]) => ({ date, ...v }));
+    return [...perDay.entries()]
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([date, v]) => ({ date, ...v }));
   });
 
   protected readonly scale = computed(() => {
@@ -84,7 +96,9 @@ export class ProgressChartComponent {
   });
 
   protected readonly path = computed(() =>
-    this.points().map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '),
+    this.points()
+      .map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+      .join(' '),
   );
 
   /** Three horizontal guides: bottom, middle, top of the scale. */
@@ -106,7 +120,9 @@ export class ProgressChartComponent {
     return `Best set per session, from ${first.value}${unit} on ${shortDate(first.date)} to ${last.value}${unit} on ${shortDate(last.date)}.`;
   });
 
-  protected readonly firstLabel = computed(() => (this.points().length ? shortDate(this.points()[0].date) : ''));
+  protected readonly firstLabel = computed(() =>
+    this.points().length ? shortDate(this.points()[0].date) : '',
+  );
   protected readonly lastLabel = computed(() => {
     const pts = this.points();
     return pts.length ? shortDate(pts[pts.length - 1].date) : '';

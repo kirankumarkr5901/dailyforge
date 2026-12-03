@@ -16,6 +16,11 @@ public class AiAccess {
         this.users = users;
     }
 
+    /** Named on the server's list (not just "everyone, because no list is set"). */
+    public boolean invited(UUID userId) {
+        return !props.allowedEmails().isEmpty() && allows(userId);
+    }
+
     public boolean allows(UUID userId) {
         if (props.allowedEmails().isEmpty()) {
             return true;

@@ -59,6 +59,7 @@ public class ExerciseController {
                         request.kind(),
                         request.equipment(),
                         request.muscleGroups() != null ? request.muscleGroups() : List.of(),
+                        request.secondaryMuscles() != null ? request.secondaryMuscles() : List.of(),
                         Boolean.TRUE.equals(request.isElite()));
         return ExerciseResponse.of(exercise, userId);
     }
@@ -73,7 +74,8 @@ public class ExerciseController {
         StaleWrite.check(ifMatch, exercises.requireOwned(id, userId).getVersion(), "That exercise");
         Exercise exercise =
                 exercises.update(
-                        id, userId, request.name(), request.kind(), request.equipment(), request.muscleGroups(), request.isElite());
+                        id, userId, request.name(), request.kind(), request.equipment(), request.muscleGroups(),
+                        request.secondaryMuscles(), request.isElite());
         return ExerciseResponse.of(exercise, userId);
     }
 

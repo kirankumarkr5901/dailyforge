@@ -10,13 +10,30 @@
         Tap a point to read it.
       }
     </p>
-    <svg class="chart__svg" [attr.viewBox]="'0 0 ' + W + ' ' + H" role="img" [attr.aria-label]="summary()">
+    <svg
+      class="chart__svg"
+      [attr.viewBox]="'0 0 ' + W + ' ' + H"
+      role="img"
+      [attr.aria-label]="summary()"
+    >
       @for (g of gridlines(); track g.y) {
-        <line class="chart__grid" [attr.x1]="PAD.left" [attr.x2]="W - PAD.right" [attr.y1]="g.y" [attr.y2]="g.y" />
-        <text class="chart__axis" [attr.x]="PAD.left - 6" [attr.y]="g.y + 3" text-anchor="end">{{ g.label }}</text>
+        <line
+          class="chart__grid"
+          [attr.x1]="PAD.left"
+          [attr.x2]="W - PAD.right"
+          [attr.y1]="g.y"
+          [attr.y2]="g.y"
+        />
+        <text class="chart__axis" [attr.x]="PAD.left - 6" [attr.y]="g.y + 3" text-anchor="end">
+          {{ g.label }}
+        </text>
       }
-      <text class="chart__axis" [attr.x]="PAD.left" [attr.y]="H - 6" text-anchor="start">{{ firstLabel() }}</text>
-      <text class="chart__axis" [attr.x]="W - PAD.right" [attr.y]="H - 6" text-anchor="end">{{ lastLabel() }}</text>
+      <text class="chart__axis" [attr.x]="PAD.left" [attr.y]="H - 6" text-anchor="start">
+        {{ firstLabel() }}
+      </text>
+      <text class="chart__axis" [attr.x]="W - PAD.right" [attr.y]="H - 6" text-anchor="end">
+        {{ lastLabel() }}
+      </text>
 
       <path class="chart__line" [attr.d]="path()" />
       @for (p of points(); track p.date; let i = $index) {

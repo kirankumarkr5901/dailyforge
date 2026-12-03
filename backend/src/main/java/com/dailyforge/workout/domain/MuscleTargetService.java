@@ -90,11 +90,15 @@ public class MuscleTargetService {
     private boolean due(UUID userId) {
         List<Timestamp> latest = jdbc.queryForList(
                 "SELECT MAX(updated_at) FROM muscle_target WHERE user_id = ? AND source <> 'USER'", Timestamp.class, userId);
-        Integer stored = jdbc.queryForObject("SELECT COUNT(*) FROM muscle_target WHERE user_id = ?", Integer.class, userId);
-        if (stored == null || stored < MainMuscles.ALL.size()) {
-            return true;
-        }
         Timestamp t = latest.isEmpty() ? null : latest.get(0);
+        if (t == null) {
+            // Never checked: start from the plan-based defaults (owner decision) and let the
+            // first AI check come a month from now, rather than overriding them on day one.
+            current(userId).values().stream()
+                    .filter(x -> "DEFAULT".equals(x.source()))
+                    .forEach(x -> upsert(userId, x.muscle(), x.min(), x.max(), "DEFAULT"));
+            return false;
+        }
         return t != null && t.toInstant().isBefore(Instant.now().minus(REFRESH_DAYS, ChronoUnit.DAYS));
     }
 
@@ -102,7 +106,7 @@ public class MuscleTargetService {
     public Map<String, Target> set(UUID userId, String muscle, int min, int max) {
         String m = MainMuscles.of(muscle);
         if (!MainMuscles.ALL.contains(m)) {
-            throw ApiException.outOfRange("muscle", "Targets are for the ten main muscles.");
+            throw ApiException.outOfRange("muscle", "Targets are for the tracked muscles.");
         }
         if (min < 1 || min > 40 || max < min || max > 50) {
             throw ApiException.outOfRange("min", "Use a minimum of 1 to 40 sets and a maximum at or above it.");
@@ -121,8 +125,8 @@ public class MuscleTargetService {
         MainMuscles.ALL.forEach(m -> perMuscle.put(m, 0));
         for (WorkoutSet s : recent) {
             Exercise e = byId.get(s.getExerciseId());
-            if (e != null && e.getKind() != ExerciseKind.CARDIO && !e.getMuscleGroups().isEmpty()) {
-                perMuscle.computeIfPresent(MainMuscles.of(e.getMuscleGroups().get(0)), (k, v) -> v + 1);
+            if (e != null && e.getKind() != ExerciseKind.CARDIO) {
+                e.getMuscleGroups().forEach(m -> perMuscle.computeIfPresent(m, (k, v) -> v + 1));
             }
         }
         long trainingDays = sets.findTrainingDays(userId, from, today).size();
@@ -140,12 +144,15 @@ public class MuscleTargetService {
         facts.append("Average sets per week, last 4 weeks:\n");
         perMuscle.forEach((m, n) -> facts.append("- ").append(m).append(": ").append(Math.round(n / 4.0 * 10) / 10.0).append('\n'));
 
-        String prompt = "You are a strength coach. Set a realistic weekly hard-set target range (min-max) for each main "
-                + "muscle for THIS person: enough to progress, not more than they can recover from or fit into their "
-                + "training days. Big muscles (chest, back, quads) usually need more than small ones (biceps, calves), "
-                + "and indirect work counts for small ones. Beginners need less; someone training 2 days a week can't "
-                + "hit what someone training 5 days can. Start from what they do now and raise it gradually. "
-                + "min 2-25, max at least min+2 and at most 30. note: one sentence on the reasoning.\n\n" + facts;
+        String prompt = "You are a strength coach. Set a realistic weekly hard-set target range (min-max) for each of these "
+                + "muscles for THIS person: enough to progress, not more than they can recover from or fit into their "
+                + "training days. Only DIRECT sets count (an exercise's main muscles), so muscles that get plenty of "
+                + "indirect work (upper traps, lower back, hip flexors, front delts) can have low or zero minimums. Big "
+                + "muscles (chest, lats, quads, hamstrings) usually need more. Beginners need less; someone training 2 days "
+                + "a week can't hit what someone training 5 days can. Start from what they do now and raise it gradually. "
+                + "min 0-25 (0 means no target), max at least min+2 and at most 30. note: one sentence on the reasoning.\n"
+                + "Muscles: " + String.join(", ", MainMuscles.ALL.stream().map(m -> m + " (" + MainMuscles.label(m) + ")").toList())
+                + "\n\n" + facts;
         Map<String, Object> target = new LinkedHashMap<>();
         target.put("muscle", enumOf(MainMuscles.ALL));
         target.put("min", integer());
@@ -163,8 +170,8 @@ public class MuscleTargetService {
             if (!MainMuscles.ALL.contains(m) || "USER".equals(mine.get(m).source())) {
                 continue;
             }
-            int min = Math.max(2, Math.min(25, t.path("min").asInt(0)));
-            int max = Math.max(min + 1, Math.min(30, t.path("max").asInt(min + 4)));
+            int min = Math.max(0, Math.min(25, t.path("min").asInt(0)));
+            int max = Math.max(Math.max(min + 1, 2), Math.min(30, t.path("max").asInt(min + 4)));
             upsert(userId, m, min, max, "AI");
         }
         // Any muscle the AI skipped is stored at its default, so it isn't asked again until the next check.

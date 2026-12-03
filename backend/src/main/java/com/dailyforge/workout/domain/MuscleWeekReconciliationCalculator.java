@@ -61,16 +61,22 @@ public class MuscleWeekReconciliationCalculator implements ReconciliationCalcula
         RuleConfig all = ruleConfigs.getSystemDefault("MUSCLE_TARGET_ALL");
         List<DesiredEntry> out = new ArrayList<>();
         int reached = 0;
+        int targeted = 0;
         for (String m : MainMuscles.ALL) {
+            // A muscle with no target (min 0) neither pays nor holds back "every muscle".
+            if (mine.get(m).min() <= 0) {
+                continue;
+            }
+            targeted++;
             if (done.getOrDefault(m, 0) >= mine.get(m).min()) {
                 reached++;
                 if (each.enabled() && each.getInt("points") > 0) {
                     out.add(new DesiredEntry(week, PointsCategory.WORKOUT, "MUSCLE_TARGET", each.getInt("points"),
-                            SOURCE_TYPE, idFor(scope.userId(), week, m), "Weekly sets hit: " + m));
+                            SOURCE_TYPE, idFor(scope.userId(), week, m), "Weekly sets hit: " + MainMuscles.label(m)));
                 }
             }
         }
-        if (reached == MainMuscles.ALL.size() && all.enabled() && all.getInt("points") > 0) {
+        if (targeted > 0 && reached == targeted && all.enabled() && all.getInt("points") > 0) {
             out.add(new DesiredEntry(week, PointsCategory.WORKOUT, "MUSCLE_TARGET_ALL", all.getInt("points"),
                     SOURCE_TYPE, idFor(scope.userId(), week, "ALL"), "Every muscle hit its weekly sets"));
         }

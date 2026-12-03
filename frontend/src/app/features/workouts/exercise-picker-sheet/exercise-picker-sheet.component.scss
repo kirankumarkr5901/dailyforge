@@ -136,3 +136,15 @@
   gap: var(--space-1);
   color: var(--heat-2);
 }
+
+/* Helps (indirect): a dashed outline, so main and helps read apart at a glance. */
+.exercise-picker__muscle-chip--helps {
+  border-style: dashed;
+  border-color: var(--heat-2);
+}
+
+.exercise-picker__muscle-chip small {
+  margin-left: 4px;
+  font-size: 0.75em;
+  opacity: 0.8;
+}

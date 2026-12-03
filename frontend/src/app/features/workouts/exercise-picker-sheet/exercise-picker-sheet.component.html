@@ -13,17 +13,24 @@
           <li>
             <button type="button" class="exercise-picker__result" (click)="select(exercise)">
               <span class="exercise-picker__result-main">
-                <span class="exercise-picker__result-name" [class.exercise-picker__result-name--elite]="exercise.isElite">
+                <span
+                  class="exercise-picker__result-name"
+                  [class.exercise-picker__result-name--elite]="exercise.isElite"
+                >
                   {{ exercise.name }}
                   @if (exercise.isElite) {
                     <lucide-icon [img]="starIcon" [size]="14" aria-hidden="true" />
                   }
                 </span>
                 @if (exercise.muscleGroups.length > 0) {
-                  <span class="exercise-picker__result-muscles">{{ exercise.muscleGroups.join(', ') }}</span>
+                  <span class="exercise-picker__result-muscles">{{
+                    labels(exercise.muscleGroups)
+                  }}</span>
                 }
               </span>
-              <df-chip tone="equipment" [equipment]="equipmentTone(exercise.equipment)">{{ equipmentLabel(exercise.equipment) }}</df-chip>
+              <df-chip tone="equipment" [equipment]="equipmentTone(exercise.equipment)">{{
+                equipmentLabel(exercise.equipment)
+              }}</df-chip>
             </button>
           </li>
         }
@@ -36,7 +43,12 @@
       <div class="exercise-picker__create">
         <p class="exercise-picker__create-hint">No match — create it:</p>
         <div class="exercise-picker__create-row">
-          <df-select label="Type" [options]="kindOptions" [ngModel]="newKind()" (ngModelChange)="newKind.set($event)" />
+          <df-select
+            label="Type"
+            [options]="kindOptions"
+            [ngModel]="newKind()"
+            (ngModelChange)="newKind.set($event)"
+          />
           <df-select
             label="Equipment"
             [options]="equipmentOptions"
@@ -46,17 +58,24 @@
         </div>
 
         <div class="exercise-picker__muscle-field">
-          <span class="exercise-picker__muscle-label">Muscles targeted</span>
+          <span class="exercise-picker__muscle-label"
+            >Muscles: tap once for main, twice for helps</span
+          >
           <div class="exercise-picker__muscle-chips">
-            @for (group of muscleGroupOptions; track group) {
+            @for (m of muscleOptions; track m.key) {
               <button
                 type="button"
                 class="exercise-picker__muscle-chip"
-                [class.exercise-picker__muscle-chip--selected]="newMuscleGroups().includes(group)"
-                [attr.aria-pressed]="newMuscleGroups().includes(group)"
-                (click)="toggleMuscleGroup(group)"
+                [class.exercise-picker__muscle-chip--selected]="newMuscleGroups().includes(m.key)"
+                [class.exercise-picker__muscle-chip--helps]="newSecondary().includes(m.key)"
+                (click)="toggleMuscleGroup(m.key)"
               >
-                {{ group }}
+                {{ m.label }}
+                @if (newMuscleGroups().includes(m.key)) {
+                  <small>main</small>
+                } @else if (newSecondary().includes(m.key)) {
+                  <small>helps</small>
+                }
               </button>
             }
           </div>

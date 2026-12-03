@@ -1,13 +1,13 @@
-/* Phone first: the two figures sit side by side even at 360px; text stacks under them. */
+/* Phone first: front and back side by side in one drawing; the panel stacks under it. */
 :host {
   display: block;
   /* Muscle states: the app's heat and done colours; untrained is a warm grey of the ink. */
+  --bm-body: color-mix(in srgb, var(--ink-faint) 16%, var(--surface-raised));
   --bm-none: color-mix(in srgb, var(--ink-faint) 38%, var(--surface-raised));
-  --bm-low: var(--heat-1);
+  --bm-low: var(--heat-2);
   --bm-ok: var(--done);
   --bm-over: var(--heat-3);
-  --bm-tendon: color-mix(in srgb, var(--ink-faint) 14%, var(--surface-raised));
-  --bm-edge: color-mix(in srgb, var(--ink-faint) 55%, var(--surface-raised));
+  --bm-free: color-mix(in srgb, var(--ink) 14%, var(--surface-raised));
 }
 
 .map {
@@ -30,8 +30,7 @@
 }
 
 .map__week,
-.map__muted,
-.map__caption {
+.map__muted {
   color: var(--ink-muted);
   font-size: var(--text-sm);
 }
@@ -40,67 +39,146 @@
   margin: 0;
 }
 
-.map__figures {
+/* The plan's days, each with its colour: two a row on a phone, all in a row when wide. */
+.map__days {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-1);
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: var(--space-2);
 }
 
-.map__figure {
+.map__day {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-  margin: 0;
+  align-items: flex-start;
+  min-height: 44px;
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md, 10px);
+  background: var(--surface-sunken);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--surface);
+  }
 }
 
-.map__caption {
+.map__day-num {
+  color: inherit;
   font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.map__day-name {
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+}
+
+.map__dot {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+
+.map__dot--helps {
+  margin-left: var(--space-3);
+  opacity: 0.45;
+}
+
+.map__day .map__dot {
+  margin-bottom: 2px;
+}
+
+.map__box {
+  padding: var(--space-2) var(--space-2) var(--space-1);
+  border-radius: var(--radius-md, 12px);
+  background: var(--surface-sunken);
+}
+
+.map__mode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 2px 4px 6px;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.map__all {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
 }
 
 .map__svg {
   display: block;
   width: 100%;
-  max-width: 200px;
   height: auto;
 }
 
-.map__tendon {
-  fill: var(--bm-tendon);
+.map__base {
+  fill: var(--bm-body);
 }
 
-.map__shape--target {
+.map__mu {
+  stroke: var(--surface-sunken);
+  stroke-width: 1.2;
   cursor: pointer;
+  transition: fill 0.25s;
+
+  &:hover {
+    stroke: var(--ink);
+    stroke-width: 1.6;
+  }
+
+  &:focus-visible {
+    outline: none;
+    stroke: var(--ink);
+    stroke-width: 2.4;
+  }
 }
 
-.map__fill {
-  fill: var(--bm-none);
-  transition: fill 0.2s ease;
-}
-
-[data-state='low'] > .map__fill {
-  fill: var(--bm-low);
-}
-
-[data-state='ok'] > .map__fill {
-  fill: var(--bm-ok);
-}
-
-[data-state='over'] > .map__fill {
-  fill: var(--bm-over);
-}
-
-.map__edge {
-  fill: none;
-  stroke: var(--bm-edge);
-  stroke-width: 0.6;
-}
-
-.map__shape--selected > .map__edge {
+.map__mu--sel {
   stroke: var(--ink);
-  stroke-width: 2;
+  stroke-width: 2.4;
+}
+
+.map__cap {
+  fill: var(--ink-muted);
+  font-size: 12px;
+  text-anchor: middle;
+}
+
+.map__key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0;
+  padding: 4px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map__mu {
+    transition: none;
+  }
 }
 
 .map__legend {
@@ -146,6 +224,68 @@
 [data-state='over'] > .map__chip-dot,
 .map__chip-dot[data-state='over'] {
   background: var(--bm-over);
+}
+
+[data-state='free'].map__swatch,
+[data-state='free'] > .map__chip-dot {
+  background: var(--bm-free);
+}
+
+.map__sci {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+/* The plan exercises that train the chosen muscle: tap one to light up its muscles. */
+.map__ex-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.map__ex {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 2px var(--space-2);
+  align-items: baseline;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
+.map__tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.map__ex-sets {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.map__ex-role {
+  grid-column: 2 / 4;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
 }
 
 .map__detail {

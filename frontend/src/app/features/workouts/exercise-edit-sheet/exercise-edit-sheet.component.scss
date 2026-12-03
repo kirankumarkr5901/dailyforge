@@ -75,3 +75,15 @@
   color: var(--ink-muted);
   font-size: var(--text-xs);
 }
+
+/* Helps (indirect): a dashed outline, so main and helps read apart at a glance. */
+.exercise-edit__muscle-chip--helps {
+  border-style: dashed;
+  border-color: var(--heat-2);
+}
+
+.exercise-edit__muscle-chip small {
+  margin-left: 4px;
+  font-size: 0.75em;
+  opacity: 0.8;
+}

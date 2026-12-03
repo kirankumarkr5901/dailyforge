@@ -44,9 +44,13 @@ public class Exercise {
     @Column(name = "equipment", nullable = false, length = 12)
     private Equipment equipment;
 
-    /** Comma-joined; short, display-only, never queried by individual group. */
+    /** The main (direct) muscles, comma-joined, as tracked muscle keys (see MainMuscles). */
     @Column(name = "muscle_groups", nullable = false, length = 200)
     private String muscleGroups = "";
+
+    /** The helper (indirect) muscles, comma-joined (V62, owner request). Never counted for sets. */
+    @Column(name = "secondary_muscles", nullable = false, length = 200)
+    private String secondaryMuscles = "";
 
     @Column(name = "is_elite", nullable = false)
     private boolean elite;
@@ -83,9 +87,35 @@ public class Exercise {
         exercise.searchName = normalise(name);
         exercise.kind = kind;
         exercise.equipment = equipment;
-        exercise.muscleGroups = String.join(",", muscleGroups);
+        exercise.muscleGroups = String.join(",", MainMuscles.normalise(muscleGroups));
         exercise.elite = elite;
         return exercise;
+    }
+
+    /** As {@link #create}, with helper muscles too. */
+    public static Exercise create(
+            UUID ownerUserId,
+            String name,
+            ExerciseKind kind,
+            Equipment equipment,
+            List<String> muscleGroups,
+            List<String> secondaryMuscles,
+            boolean elite) {
+        Exercise exercise = create(ownerUserId, name, kind, equipment, muscleGroups, elite);
+        exercise.setSecondary(secondaryMuscles);
+        return exercise;
+    }
+
+    /** Sets the main and helper muscles; a muscle that's main isn't also a helper. */
+    public void setMuscles(List<String> primary, List<String> secondary) {
+        this.muscleGroups = String.join(",", MainMuscles.normalise(primary));
+        setSecondary(secondary);
+    }
+
+    private void setSecondary(List<String> secondary) {
+        List<String> main = getMuscleGroups();
+        this.secondaryMuscles = String.join(",",
+                MainMuscles.normalise(secondary).stream().filter(m -> !main.contains(m)).toList());
     }
 
     public static String normalise(String name) {
@@ -97,7 +127,8 @@ public class Exercise {
         this.searchName = normalise(name);
         this.kind = kind;
         this.equipment = equipment;
-        this.muscleGroups = String.join(",", muscleGroups);
+        this.muscleGroups = String.join(",", MainMuscles.normalise(muscleGroups));
+        setSecondary(getSecondaryMuscles());
         this.elite = elite;
     }
 
@@ -155,8 +186,16 @@ public class Exercise {
         return equipment;
     }
 
+    /** The main muscles, as tracked keys (older names like "back" are read as their muscle). */
     public List<String> getMuscleGroups() {
-        return muscleGroups.isBlank() ? List.of() : List.of(muscleGroups.split(","));
+        return muscleGroups.isBlank() ? List.of() : MainMuscles.normalise(List.of(muscleGroups.split(",")));
+    }
+
+    /** The helper muscles, as tracked keys. */
+    public List<String> getSecondaryMuscles() {
+        return secondaryMuscles == null || secondaryMuscles.isBlank()
+                ? List.of()
+                : MainMuscles.normalise(List.of(secondaryMuscles.split(",")));
     }
 
     public boolean isElite() {

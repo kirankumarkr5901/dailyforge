@@ -13,6 +13,8 @@ export interface Exercise {
   kind: ExerciseKind;
   equipment: Equipment;
   muscleGroups: string[];
+  /** Helper (indirect) muscles: shown, never counted for sets. */
+  secondaryMuscles?: string[];
   isElite: boolean;
   ownedByMe: boolean;
   archived: boolean;
@@ -25,6 +27,7 @@ export interface CreateExercisePayload {
   kind: ExerciseKind;
   equipment: Equipment;
   muscleGroups?: string[];
+  secondaryMuscles?: string[];
   isElite?: boolean;
 }
 
@@ -34,6 +37,7 @@ export interface UpdateExercisePayload {
   kind?: ExerciseKind;
   equipment?: Equipment;
   muscleGroups?: string[];
+  secondaryMuscles?: string[];
   isElite?: boolean;
 }
 
@@ -42,6 +46,8 @@ export interface PlanExercise {
   exerciseId: string;
   exerciseName: string;
   muscleGroups: string[];
+  /** Helper (indirect) muscles: shown, never counted for sets. */
+  secondaryMuscles?: string[];
   isElite: boolean;
   dayIndex: number;
   sortOrder: number;
@@ -91,6 +97,8 @@ export interface ExerciseBoardEntry {
   kind: ExerciseKind;
   equipment: Equipment;
   muscleGroups: string[];
+  /** Helper (indirect) muscles: shown, never counted for sets. */
+  secondaryMuscles?: string[];
   isElite: boolean;
   recentPr: Pr | null;
   lifetimePr: Pr | null;

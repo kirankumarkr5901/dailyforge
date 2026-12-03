@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
@@ -6,7 +16,12 @@ import { firstValueFrom } from 'rxjs';
 import { ApiError } from '../../../core/api/api.types';
 import { LogicalDate } from '../../../core/time/logical-date';
 import { WorkoutsApi } from '../../../core/workouts/workouts.api';
-import { Equipment, SetWriteResponse, WeightMode, WorkoutSet } from '../../../core/workouts/workouts.types';
+import {
+  Equipment,
+  SetWriteResponse,
+  WeightMode,
+  WorkoutSet,
+} from '../../../core/workouts/workouts.types';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
 import { DfStepperInputComponent } from '../../../shared/ui/df-stepper-input/df-stepper-input.component';
@@ -73,7 +88,12 @@ export class LogSetSheetComponent {
    * history is fetched after the sheet opens — can tell "still as I left it" from "the
    * user has started typing" and only overwrite the former.
    */
-  private lastFilled: { weight: number; weightMode: WeightMode; addedWeight: number; reps: number } | null = null;
+  private lastFilled: {
+    weight: number;
+    weightMode: WeightMode;
+    addedWeight: number;
+    reps: number;
+  } | null = null;
 
   constructor() {
     effect(() => {
@@ -91,7 +111,12 @@ export class LogSetSheetComponent {
       }
 
       const next = seed
-        ? { weight: seed.enteredWeight, weightMode: seed.weightMode, addedWeight: seed.addedWeight ?? 0, reps: seed.reps }
+        ? {
+            weight: seed.enteredWeight,
+            weightMode: seed.weightMode,
+            addedWeight: seed.addedWeight ?? 0,
+            reps: seed.reps,
+          }
         : { weight: 0, weightMode: 'COMBINED' as WeightMode, addedWeight: 0, reps: 8 };
       this.weight.set(next.weight);
       this.weightMode.set(next.weightMode);
@@ -196,7 +221,9 @@ export class LogSetSheetComponent {
   /** "60 kg × 8", the way the card labels a set. */
   private pendingLabel(): string {
     if (this.isBodyweight()) {
-      return this.addedWeight() > 0 ? `BW + ${this.addedWeight()} kg × ${this.reps()}` : `BW × ${this.reps()}`;
+      return this.addedWeight() > 0
+        ? `BW + ${this.addedWeight()} kg × ${this.reps()}`
+        : `BW × ${this.reps()}`;
     }
     const total = this.weightMode() === 'SINGLE' ? this.weight() * 2 : this.weight();
     return `${total} kg × ${this.reps()}`;

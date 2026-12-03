@@ -1,9 +1,23 @@
-<df-sheet [open]="exercise() !== null" (openChange)="$event ? null : close()" heading="Edit exercise">
+<df-sheet
+  [open]="exercise() !== null"
+  (openChange)="$event ? null : close()"
+  heading="Edit exercise"
+>
   <div class="exercise-edit">
-    <df-input label="Name" placeholder="e.g. Bench press" [ngModel]="name()" (ngModelChange)="name.set($event)" />
+    <df-input
+      label="Name"
+      placeholder="e.g. Bench press"
+      [ngModel]="name()"
+      (ngModelChange)="name.set($event)"
+    />
 
     <div class="exercise-edit__row">
-      <df-select label="Type" [options]="kindOptions" [ngModel]="kind()" (ngModelChange)="kind.set($event)" />
+      <df-select
+        label="Type"
+        [options]="kindOptions"
+        [ngModel]="kind()"
+        (ngModelChange)="kind.set($event)"
+      />
       <df-select
         label="Equipment"
         [options]="equipmentOptions"
@@ -13,17 +27,23 @@
     </div>
 
     <div class="exercise-edit__muscle-field">
-      <span class="exercise-edit__muscle-label">Muscles targeted</span>
+      <span class="exercise-edit__muscle-label">Muscles: tap once for main, twice for helps</span>
       <div class="exercise-edit__muscle-chips">
-        @for (group of muscleGroupOptions; track group) {
+        @for (m of muscleOptions; track m.key) {
           <button
             type="button"
             class="exercise-edit__muscle-chip"
-            [class.exercise-edit__muscle-chip--selected]="muscleGroups().includes(group)"
-            [attr.aria-pressed]="muscleGroups().includes(group)"
-            (click)="toggleMuscleGroup(group)"
+            [class.exercise-edit__muscle-chip--selected]="muscleGroups().includes(m.key)"
+            [class.exercise-edit__muscle-chip--helps]="secondary().includes(m.key)"
+            [attr.aria-label]="m.label + ': ' + roleLabel(m.key)"
+            (click)="toggleMuscleGroup(m.key)"
           >
-            {{ group }}
+            {{ m.label }}
+            @if (muscleGroups().includes(m.key)) {
+              <small>main</small>
+            } @else if (secondary().includes(m.key)) {
+              <small>helps</small>
+            }
           </button>
         }
       </div>

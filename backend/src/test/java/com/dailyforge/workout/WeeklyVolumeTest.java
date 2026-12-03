@@ -54,15 +54,17 @@ class WeeklyVolumeTest {
     }
 
     @Test
-    void eachSetCountsOnceTowardItsPrimaryMuscle() {
+    void eachSetCountsTowardEveryMainMuscle() {
         log(exercise(ExerciseKind.STRENGTH, List.of("chest", "triceps")), 4);
         log(exercise(ExerciseKind.STRENGTH, List.of("Chest")), 3);
         log(exercise(ExerciseKind.STRENGTH, List.of("back")), 2);
 
         var week = volume.forWeekOf(user, TODAY);
 
-        assertThat(trained(week.muscles())).containsExactly(new MuscleSets("chest", 7), new MuscleSets("back", 2));
-        // Every main muscle is listed, at zero when untrained: each has a weekly target.
+        // Every main (direct) muscle gets the set (owner decision); the old "back" is read as lats.
+        assertThat(trained(week.muscles())).containsExactly(
+                new MuscleSets("chest", 7), new MuscleSets("triceps", 4), new MuscleSets("lats", 2));
+        // Every tracked muscle is listed, at zero when untrained.
         assertThat(week.muscles()).hasSize(com.dailyforge.workout.domain.MainMuscles.ALL.size());
         assertThat(week.weekStart()).isEqualTo(WeeklyVolumeService.mondayOf(TODAY));
         assertThat(week.weekEnd()).isEqualTo(week.weekStart().plusDays(6));

@@ -1,7 +1,24 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Subject, catchError, debounceTime, distinctUntilChanged, firstValueFrom, of, switchMap, tap } from 'rxjs';
+import {
+  Subject,
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  firstValueFrom,
+  of,
+  switchMap,
+  tap,
+} from 'rxjs';
 import { LucideAngularModule, Search, Star } from 'lucide-angular';
 
 import { WorkoutsApi } from '../../../core/workouts/workouts.api';
@@ -9,10 +26,19 @@ import { Equipment, Exercise, ExerciseKind } from '../../../core/workouts/workou
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfChipComponent } from '../../../shared/ui/df-chip/df-chip.component';
 import { DfInputComponent } from '../../../shared/ui/df-input/df-input.component';
-import { DfSelectComponent, DfSelectOption } from '../../../shared/ui/df-select/df-select.component';
+import {
+  DfSelectComponent,
+  DfSelectOption,
+} from '../../../shared/ui/df-select/df-select.component';
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
 import { equipmentLabel, equipmentTone } from '../equipment-tone';
-import { EQUIPMENT_OPTIONS, KIND_OPTIONS, MUSCLE_GROUPS } from '../muscle-groups';
+import {
+  EQUIPMENT_OPTIONS,
+  KIND_OPTIONS,
+  MUSCLES,
+  cycleMuscle,
+  muscleLabel,
+} from '../muscle-groups';
 
 import { SessionStore } from '../../../core/auth/session.store';
 /**
@@ -59,9 +85,14 @@ export class ExercisePickerSheetComponent {
   protected readonly newKind = signal<ExerciseKind>('STRENGTH');
   protected readonly newEquipment = signal<Equipment>('BARBELL');
   protected readonly newMuscleGroups = signal<readonly string[]>([]);
+  protected readonly newSecondary = signal<readonly string[]>([]);
   protected readonly newElite = signal(false);
 
-  protected readonly muscleGroupOptions = MUSCLE_GROUPS;
+  protected readonly muscleOptions = MUSCLES;
+
+  protected labels(keys: readonly string[]): string {
+    return keys.map(muscleLabel).join(', ');
+  }
 
   protected readonly equipmentTone = equipmentTone;
   protected readonly equipmentLabel = equipmentLabel;
@@ -113,10 +144,10 @@ export class ExercisePickerSheetComponent {
     this.reset();
   }
 
-  protected toggleMuscleGroup(group: string): void {
-    this.newMuscleGroups.update((groups) =>
-      groups.includes(group) ? groups.filter((g) => g !== group) : [...groups, group],
-    );
+  protected toggleMuscleGroup(key: string): void {
+    const next = cycleMuscle(this.newMuscleGroups(), this.newSecondary(), key);
+    this.newMuscleGroups.set(next.main);
+    this.newSecondary.set(next.helps);
   }
 
   protected async createNew(): Promise<void> {
@@ -131,6 +162,7 @@ export class ExercisePickerSheetComponent {
           kind: this.newKind(),
           equipment: this.newEquipment(),
           muscleGroups: [...this.newMuscleGroups()],
+          secondaryMuscles: [...this.newSecondary()],
           isElite: this.newElite(),
         }),
       );
@@ -150,6 +182,7 @@ export class ExercisePickerSheetComponent {
     this.query.set('');
     this.results.set([]);
     this.newMuscleGroups.set([]);
+    this.newSecondary.set([]);
     this.newElite.set(false);
   }
 }

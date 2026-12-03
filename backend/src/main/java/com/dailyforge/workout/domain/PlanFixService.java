@@ -238,8 +238,9 @@ public class PlanFixService {
         for (String m : MainMuscles.ALL) {
             var t = goal.get(m);
             int s = done.getOrDefault(m, 0);
-            String state = s == 0 ? "MISSED" : s < t.min() ? "UNDER" : s > t.max() ? "OVER" : "ok";
-            p.append("- ").append(m).append(": ").append(s).append(" / ").append(t.min()).append('-').append(t.max())
+            String state = t.min() <= 0 ? (s > t.max() ? "OVER" : "no target")
+                    : s == 0 ? "MISSED" : s < t.min() ? "UNDER" : s > t.max() ? "OVER" : "ok";
+            p.append("- ").append(m).append(" (").append(MainMuscles.label(m)).append("): ").append(s).append(" / ").append(t.min()).append('-').append(t.max())
                     .append(" / ").append(planned.getOrDefault(m, 0)).append(" (").append(state).append(")\n");
         }
         p.append("\nPLAN:\n");

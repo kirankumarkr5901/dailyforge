@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 
@@ -25,7 +35,13 @@ export interface TargetsContext {
  */
 @Component({
   selector: 'df-exercise-targets-sheet',
-  imports: [FormsModule, DfButtonComponent, DfInputComponent, DfSheetComponent, DfStepperInputComponent],
+  imports: [
+    FormsModule,
+    DfButtonComponent,
+    DfInputComponent,
+    DfSheetComponent,
+    DfStepperInputComponent,
+  ],
   templateUrl: './exercise-targets-sheet.component.html',
   styleUrl: './exercise-targets-sheet.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -90,7 +106,9 @@ export class ExerciseTargetsSheetComponent {
       );
       this.saved.emit();
     } catch {
-      this.toasts.show('That did not save. Check your connection and try again.', { tone: 'penalty' });
+      this.toasts.show('That did not save. Check your connection and try again.', {
+        tone: 'penalty',
+      });
     } finally {
       this.saving.set(false);
     }

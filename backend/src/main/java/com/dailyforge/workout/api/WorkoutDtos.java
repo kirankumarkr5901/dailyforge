@@ -38,10 +38,17 @@ public final class WorkoutDtos {
             @NotNull ExerciseKind kind,
             @NotNull Equipment equipment,
             List<String> muscleGroups,
+            /** Helper (indirect) muscles; optional. */
+            List<String> secondaryMuscles,
             Boolean isElite) {}
 
     public record UpdateExerciseRequest(
-            @Size(max = 120) String name, ExerciseKind kind, Equipment equipment, List<String> muscleGroups, Boolean isElite) {}
+            @Size(max = 120) String name,
+            ExerciseKind kind,
+            Equipment equipment,
+            List<String> muscleGroups,
+            List<String> secondaryMuscles,
+            Boolean isElite) {}
 
     public record ExerciseResponse(
             UUID id,
@@ -49,6 +56,7 @@ public final class WorkoutDtos {
             ExerciseKind kind,
             Equipment equipment,
             List<String> muscleGroups,
+            List<String> secondaryMuscles,
             boolean isElite,
             boolean ownedByMe,
             boolean archived,
@@ -62,6 +70,7 @@ public final class WorkoutDtos {
                     exercise.getKind(),
                     exercise.getEquipment(),
                     exercise.getMuscleGroups(),
+                    exercise.getSecondaryMuscles(),
                     exercise.isElite(),
                     exercise.isOwnedBy(viewerId),
                     exercise.isArchived(),
@@ -97,6 +106,7 @@ public final class WorkoutDtos {
             UUID exerciseId,
             String exerciseName,
             List<String> muscleGroups,
+            List<String> secondaryMuscles,
             boolean isElite,
             int dayIndex,
             int sortOrder,
@@ -112,6 +122,7 @@ public final class WorkoutDtos {
                     pe.getExerciseId(),
                     exercise.getName(),
                     exercise.getMuscleGroups(),
+                    exercise.getSecondaryMuscles(),
                     exercise.isElite(),
                     pe.getDayIndex(),
                     pe.getSortOrder(),
@@ -204,6 +215,7 @@ public final class WorkoutDtos {
             ExerciseKind kind,
             Equipment equipment,
             List<String> muscleGroups,
+            List<String> secondaryMuscles,
             boolean isElite,
             PrResponse recentPr,
             PrResponse lifetimePr,
@@ -309,9 +321,11 @@ public final class WorkoutDtos {
                                 : new MuscleSetsResponse(m.group(), m.sets(), t.min(), t.max(), t.source());
                     })
                     .toList();
-            int reached = (int) rows.stream().filter(r -> r.min() != null && r.sets() >= r.min()).count();
+            // Muscles with no target (min 0) don't count either way.
+            int reached = (int) rows.stream().filter(r -> r.min() != null && r.min() > 0 && r.sets() >= r.min()).count();
+            int targeted = (int) targets.values().stream().filter(t -> t.min() > 0).count();
             return new WeeklyVolumeResponse(
-                    v.weekStart(), v.weekEnd(), rows, reached, targets.size(), pointsPerMuscle, allBonus);
+                    v.weekStart(), v.weekEnd(), rows, reached, targeted, pointsPerMuscle, allBonus);
         }
     }
 }

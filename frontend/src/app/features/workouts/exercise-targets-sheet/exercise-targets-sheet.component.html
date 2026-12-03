@@ -26,7 +26,9 @@
         (ngModelChange)="repsMax.set($event)"
       />
     </div>
-    <p class="targets__help">Once every set reaches the top of the range, the card suggests adding weight.</p>
+    <p class="targets__help">
+      Once every set reaches the top of the range, the card suggests adding weight.
+    </p>
 
     <div class="targets__rest">
       <span class="targets__label">Rest between sets</span>
@@ -65,10 +67,24 @@
       }
     </div>
 
-    <df-input label="Notes" placeholder="e.g. Bench at 30°, slow on the way down" [ngModel]="notes()" (ngModelChange)="notes.set($event)" />
+    <df-input
+      label="Notes"
+      placeholder="e.g. Bench at 30°, slow on the way down"
+      [ngModel]="notes()"
+      (ngModelChange)="notes.set($event)"
+    />
 
     <div class="targets__actions">
-      <button dfButton type="button" variant="primary" [loading]="saving()" [disabled]="saving()" (click)="save()">Save</button>
+      <button
+        dfButton
+        type="button"
+        variant="primary"
+        [loading]="saving()"
+        [disabled]="saving()"
+        (click)="save()"
+      >
+        Save
+      </button>
       <button dfButton type="button" variant="ghost" (click)="close()">Cancel</button>
     </div>
   </div>
