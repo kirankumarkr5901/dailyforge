@@ -112,16 +112,16 @@ public class WorkoutCoachService {
                     .append(p.getTargetSets() == null ? "?" : p.getTargetSets()).append(" sets of ")
                     .append(p.getTargetReps() == null ? "?" : p.getTargetReps())
                     .append(p.getTargetRepsMax() != null && !p.getTargetRepsMax().equals(p.getTargetReps()) ? "-" + p.getTargetRepsMax() : "")
-                    .append(" reps.\n");
+                    .append(' ').append(e.getMeasure().unit()).append(".\n");
             if (recent.isEmpty()) {
                 facts.append("  No sessions logged yet.\n");
             }
             for (Session s : recent) {
                 facts.append("  ").append(s.date()).append(": ").append(s.topKg().stripTrailingZeros().toPlainString())
-                        .append(" kg, reps ").append(s.reps()).append('\n');
+                        .append(" kg, ").append(e.getMeasure().unit()).append(' ').append(s.reps()).append('\n');
             }
             if (stalled(recent)) {
-                facts.append("  STALLED: no heavier weight or extra reps for ").append(STALL_SESSIONS).append(" sessions. Alternatives: ")
+                facts.append("  STALLED: no heavier weight or more reps, time or distance for ").append(STALL_SESSIONS).append(" sessions. Alternatives: ")
                         .append(alternatives(e, library)).append('\n');
             }
         }

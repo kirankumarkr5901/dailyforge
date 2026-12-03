@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 
 import { Equipment, ExerciseHistoryEntry } from '../../../../core/workouts/workouts.types';
+import { ExerciseMeasure, amount, setText } from '../../../../core/workouts/measure';
 import { LogicalDate } from '../../../../core/time/logical-date';
 
 interface Point {
@@ -39,6 +40,7 @@ function shortDate(date: LogicalDate): string {
 export class ProgressChartComponent {
   readonly entries = input.required<readonly ExerciseHistoryEntry[]>();
   readonly equipment = input<Equipment>('BARBELL');
+  readonly measure = input<ExerciseMeasure | null | undefined>('REPS');
 
   protected readonly W = W;
   protected readonly H = H;
@@ -46,12 +48,24 @@ export class ProgressChartComponent {
 
   protected readonly selected = signal<number | null>(null);
 
-  /** Reps when every set is plain bodyweight; otherwise the weight. */
-  protected readonly byReps = computed(
-    () =>
-      this.equipment() === 'BODYWEIGHT' &&
-      this.entries().every((e) => (e.set.addedWeight ?? 0) === 0),
+  /**
+   * Reps, seconds or metres when no set carries weight (plain bodyweight, an unweighted
+   * hold); otherwise the weight.
+   */
+  protected readonly byReps = computed(() =>
+    this.entries().every((e) =>
+      this.equipment() === 'BODYWEIGHT'
+        ? (e.set.addedWeight ?? 0) === 0
+        : e.set.totalWeightKg === 0,
+    ),
   );
+
+  /** The plotted value in words: "12 reps", "45 s", "40 m", "60 kg". */
+  private valueText(v: number): string {
+    if (!this.byReps()) return `${v} kg`;
+    const m = this.measure();
+    return m && m !== 'REPS' ? amount(v, m) : `${v} reps`;
+  }
 
   private readonly best = computed(() => {
     const perDay = new Map<LogicalDate, { value: number; reps: number }>();
@@ -116,8 +130,7 @@ export class ProgressChartComponent {
     if (pts.length < 2) return '';
     const first = pts[0];
     const last = pts[pts.length - 1];
-    const unit = this.byReps() ? ' reps' : ' kg';
-    return `Best set per session, from ${first.value}${unit} on ${shortDate(first.date)} to ${last.value}${unit} on ${shortDate(last.date)}.`;
+    return `Best set per session, from ${this.valueText(first.value)} on ${shortDate(first.date)} to ${this.valueText(last.value)} on ${shortDate(last.date)}.`;
   });
 
   protected readonly firstLabel = computed(() =>
@@ -129,11 +142,13 @@ export class ProgressChartComponent {
   });
 
   protected label(p: Point): string {
+    const m = this.measure();
+    const timed = !!m && m !== 'REPS';
     const value = this.byReps()
-      ? `${p.value} reps`
+      ? this.valueText(p.value)
       : this.equipment() === 'BODYWEIGHT'
-        ? `BW + ${p.value} kg × ${p.reps}`
-        : `${p.value} kg × ${p.reps}`;
+        ? setText(timed ? `+${p.value} kg` : `BW + ${p.value} kg`, p.reps, m)
+        : setText(`${p.value} kg`, p.reps, m);
     return `${value} · ${shortDate(p.date)}`;
   }
 

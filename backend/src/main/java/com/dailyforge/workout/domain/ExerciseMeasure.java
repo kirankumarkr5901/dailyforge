@@ -12,6 +12,15 @@ public enum ExerciseMeasure {
     /** Metres covered: farmer's carry, sled push. */
     DISTANCE;
 
+    /** The unit's word, for text the AI reads: "reps", "seconds", "metres". */
+    public String unit() {
+        return switch (this) {
+            case REPS -> "reps";
+            case TIME -> "seconds";
+            case DISTANCE -> "metres";
+        };
+    }
+
     /** The most a single set can count in this unit. */
     public int maxPerSet(int maxReps) {
         return switch (this) {
