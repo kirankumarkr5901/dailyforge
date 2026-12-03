@@ -217,6 +217,36 @@ class ForgePureLogicTest {
         }
 
         @Test
+        void aNewProgramStartsItsStatsAtZeroWhileLevelAndXpCarryOn() {
+            java.util.UUID user = java.util.UUID.randomUUID();
+            ForgeProgram first = ForgeProgram.start(user, START, 66, ForgeMode.NORMAL, List.of(ForgeArea.FOCUS), "{}");
+            List<QuestFact> facts = new ArrayList<>(quests(first, 66, d -> 2));
+            first.complete();
+            LocalDate secondStart = START.plusDays(66);
+            ForgeProgram second = ForgeProgram.start(user, secondStart, 66, ForgeMode.NORMAL, List.of(ForgeArea.FOCUS), "{}");
+            // One full day into the new program.
+            facts.add(new QuestFact(second.getId(), secondStart, ForgeArea.FOCUS, 10, true));
+
+            Progress progress = ForgeProgressCalculator.compute(
+                    List.of(first, second), facts, secondStart.plusDays(1), SETTINGS);
+
+            // Stats are the new program's only; the finished one keeps its own.
+            assertThat(progress.stats().get(ForgeArea.FOCUS)).isEqualTo(10);
+            assertThat(progress.programStats().get(first.getId()).get(ForgeArea.FOCUS)).isEqualTo(66 * 20);
+            // Total XP (and so the level) still counts both programs.
+            assertThat(progress.totalXp()).isGreaterThan(66 * 20);
+        }
+
+        @Test
+        void withNoProgramRunningTheLatestProgramsStatsShow() {
+            ForgeProgram p = program(ForgeMode.NORMAL);
+            List<QuestFact> facts = quests(p, 3, d -> 2);
+            p.complete();
+            Progress progress = ForgeProgressCalculator.compute(List.of(p), facts, START.plusDays(70), SETTINGS);
+            assertThat(progress.stats().get(ForgeArea.FOCUS)).isEqualTo(60);
+        }
+
+        @Test
         void sevenStraightDaysPaysTheStreakBonusOnce() {
             ForgeProgram p = program(ForgeMode.NORMAL);
             Progress progress =

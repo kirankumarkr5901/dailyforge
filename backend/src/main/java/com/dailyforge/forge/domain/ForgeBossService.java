@@ -189,11 +189,13 @@ public class ForgeBossService {
     }
 
     /** XP from beaten bosses, by area: added to the stats and the level. */
-    public Map<ForgeArea, Integer> defeatedXpByArea(UUID userId) {
-        Map<ForgeArea, Integer> xp = new EnumMap<>(ForgeArea.class);
-        jdbc.query("SELECT area, reward_xp FROM forge_boss WHERE user_id = ? AND status = 'DEFEATED'",
+    /** Defeated bosses' XP by program and area, so each program's stats get its own bosses. */
+    public Map<UUID, Map<ForgeArea, Integer>> defeatedXpByProgramAndArea(UUID userId) {
+        Map<UUID, Map<ForgeArea, Integer>> xp = new java.util.HashMap<>();
+        jdbc.query("SELECT program_id, area, reward_xp FROM forge_boss WHERE user_id = ? AND status = 'DEFEATED'",
                 rs -> {
-                    xp.merge(ForgeArea.valueOf(rs.getString(1)), rs.getInt(2), Integer::sum);
+                    xp.computeIfAbsent((UUID) rs.getObject(1), k -> new EnumMap<>(ForgeArea.class))
+                            .merge(ForgeArea.valueOf(rs.getString(2)), rs.getInt(3), Integer::sum);
                 }, userId);
         return xp;
     }

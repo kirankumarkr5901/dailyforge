@@ -101,6 +101,8 @@ export interface ForgeFinishedProgram {
   daysCompleted: number;
   /** Hard mode restart: the day that was missed or left partial; null otherwise. */
   failedDayNumber: number | null;
+  /** That run's own final stats; a new program starts its stats at 0. */
+  stats?: ForgeStat[];
 }
 
 export interface ForgeOverview {

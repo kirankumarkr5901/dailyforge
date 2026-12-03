@@ -18,7 +18,9 @@ import java.util.UUID;
  *
  * Walked chronologically, program by program, day by day:
  * <ul>
- *   <li>each completed quest adds its XP, and the same XP to its area's stat;</li>
+ *   <li>each completed quest adds its XP, and the same XP to its area's stat in that
+ *       program (owner request: each program starts its stats at 0; level, XP and best
+ *       streak carry on across programs);</li>
  *   <li>a day with every quest done adds the day bonus and extends the streak, and
  *       reaching a configured streak length adds that one-off bonus;</li>
  *   <li>a closed day left incomplete resets the streak. It costs no XP in either mode:
@@ -48,10 +50,21 @@ public final class ForgeProgressCalculator {
             LevelCurve.Level level,
             int currentStreak,
             int bestStreak,
+            /** The running program's stats, or the latest program's when none is running. */
             Map<ForgeArea, Integer> stats,
             int daysCompleted,
             /** Per program, every day from its start to its end, for the calendar. */
-            Map<UUID, List<DayResult>> days) {}
+            Map<UUID, List<DayResult>> days,
+            /** Per program, its own stats: what that run built. */
+            Map<UUID, Map<ForgeArea, Integer>> programStats) {}
+
+    static Map<ForgeArea, Integer> zeroStats() {
+        Map<ForgeArea, Integer> stats = new EnumMap<>(ForgeArea.class);
+        for (ForgeArea area : ForgeArea.values()) {
+            stats.put(area, 0);
+        }
+        return stats;
+    }
 
     public static Progress compute(
             List<ForgeProgram> programsOldestFirst, List<QuestFact> quests, LocalDate today, ForgeSettings settings) {
@@ -64,10 +77,8 @@ public final class ForgeProgressCalculator {
                     .add(q);
         }
 
-        Map<ForgeArea, Integer> stats = new EnumMap<>(ForgeArea.class);
-        for (ForgeArea area : ForgeArea.values()) {
-            stats.put(area, 0);
-        }
+        Map<UUID, Map<ForgeArea, Integer>> programStats = new HashMap<>();
+        Map<ForgeArea, Integer> shown = zeroStats();
 
         int total = 0;
         int best = 0;
@@ -77,6 +88,8 @@ public final class ForgeProgressCalculator {
 
         for (ForgeProgram program : programsOldestFirst) {
             Map<LocalDate, List<QuestFact>> programDays = byProgramAndDay.getOrDefault(program.getId(), Map.of());
+            Map<ForgeArea, Integer> stats = zeroStats();
+            programStats.put(program.getId(), stats);
             LocalDate lastCounted = program.lastCountedDay();
             int streak = 0;
             List<DayResult> results = new ArrayList<>();
@@ -114,13 +127,17 @@ public final class ForgeProgressCalculator {
             }
 
             days.put(program.getId(), results);
+            // Programs come oldest first, so the last one seen is the latest; a running one wins.
             if (program.isActive()) {
                 current = streak;
+                shown = stats;
+            } else if (programsOldestFirst.stream().noneMatch(ForgeProgram::isActive)) {
+                shown = stats;
             }
         }
 
         LevelCurve.Level level = LevelCurve.levelFor(total, settings.levelBase(), settings.levelExponent());
-        return new Progress(total, level, current, best, stats, daysCompleted, days);
+        return new Progress(total, level, current, best, shown, daysCompleted, days, programStats);
     }
 
     private static int addDoneXp(List<QuestFact> dayQuests, Map<ForgeArea, Integer> stats) {
