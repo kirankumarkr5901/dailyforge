@@ -1,0 +1,167 @@
+:host {
+  display: block;
+}
+
+.hist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.hist__chips,
+.hist__periods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.hist__chip,
+.hist__period {
+  min-height: var(--tap-min);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.hist__chip--on,
+.hist__period--on {
+  border-color: var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.hist__detail {
+  min-height: 1.4em;
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.hist__frame {
+  display: flex;
+  min-width: 0;
+}
+
+.hist__frame--loading {
+  opacity: 0.5;
+}
+
+.hist__axis {
+  flex: none;
+}
+
+.hist__scroller {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.hist__plot {
+  display: block;
+}
+
+.hist__tick,
+.hist__label {
+  fill: var(--ink-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hist__label--sub {
+  fill: var(--ink-faint);
+}
+
+.hist__label--selected {
+  fill: var(--ink);
+  font-weight: 600;
+}
+
+.hist__grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.hist__bar {
+  fill: var(--line-strong);
+}
+
+.hist__bar--met {
+  fill: var(--done);
+}
+
+.hist__bar--missed {
+  fill: var(--heat-3);
+}
+
+.hist__bar--partial {
+  opacity: 0.55;
+}
+
+.hist__bar--selected {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.hist__bar-hit {
+  cursor: pointer;
+  outline: none;
+}
+
+.hist__bar-hit:focus-visible .hist__bar {
+  stroke: var(--focus);
+  stroke-width: 2;
+}
+
+.hist__target {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.hist__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+}
+
+.hist__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.hist__key {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.hist__key--met {
+  background: var(--done);
+}
+
+.hist__key--missed {
+  background: var(--heat-3);
+}
+
+.hist__key--target {
+  height: 0;
+  border-top: 2px dashed var(--ink);
+}
+
+.hist__note {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}

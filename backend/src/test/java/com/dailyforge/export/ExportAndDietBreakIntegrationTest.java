@@ -107,4 +107,17 @@ class ExportAndDietBreakIntegrationTest {
         mockMvc.perform(post("/api/v1/diet-break/start").header("Authorization", "Bearer " + access))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void historyAnswersForEveryMeasureAndPeriod() throws Exception {
+        String access = signUp("history@example.com");
+        for (String metric : new String[] {"CALORIES", "PROTEIN", "WATER", "STEPS"}) {
+            for (String period : new String[] {"DAY", "WEEK", "MONTH"}) {
+                mockMvc.perform(get("/api/v1/nutrition/history").param("metric", metric).param("period", period)
+                                .header("Authorization", "Bearer " + access))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.points").isArray());
+            }
+        }
+    }
 }
