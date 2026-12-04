@@ -68,7 +68,10 @@ public class ScaleReadingService {
     private final DayService days;
     private final IdentityService identity;
 
-    public ScaleReadingService(JdbcTemplate jdbc, DayService days, IdentityService identity) {
+    private final BodyMetricService bodyMetrics;
+
+    public ScaleReadingService(JdbcTemplate jdbc, DayService days, IdentityService identity, BodyMetricService bodyMetrics) {
+        this.bodyMetrics = bodyMetrics;
         this.jdbc = jdbc;
         this.days = days;
         this.identity = identity;
@@ -154,7 +157,38 @@ public class ScaleReadingService {
                 jdbc.update(update, updateArgs.toArray());
             }
         }
+        // The scale's weight is the day's weight on the Body page too (owner request).
+        if (reading.weightKg() != null) {
+            bodyMetrics.setWeight(userId, reading.date(),
+                    BigDecimal.valueOf(reading.weightKg().doubleValue()).setScale(2, RoundingMode.HALF_UP));
+        }
         return list(userId, 200).stream().filter(r -> r.date().equals(reading.date())).findFirst().orElseThrow();
+    }
+
+    /** The other way: a weight logged for a day that has a scale reading updates the reading's weight. */
+    @Transactional
+    public void matchWeight(UUID userId, LocalDate date, BigDecimal weightKg) {
+        if (weightKg != null) {
+            jdbc.update("UPDATE body_scale_reading SET weight_kg = ? WHERE user_id = ? AND measured_on = ? AND weight_kg IS NOT NULL",
+                    weightKg, userId, date);
+        }
+    }
+
+    /**
+     * Readings saved before weights were kept in step: each one with a weight and no
+     * weight log that day gets one. Safe to run any number of times.
+     */
+    @Transactional
+    public int backfillWeights() {
+        List<Object[]> missing = jdbc.query(
+                "SELECT r.user_id, r.measured_on, r.weight_kg FROM body_scale_reading r "
+                        + "WHERE r.weight_kg IS NOT NULL AND NOT EXISTS (SELECT 1 FROM body_metric m "
+                        + "WHERE m.user_id = r.user_id AND m.occurred_on = r.measured_on)",
+                (rs, i) -> new Object[] {rs.getObject(1, UUID.class), rs.getDate(2).toLocalDate(), rs.getBigDecimal(3)});
+        for (Object[] row : missing) {
+            bodyMetrics.setWeight((UUID) row[0], (LocalDate) row[1], ((BigDecimal) row[2]).setScale(2, RoundingMode.HALF_UP));
+        }
+        return missing.size();
     }
 
     @Transactional

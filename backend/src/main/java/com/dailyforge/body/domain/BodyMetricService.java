@@ -92,6 +92,22 @@ public class BodyMetricService {
         return metrics.save(metric);
     }
 
+    /**
+     * The day's weight from a smart-scale reading (owner request: the scale's weight and
+     * the page's weight must match). Creates the day's log if there is none; otherwise
+     * changes only its weight.
+     */
+    @Transactional
+    public BodyMetric setWeight(UUID userId, LocalDate date, BigDecimal weightKg) {
+        BodyMetric metric = metrics.findByUserIdAndOccurredOn(userId, date)
+                .map(existing -> {
+                    existing.setWeightKg(weightKg);
+                    return existing;
+                })
+                .orElseGet(() -> BodyMetric.create(userId, date, weightKg, null, null, null));
+        return metrics.save(metric);
+    }
+
     /** As {@link #upsert}, plus tape measurements (null ones keep what the day had). */
     @Transactional
     public BodyMetric upsert(

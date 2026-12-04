@@ -1,41 +1,42 @@
 @if (visible()) {
   <df-card class="ahead">
-    <div class="ahead__head">
-      <h2 class="ahead__title">Where you're heading</h2>
-      <button dfButton type="button" variant="ghost" (click)="startEdit()">Targets</button>
-    </div>
-    @if (plan(); as p) {
-      <div class="ahead__plan">
-        <p class="ahead__plan-line">
-          <strong>{{ planText(p) }}</strong>
-        </p>
-        <p class="ahead__muted">{{ burnText(p) }}</p>
-        @if (activityText(p); as act) {
-          <p class="ahead__muted">{{ act }}</p>
-        }
-        @if (p.energy.learnedNote; as note) {
-          <p class="ahead__muted">{{ note }}</p>
-        }
+    <df-disclosure heading="Where you're heading">
+      <div class="ahead__head">
+        <button dfButton type="button" variant="ghost" (click)="startEdit()">Targets</button>
       </div>
-    }
-    <p class="ahead__muted">
-      Below: your measured trend over the last 12 weeks, if it carries on. Home scales are noisy, so
-      read it as a direction, not a promise.
-    </p>
-    <ul class="ahead__list">
-      @for (f of forecasts(); track f.metric) {
-        <li class="ahead__row">
-          <div class="ahead__top">
-            <span class="ahead__label">{{ f.label }}</span>
-            <span class="ahead__now">{{ value(f.current, f.unit) }}</span>
-          </div>
-          @if (f.perWeek !== null) {
-            <span class="ahead__rate" [attr.data-tone]="tone(f)">{{ rate(f) }}</span>
+      @if (plan(); as p) {
+        <div class="ahead__plan">
+          <p class="ahead__plan-line">
+            <strong>{{ planText(p) }}</strong>
+          </p>
+          <p class="ahead__muted">{{ burnText(p) }}</p>
+          @if (activityText(p); as act) {
+            <p class="ahead__muted">{{ act }}</p>
           }
-          <span class="ahead__line">{{ line(f) }}</span>
-        </li>
+          @if (p.energy.learnedNote; as note) {
+            <p class="ahead__muted">{{ note }}</p>
+          }
+        </div>
       }
-    </ul>
+      <p class="ahead__muted">
+        Below: your measured trend over the last 12 weeks, if it carries on. Home scales are noisy,
+        so read it as a direction, not a promise.
+      </p>
+      <ul class="ahead__list">
+        @for (f of forecasts(); track f.metric) {
+          <li class="ahead__row">
+            <div class="ahead__top">
+              <span class="ahead__label">{{ f.label }}</span>
+              <span class="ahead__now">{{ value(f.current, f.unit) }}</span>
+            </div>
+            @if (f.perWeek !== null) {
+              <span class="ahead__rate" [attr.data-tone]="tone(f)">{{ rate(f) }}</span>
+            }
+            <span class="ahead__line">{{ line(f) }}</span>
+          </li>
+        }
+      </ul>
+    </df-disclosure>
   </df-card>
 }
 

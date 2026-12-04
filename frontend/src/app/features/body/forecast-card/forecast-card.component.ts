@@ -21,6 +21,7 @@ import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
 import { DfStepperInputComponent } from '../../../shared/ui/df-stepper-input/df-stepper-input.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
+import { DfDisclosureComponent } from '../../../shared/ui/df-disclosure/df-disclosure.component';
 
 type TargetKey = keyof BodyTargets;
 
@@ -80,6 +81,7 @@ const TARGET_FIELDS: readonly {
 @Component({
   selector: 'df-forecast-card',
   imports: [
+    DfDisclosureComponent,
     FormsModule,
     DfButtonComponent,
     DfCardComponent,

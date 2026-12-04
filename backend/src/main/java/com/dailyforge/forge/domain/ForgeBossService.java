@@ -90,13 +90,16 @@ public class ForgeBossService {
     private final ForgeQuestTemplateRepository templates;
     private final PointsService points;
     private final GeminiClient gemini;
+    private final ForgeBackground background;
 
     public ForgeBossService(
             JdbcTemplate jdbc,
             ForgeQuestRepository quests,
             ForgeQuestTemplateRepository templates,
             PointsService points,
-            GeminiClient gemini) {
+            GeminiClient gemini,
+            ForgeBackground background) {
+        this.background = background;
         this.jdbc = jdbc;
         this.quests = quests;
         this.templates = templates;
@@ -138,6 +141,7 @@ public class ForgeBossService {
         String name;
         String description;
         int level;
+        List<String> areaTitles = null;
         if (escaped.isPresent()) {
             area = escaped.get().area();
             name = escaped.get().name();
@@ -146,17 +150,30 @@ public class ForgeBossService {
         } else {
             var present = weekQuests.stream().map(q -> areaOf(q, byCode)).distinct().toList();
             area = present.stream().min(Comparator.comparingInt(a -> stats.getOrDefault(a, 0))).orElse(present.get(0));
-            String[] named = name(userId, area, weekQuests.stream().filter(q -> areaOf(q, byCode) == area).map(q -> titleOf(q, byCode)).toList());
-            name = named[0];
-            description = named[1];
+            // The plain name now; the AI's name follows in the background, so a slow AI
+            // never holds up the screen.
+            areaTitles = weekQuests.stream().filter(q -> areaOf(q, byCode) == area).map(q -> titleOf(q, byCode)).toList();
+            String[] plain = FALLBACK.get(area);
+            name = plain[0];
+            description = plain[1];
             level = 1;
         }
         description = description.length() > 300 ? description.substring(0, 300) : description;
+        UUID bossId = UUID.randomUUID();
         jdbc.update(
                 "INSERT INTO forge_boss (id, user_id, program_id, week_start, area, name, description, level, reward_xp, status, created_at) "
                         + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?)",
-                UUID.randomUUID(), userId, program.getId(), Date.valueOf(week), area.name(), name, description, level,
+                bossId, userId, program.getId(), Date.valueOf(week), area.name(), name, description, level,
                 rewardFor(level), Timestamp.from(Instant.now()));
+        if (areaTitles != null && gemini.enabledFor(userId)) {
+            List<String> titles = areaTitles;
+            String plainName = name;
+            background.submit("boss:" + bossId, () -> {
+                String[] named = name(userId, area, titles);
+                jdbc.update("UPDATE forge_boss SET name = ?, description = ? WHERE id = ? AND name = ?",
+                        named[0], named[1].length() > 300 ? named[1].substring(0, 300) : named[1], bossId, plainName);
+            });
+        }
     }
 
     /**

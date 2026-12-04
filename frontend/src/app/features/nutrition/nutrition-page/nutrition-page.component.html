@@ -248,37 +248,48 @@
     </df-card>
 
     @if (d.entries.length > 0) {
-      <div class="nutrition__eaten-head">
-        <h2 class="nutrition__section-title">Eaten today</h2>
+      <df-disclosure
+        class="nutrition__eaten"
+        heading="Eaten today"
+        [summary]="
+          d.entries.length +
+          (d.entries.length === 1 ? ' item' : ' items') +
+          ' · ' +
+          d.totalKcal.toLocaleString() +
+          ' kcal'
+        "
+      >
         @if (session.editingEnabled()) {
-          <button dfButton type="button" variant="ghost" (click)="openMealSheet()">
-            Save as a meal
-          </button>
+          <div class="nutrition__eaten-head">
+            <button dfButton type="button" variant="ghost" (click)="openMealSheet()">
+              Save as a meal
+            </button>
+          </div>
         }
-      </div>
-      <df-card [flush]="true">
-        <ul class="nutrition__entries">
-          @for (entry of d.entries; track entry.id) {
-            <li class="nutrition__entry">
-              <span class="nutrition__entry-main">
-                <span>{{ entry.foodName }}</span>
-                <span class="nutrition__entry-grams">{{ foodLabel(entry) }}</span>
-              </span>
-              <span class="nutrition__entry-side">
-                <button
-                  dfIconButton
-                  type="button"
-                  [label]="'Remove ' + entry.foodName"
-                  variant="ghost"
-                  [icon]="deleteIcon"
-                  [disabled]="busy()"
-                  (click)="remove(entry)"
-                ></button>
-              </span>
-            </li>
-          }
-        </ul>
-      </df-card>
+        <df-card [flush]="true">
+          <ul class="nutrition__entries">
+            @for (entry of d.entries; track entry.id) {
+              <li class="nutrition__entry">
+                <span class="nutrition__entry-main">
+                  <span>{{ entry.foodName }}</span>
+                  <span class="nutrition__entry-grams">{{ foodLabel(entry) }}</span>
+                </span>
+                <span class="nutrition__entry-side">
+                  <button
+                    dfIconButton
+                    type="button"
+                    [label]="'Remove ' + entry.foodName"
+                    variant="ghost"
+                    [icon]="deleteIcon"
+                    [disabled]="busy()"
+                    (click)="remove(entry)"
+                  ></button>
+                </span>
+              </li>
+            }
+          </ul>
+        </df-card>
+      </df-disclosure>
     }
   }
 }

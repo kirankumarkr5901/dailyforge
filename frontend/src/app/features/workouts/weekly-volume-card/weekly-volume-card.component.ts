@@ -17,6 +17,7 @@ import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.compon
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
 import { DfStepperInputComponent } from '../../../shared/ui/df-stepper-input/df-stepper-input.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
+import { DfDisclosureComponent } from '../../../shared/ui/df-disclosure/df-disclosure.component';
 
 /**
  * Hard sets per muscle this week, one bar per muscle, each against its own weekly target
@@ -26,7 +27,13 @@ import { ToastService } from '../../../shared/ui/df-toast/toast.service';
  */
 @Component({
   selector: 'df-weekly-volume-card',
-  imports: [FormsModule, DfButtonComponent, DfCardComponent, DfStepperInputComponent],
+  imports: [
+    FormsModule,
+    DfButtonComponent,
+    DfCardComponent,
+    DfDisclosureComponent,
+    DfStepperInputComponent,
+  ],
   templateUrl: './weekly-volume-card.component.html',
   styleUrl: './weekly-volume-card.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

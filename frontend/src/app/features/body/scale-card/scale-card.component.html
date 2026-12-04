@@ -1,48 +1,52 @@
 @if (session.isAuthenticated() && readings(); as list) {
   <df-card class="scale">
-    <div class="scale__head">
-      <h2 class="scale__title">Smart scale</h2>
-      <button
-        dfButton
-        type="button"
-        [variant]="due() || !latest() ? 'primary' : 'secondary'"
-        (click)="startAdd()"
-      >
-        Add reading
-      </button>
-    </div>
+    <df-disclosure
+      heading="Smart scale"
+      [summary]="latest() ? (due() ? 'reading due' : formatLong(latest()!.date)) : null"
+    >
+      <div class="scale__head">
+        <button
+          dfButton
+          type="button"
+          [variant]="due() || !latest() ? 'primary' : 'secondary'"
+          (click)="startAdd()"
+        >
+          Add reading
+        </button>
+      </div>
 
-    @if (latest(); as last) {
-      <p class="scale__muted">
-        {{ formatLong(last.date) }}
-        @if (previous(); as before) {
-          · changes since {{ formatLong(before.date) }}
-        }
-        @if (due()) {
-          · <strong>time for this week's reading</strong>
-        }
-      </p>
-      <ul class="scale__tiles">
-        @for (t of tiles(); track t.key) {
-          <li class="scale__tile">
-            <span class="scale__tile-label">{{ t.label }}</span>
-            <span class="scale__tile-value">
-              {{ format(t.value, t.decimals) }}<small>{{ t.unit ? ' ' + t.unit : '' }}</small>
-            </span>
-            @if (t.change !== null && t.change !== 0) {
-              <span class="scale__tile-change" [attr.data-tone]="t.tone">
-                {{ changeLabel(t.change, t.decimals, t.unit) }}
+      @if (latest(); as last) {
+        <p class="scale__muted">
+          {{ formatLong(last.date) }}
+          @if (previous(); as before) {
+            · changes since {{ formatLong(before.date) }}
+          }
+          @if (due()) {
+            · <strong>time for this week's reading</strong>
+          }
+        </p>
+        <ul class="scale__tiles">
+          @for (t of tiles(); track t.key) {
+            <li class="scale__tile">
+              <span class="scale__tile-label">{{ t.label }}</span>
+              <span class="scale__tile-value">
+                {{ format(t.value, t.decimals) }}<small>{{ t.unit ? ' ' + t.unit : '' }}</small>
               </span>
-            }
-          </li>
-        }
-      </ul>
-    } @else {
-      <p class="scale__muted">
-        Got a body-composition scale? Add a reading about once a week: body fat, muscle, water,
-        visceral fat and more. They also go into "Am I heading the right way?".
-      </p>
-    }
+              @if (t.change !== null && t.change !== 0) {
+                <span class="scale__tile-change" [attr.data-tone]="t.tone">
+                  {{ changeLabel(t.change, t.decimals, t.unit) }}
+                </span>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="scale__muted">
+          Got a body-composition scale? Add a reading about once a week: body fat, muscle, water,
+          visceral fat and more. They also go into "Am I heading the right way?".
+        </p>
+      }
+    </df-disclosure>
   </df-card>
 }
 

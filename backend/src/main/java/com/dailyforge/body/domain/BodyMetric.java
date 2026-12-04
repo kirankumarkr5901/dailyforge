@@ -136,6 +136,11 @@ public class BodyMetric {
         return metric;
     }
 
+    /** Only the weight: a scale reading's weight carried over, leaving the day's other figures alone. */
+    public void setWeightKg(BigDecimal weightKg) {
+        this.weightKg = weightKg;
+    }
+
     public void apply(BigDecimal weightKg, BigDecimal heightCm, BigDecimal bodyFatPct, String note) {
         this.weightKg = weightKg;
         this.heightCm = heightCm;

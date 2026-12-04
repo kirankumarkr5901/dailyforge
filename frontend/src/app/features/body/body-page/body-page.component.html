@@ -40,7 +40,12 @@
       </df-empty-state>
 
       @if (todayDate(); as today) {
-        <df-scale-card class="body-page__chart-card" [today]="today" (saved)="refreshForecast()" />
+        <df-scale-card
+          class="body-page__chart-card"
+          [today]="today"
+          [version]="scaleVersion()"
+          (saved)="onScaleSaved()"
+        />
       }
       <df-forecast-card class="body-page__chart-card" [version]="forecastVersion()" />
       <df-body-map class="body-page__chart-card" />
@@ -126,7 +131,12 @@
       </df-card>
 
       @if (todayDate(); as today) {
-        <df-scale-card class="body-page__chart-card" [today]="today" (saved)="refreshForecast()" />
+        <df-scale-card
+          class="body-page__chart-card"
+          [today]="today"
+          [version]="scaleVersion()"
+          (saved)="onScaleSaved()"
+        />
       }
       <df-forecast-card class="body-page__chart-card" [version]="forecastVersion()" />
       <df-body-map class="body-page__chart-card" />
@@ -134,26 +144,27 @@
       @if (measurementRows(body.entries); as groups) {
         @if (groups.length > 0) {
           <df-card class="body-page__chart-card">
-            <h2 class="body-page__section-title">Measurements</h2>
-            @for (g of groups; track g.group) {
-              <h3 class="body-page__tape-group">{{ g.group }}</h3>
-              <ul class="body-page__tape">
-                @for (row of g.rows; track row.key) {
-                  <li class="body-page__tape-row">
-                    <span>{{ row.label }}</span>
-                    <span class="body-page__tape-value">
-                      {{ row.value }} cm
-                      @if (row.change !== null) {
-                        <span class="body-page__tape-change">
-                          {{ row.change > 0 ? '+' : '' }}{{ row.change }} since
-                          {{ formatLong(row.since!) }}
-                        </span>
-                      }
-                    </span>
-                  </li>
-                }
-              </ul>
-            }
+            <df-disclosure heading="Measurements">
+              @for (g of groups; track g.group) {
+                <h3 class="body-page__tape-group">{{ g.group }}</h3>
+                <ul class="body-page__tape">
+                  @for (row of g.rows; track row.key) {
+                    <li class="body-page__tape-row">
+                      <span>{{ row.label }}</span>
+                      <span class="body-page__tape-value">
+                        {{ row.value }} cm
+                        @if (row.change !== null) {
+                          <span class="body-page__tape-change">
+                            {{ row.change > 0 ? '+' : '' }}{{ row.change }} since
+                            {{ formatLong(row.since!) }}
+                          </span>
+                        }
+                      </span>
+                    </li>
+                  }
+                </ul>
+              }
+            </df-disclosure>
           </df-card>
         }
       }
@@ -171,27 +182,28 @@
         <df-progress-photos class="body-page__chart-card" [today]="today" />
       }
 
-      <h2 class="body-page__section-title">Recent logs</h2>
-      <df-card [flush]="true">
-        <div class="body-page__list">
-          @for (entry of body.entries.slice().reverse(); track entry.id) {
-            <div class="body-page__row">
-              <div class="body-page__row-main">
-                <span>{{ formatLong(entry.date) }}</span>
-                <span class="body-page__row-weight">{{ entry.weightKg }} kg</span>
+      <df-disclosure class="body-page__chart-card" heading="Recent logs">
+        <df-card [flush]="true">
+          <div class="body-page__list">
+            @for (entry of body.entries.slice().reverse(); track entry.id) {
+              <div class="body-page__row">
+                <div class="body-page__row-main">
+                  <span>{{ formatLong(entry.date) }}</span>
+                  <span class="body-page__row-weight">{{ entry.weightKg }} kg</span>
+                </div>
+                <button
+                  dfIconButton
+                  type="button"
+                  label="Delete this entry"
+                  variant="ghost"
+                  [icon]="deleteIcon"
+                  (click)="deleteEntry(entry)"
+                ></button>
               </div>
-              <button
-                dfIconButton
-                type="button"
-                label="Delete this entry"
-                variant="ghost"
-                [icon]="deleteIcon"
-                (click)="deleteEntry(entry)"
-              ></button>
-            </div>
-          }
-        </div>
-      </df-card>
+            }
+          </div>
+        </df-card>
+      </df-disclosure>
     }
   }
 }
@@ -199,6 +211,7 @@
 <df-body-log-sheet
   [open]="logSheetOpen()"
   [date]="todayDate()"
+  [entries]="summary()?.entries ?? []"
   (closed)="closeLogSheet()"
   (saved)="onLogged()"
 />

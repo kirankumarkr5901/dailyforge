@@ -142,29 +142,33 @@
       </div>
     </div>
 
-    <h2 class="home-page__section-title">Recent activity</h2>
-    @if (dayGroups().length === 0) {
-      <df-empty-state title="Nothing logged yet" body="Once you log something it shows up here." />
-    } @else {
-      <df-card [flush]="true">
-        <div class="home-page__log">
-          @for (group of dayGroups(); track group.date) {
-            <div class="home-page__log-day">
-              <h3 class="home-page__log-date">{{ formatLong(group.date) }}</h3>
-              @for (entry of group.entries; track entry.id) {
-                <p
-                  class="home-page__log-entry"
-                  [class.home-page__log-entry--reversed]="entry.reversed"
-                >
-                  <span>{{ entry.description }}</span>
-                  <span>{{ entry.amount >= 0 ? '+' : '' }}{{ entry.amount }}</span>
-                </p>
-              }
-            </div>
-          }
-        </div>
-      </df-card>
-    }
+    <df-disclosure class="home-page__recent" heading="Recent activity">
+      @if (dayGroups().length === 0) {
+        <df-empty-state
+          title="Nothing logged yet"
+          body="Once you log something it shows up here."
+        />
+      } @else {
+        <df-card [flush]="true">
+          <div class="home-page__log">
+            @for (group of dayGroups(); track group.date) {
+              <div class="home-page__log-day">
+                <h3 class="home-page__log-date">{{ formatLong(group.date) }}</h3>
+                @for (entry of group.entries; track entry.id) {
+                  <p
+                    class="home-page__log-entry"
+                    [class.home-page__log-entry--reversed]="entry.reversed"
+                  >
+                    <span>{{ entry.description }}</span>
+                    <span>{{ entry.amount >= 0 ? '+' : '' }}{{ entry.amount }}</span>
+                  </p>
+                }
+              </div>
+            }
+          </div>
+        </df-card>
+      }
+    </df-disclosure>
   }
 }
 

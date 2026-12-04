@@ -39,6 +39,7 @@ import { DfIconButtonComponent } from '../../../shared/ui/df-icon-button/df-icon
 import { DfInputComponent } from '../../../shared/ui/df-input/df-input.component';
 import { DfSkeletonComponent } from '../../../shared/ui/df-skeleton/df-skeleton.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
+import { DfDisclosureComponent } from '../../../shared/ui/df-disclosure/df-disclosure.component';
 
 /**
  * The nutrition meter: tap what you eat, and see protein climb toward its target,
@@ -49,6 +50,7 @@ import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 @Component({
   selector: 'df-nutrition-page',
   imports: [
+    DfDisclosureComponent,
     FormsModule,
     RouterLink,
     LucideAngularModule,

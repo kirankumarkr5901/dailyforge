@@ -36,6 +36,7 @@ import { ScaleNudgeComponent } from '../scale-nudge/scale-nudge.component';
 import { StepsCardComponent } from '../steps-card/steps-card.component';
 import { WeekReviewComponent } from '../week-review/week-review.component';
 import { FutureYouComponent } from '../future-you/future-you.component';
+import { DfDisclosureComponent } from '../../../shared/ui/df-disclosure/df-disclosure.component';
 
 type Period = 'today' | 'thisWeek' | 'thisMonth';
 
@@ -72,6 +73,7 @@ interface DayGroup {
 @Component({
   selector: 'df-home-page',
   imports: [
+    DfDisclosureComponent,
     LucideAngularModule,
     DfButtonComponent,
     DfCardComponent,
