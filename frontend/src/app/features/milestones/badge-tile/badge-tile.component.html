@@ -12,7 +12,9 @@
 
   <span class="badge-tile__body">
     <span class="badge-tile__name">{{ badge().name }}</span>
-    <span class="badge-tile__progress-label">{{ progressLabel() }}</span>
+    <span class="badge-tile__progress-label"
+      >{{ progressLabel() }}{{ toGo() ? ' · ' + toGo() : '' }}</span
+    >
 
     <span class="badge-tile__track" aria-hidden="true">
       <span class="badge-tile__fill" [style.width.%]="percent()"></span>

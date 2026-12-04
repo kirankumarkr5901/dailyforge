@@ -89,7 +89,10 @@ public final class InsightDtos {
             int runDays,
             int runDistanceMeters,
             long habitsCompleted,
-            long goalsCompleted) {
+            long goalsCompleted,
+            LocalDate bestDay,
+            int bestDayPoints,
+            com.dailyforge.insight.domain.MilestoneHighlights.Figures highlights) {
         public static MilestoneRecapResponse of(Recap recap) {
             return new MilestoneRecapResponse(
                     recap.startDate(),
@@ -100,7 +103,10 @@ public final class InsightDtos {
                     recap.runDays(),
                     recap.runDistanceMeters(),
                     recap.habitsCompleted(),
-                    recap.goalsCompleted());
+                    recap.goalsCompleted(),
+                    recap.bestDay(),
+                    recap.bestDayPoints(),
+                    recap.highlights());
         }
     }
 

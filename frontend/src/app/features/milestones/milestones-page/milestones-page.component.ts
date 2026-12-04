@@ -1,14 +1,32 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
+  Apple,
+  ArrowDown,
+  ArrowUp,
   Award,
+  Beef,
+  Sparkles,
   ChevronLeft,
   ChevronRight,
   Dumbbell,
+  Flame,
   Footprints,
   LucideAngularModule,
+  LucideIconData,
+  Minus,
   PartyPopper,
+  Route,
+  Scale,
   Target,
+  Trophy,
 } from 'lucide-angular';
 
 import { HomeApi } from '../../../core/home/home.api';
@@ -18,6 +36,7 @@ import { MilestoneRecap, RecapPeriod } from '../../../core/milestone/milestone.t
 import { PointsStore } from '../../../core/points/points.store';
 import { BadgeSheetComponent } from '../badge-sheet/badge-sheet.component';
 import { BadgeTileComponent } from '../badge-tile/badge-tile.component';
+import { badgeIcon, badgeProgressPercent } from '../badge-display';
 import { PointsCategory } from '../../../core/points/points.types';
 import { monthsAgoStart, yearsAgoStart } from '../../../core/time/calendar-grid';
 import { LogicalDate } from '../../../core/time/logical-date';
@@ -42,9 +61,50 @@ const CATEGORY_LABELS: Record<PointsCategory, string> = {
   ADJUSTMENT: 'Adjustment',
 };
 
+const SHORT_MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+interface StatTile {
+  key: string;
+  icon: LucideIconData;
+  value: string;
+  label: string;
+  /** Change from the previous period in the same units, or null when it doesn't apply. */
+  delta: number | null;
+}
+
+interface Highlight {
+  key: string;
+  icon: LucideIconData;
+  title: string;
+  text: string;
+}
+
 const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
 ];
 
 /**
@@ -76,12 +136,26 @@ export class MilestonesPageComponent {
   private readonly toasts = inject(ToastService);
   private readonly points = inject(PointsStore);
 
-  protected readonly icons = { PartyPopper, Award, Dumbbell, Footprints, Target, ChevronLeft, ChevronRight };
+  protected readonly icons = {
+    PartyPopper,
+    Award,
+    Dumbbell,
+    Footprints,
+    Target,
+    ChevronLeft,
+    ChevronRight,
+    ArrowUp,
+    ArrowDown,
+    Minus,
+  };
+  protected readonly badgeIcon = badgeIcon;
 
   protected readonly period = signal<RecapPeriod>('MONTH');
   protected readonly stepsBack = signal(0);
   protected readonly todayDate = signal<LogicalDate | null>(null);
   protected readonly recap = signal<MilestoneRecap | null>(null);
+  /** The period before, for "vs November"; null until loaded or if it failed. */
+  protected readonly previous = signal<MilestoneRecap | null>(null);
   protected readonly loading = signal(true);
   protected readonly categoryLabels = CATEGORY_LABELS;
 
@@ -89,12 +163,27 @@ export class MilestonesPageComponent {
   /** The badge whose sheet is open, or null. */
   protected readonly openBadge = signal<Badge | null>(null);
 
-  /** Claimable first: it is the only state with something to do about it. */
+  /**
+   * Still to earn, closest first, with anything ready to claim at the very top: what
+   * you can act on leads. Claimed badges sit apart, on the shelf.
+   */
   protected readonly sortedBadges = computed<Badge[]>(() =>
-    [...this.badges()].sort((a, b) => Number(b.claimable) - Number(a.claimable)),
+    this.badges()
+      .filter((b) => !b.claimed)
+      .sort(
+        (a, b) =>
+          Number(b.claimable) - Number(a.claimable) ||
+          badgeProgressPercent(b) - badgeProgressPercent(a),
+      ),
   );
 
-  protected readonly claimableCount = computed(() => this.badges().filter((b) => b.claimable).length);
+  protected readonly claimedBadges = computed<Badge[]>(() =>
+    this.badges().filter((b) => b.claimed),
+  );
+
+  protected readonly claimableCount = computed(
+    () => this.badges().filter((b) => b.claimable).length,
+  );
 
   protected readonly anchor = computed<LogicalDate | null>(() => {
     const today = this.todayDate();
@@ -120,6 +209,147 @@ export class MilestonesPageComponent {
     return `${MONTH_NAMES[month - 1]} ${year}`;
   });
 
+  /** "Nov" or "2025": what the changes are measured against. */
+  protected readonly previousLabel = computed(() => {
+    const prev = this.previous();
+    if (!prev) return '';
+    if (this.period() === 'YEAR') return prev.startDate.slice(0, 4);
+    return SHORT_MONTHS[Number(prev.startDate.slice(5, 7)) - 1];
+  });
+
+  /** "▲ 18% vs Nov", or the plain difference when last period earned nothing. */
+  protected readonly pointsChange = computed(() => {
+    const r = this.recap();
+    const prev = this.previous();
+    if (!r || !prev) return null;
+    const diff = r.totalPoints - prev.totalPoints;
+    const text =
+      prev.totalPoints === 0
+        ? `${this.signed(diff)} vs ${this.previousLabel()}`
+        : diff === 0
+          ? `Same as ${this.previousLabel()}`
+          : `${Math.abs(Math.round((diff / prev.totalPoints) * 100))}% ${diff > 0 ? 'more' : 'less'} than ${this.previousLabel()}`;
+    return { diff, text };
+  });
+
+  protected readonly highlights = computed<Highlight[]>(() => {
+    const r = this.recap();
+    if (!r) return [];
+    const h = r.highlights;
+    const out: Highlight[] = [];
+    if (h.prsSet > 0) {
+      out.push({
+        key: 'pr',
+        icon: Trophy,
+        title: h.prsSet === 1 ? '1 personal record' : `${h.prsSet} personal records`,
+        text: 'Heavier or more reps than ever before',
+      });
+    }
+    if (h.longestRunMeters > 0) {
+      out.push({
+        key: 'run',
+        icon: Route,
+        title: `Longest run ${this.distanceLabel(h.longestRunMeters)}`,
+        text: `${this.distanceLabel(r.runDistanceMeters)} in all`,
+      });
+    }
+    if (r.bestDay && r.bestDayPoints > 0) {
+      const [, m, d] = r.bestDay.split('-').map(Number);
+      out.push({
+        key: 'day',
+        icon: Sparkles,
+        title: `Best day: ${d} ${SHORT_MONTHS[m - 1]}`,
+        text: `${r.bestDayPoints.toLocaleString()} points in one day`,
+      });
+    }
+    if (h.longestStreak && h.longestStreak.days >= 2) {
+      out.push({
+        key: 'streak',
+        icon: Flame,
+        title: `${h.longestStreak.days} days in a row`,
+        text: `${h.longestStreak.habit}, your longest habit streak`,
+      });
+    }
+    return out;
+  });
+
+  protected readonly stats = computed<StatTile[]>(() => {
+    const r = this.recap();
+    if (!r) return [];
+    const p = this.previous();
+    const h = r.highlights;
+    const delta = (now: number, before: number | undefined) =>
+      p && before !== undefined ? now - before : null;
+    const tiles: StatTile[] = [
+      {
+        key: 'workout',
+        icon: Dumbbell,
+        value: String(r.workoutDays),
+        label: r.workoutDays === 1 ? 'workout day' : 'workout days',
+        delta: delta(r.workoutDays, p?.workoutDays),
+      },
+      {
+        key: 'run',
+        icon: Footprints,
+        value: String(r.runDays),
+        label: `${r.runDays === 1 ? 'run day' : 'run days'} · ${this.distanceLabel(r.runDistanceMeters)}`,
+        delta: delta(r.runDays, p?.runDays),
+      },
+      {
+        key: 'habit',
+        icon: Target,
+        value: String(r.habitsCompleted),
+        label: r.habitsCompleted === 1 ? 'habit tick' : 'habit ticks',
+        delta: delta(r.habitsCompleted, p?.habitsCompleted),
+      },
+      {
+        key: 'goal',
+        icon: Award,
+        value: String(r.goalsCompleted),
+        label: `${r.goalsCompleted === 1 ? 'goal' : 'goals'} completed`,
+        delta: delta(r.goalsCompleted, p?.goalsCompleted),
+      },
+      {
+        key: 'calories',
+        icon: Apple,
+        value: String(h.caloriesOnTargetDays),
+        label: `days on calorie budget · ${h.foodLoggedDays} logged`,
+        delta: delta(h.caloriesOnTargetDays, p?.highlights?.caloriesOnTargetDays),
+      },
+      {
+        key: 'protein',
+        icon: Beef,
+        value: String(h.proteinOnTargetDays),
+        label: h.proteinOnTargetDays === 1 ? 'day protein target hit' : 'days protein target hit',
+        delta: delta(h.proteinOnTargetDays, p?.highlights?.proteinOnTargetDays),
+      },
+      {
+        key: 'forge',
+        icon: Flame,
+        value: String(h.forgeQuestsDone),
+        label: `Forge 66 ${h.forgeQuestsDone === 1 ? 'quest' : 'quests'} · ${h.forgeActiveDays} ${h.forgeActiveDays === 1 ? 'day' : 'days'}`,
+        delta: delta(h.forgeQuestsDone, p?.highlights?.forgeQuestsDone),
+      },
+    ];
+    // Weight: the change across the period, never judged (a gain is not a failure).
+    if (h.weightStartKg !== null && h.weightEndKg !== null) {
+      const change = Math.round((h.weightEndKg - h.weightStartKg) * 10) / 10;
+      tiles.push({
+        key: 'weight',
+        icon: Scale,
+        value: `${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change).toFixed(1)} kg`,
+        label: `weight · now ${h.weightEndKg} kg`,
+        delta: null,
+      });
+    }
+    return tiles;
+  });
+
+  /** "+3", "−2", "Same" against the period before. */
+  protected deltaText(delta: number): string {
+    return delta === 0 ? 'Same' : this.signed(delta);
+  }
+
   protected readonly categoryBreakdown = computed(() => {
     const recap = this.recap();
     if (!recap) {
@@ -140,7 +370,10 @@ export class MilestonesPageComponent {
       recap.workoutDays === 0 &&
       recap.runDays === 0 &&
       recap.habitsCompleted === 0 &&
-      recap.goalsCompleted === 0
+      recap.goalsCompleted === 0 &&
+      (recap.highlights?.foodLoggedDays ?? 0) === 0 &&
+      (recap.highlights?.forgeQuestsDone ?? 0) === 0 &&
+      recap.highlights?.weightEndKg == null
     );
   });
 
@@ -152,6 +385,7 @@ export class MilestonesPageComponent {
         return;
       }
       void this.loadRecap(period, anchor);
+      void this.loadPrevious(period, this.stepsBack());
       void this.loadBadges(period, anchor);
     });
 
@@ -175,6 +409,23 @@ export class MilestonesPageComponent {
       this.toasts.show('Could not load that recap. Check your connection.', { tone: 'penalty' });
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  /** The period before, for the comparisons; its failure only hides them. */
+  private async loadPrevious(period: RecapPeriod, stepsBack: number): Promise<void> {
+    const today = this.todayDate();
+    if (!today) return;
+    const anchor =
+      period === 'YEAR'
+        ? yearsAgoStart(today, stepsBack + 1)
+        : monthsAgoStart(today, stepsBack + 1);
+    this.previous.set(null);
+    try {
+      const prev = await firstValueFrom(this.api.recap(period, anchor));
+      if (period === this.period() && stepsBack === this.stepsBack()) this.previous.set(prev);
+    } catch {
+      this.previous.set(null);
     }
   }
 

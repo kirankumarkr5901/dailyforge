@@ -115,6 +115,14 @@ class MilestoneServiceTest {
         assertThat(recap.workoutDays()).isEqualTo(1);
         assertThat(recap.goalsCompleted()).isEqualTo(1);
         assertThat(recap.byCategory().get(PointsCategory.GOAL)).isEqualTo(50);
+        // Highlights: the longest run, the best day, and a habit streak of at least a day.
+        assertThat(recap.highlights().longestRunMeters()).isEqualTo(5_000);
+        assertThat(recap.bestDay()).isEqualTo(REAL_TODAY);
+        assertThat(recap.bestDayPoints()).isPositive();
+        assertThat(recap.highlights().longestStreak().habit()).isEqualTo("Read");
+        assertThat(recap.highlights().longestStreak().days()).isGreaterThanOrEqualTo(1);
+        assertThat(recap.highlights().foodLoggedDays()).isZero();
+        assertThat(recap.highlights().weightStartKg()).isNull();
     }
 
     @Test

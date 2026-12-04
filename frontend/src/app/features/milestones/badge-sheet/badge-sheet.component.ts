@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { LucideAngularModule } from 'lucide-angular';
@@ -74,7 +82,9 @@ export class BadgeSheetComponent {
     this.claiming.set(true);
     this.error.set(null);
     try {
-      const response = await firstValueFrom(this.api.claimBadge(badge.code, this.anchor() ?? undefined));
+      const response = await firstValueFrom(
+        this.api.claimBadge(badge.code, this.anchor() ?? undefined),
+      );
       this.claimed.emit(response.badge);
     } catch (error) {
       // The server's own words: it knows whether this was already claimed, or not yet
