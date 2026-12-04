@@ -15,7 +15,9 @@ import { firstValueFrom } from 'rxjs';
 
 import { environment } from '../../../../environments/environment';
 import { SessionStore } from '../../../core/auth/session.store';
+import { FormsModule } from '@angular/forms';
 import { DfDisclosureComponent } from '../../../shared/ui/df-disclosure/df-disclosure.component';
+import { DfSelectComponent } from '../../../shared/ui/df-select/df-select.component';
 
 type Metric = 'CALORIES' | 'PROTEIN' | 'WATER' | 'STEPS';
 type Period = 'DAY' | 'WEEK' | 'MONTH';
@@ -68,7 +70,7 @@ const PAD_X = 12;
  */
 @Component({
   selector: 'df-nutrition-history',
-  imports: [DfDisclosureComponent],
+  imports: [DfDisclosureComponent, DfSelectComponent, FormsModule],
   templateUrl: './nutrition-history.component.html',
   styleUrl: './nutrition-history.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
