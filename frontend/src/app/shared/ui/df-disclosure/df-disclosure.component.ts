@@ -42,6 +42,7 @@ let nextId = 0;
   styles: `
     :host {
       display: block;
+      min-width: 0;
     }
     .disclosure__heading {
       margin: 0;

@@ -36,7 +36,9 @@ public class NutritionHistoryService {
             Double target,
             int daysLogged,
             /** Days in the period so far (today counts; the future doesn't). */
-            int days) {}
+            int days,
+            /** One day's target at the period's last day so far: the Day view's line through empty days. */
+            double dailyTarget) {}
 
     public record History(Metric metric, Period period, String unit, boolean targetIsLimit, List<Point> points) {}
 
@@ -92,7 +94,7 @@ public class NutritionHistoryService {
                 }
             }
             points.add(new Point(start, end, logged == 0 ? null : round(value), logged == 0 ? null : round(target), logged,
-                    (int) (last.toEpochDay() - start.toEpochDay() + 1)));
+                    (int) (last.toEpochDay() - start.toEpochDay() + 1), round(targets.getOrDefault(last, 0.0))));
             start = end.plusDays(1);
         }
         return points;
