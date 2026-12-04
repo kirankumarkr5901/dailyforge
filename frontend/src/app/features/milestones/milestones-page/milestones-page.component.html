@@ -1,7 +1,9 @@
 <div class="milestones-page">
   <header class="milestones-page__header">
     <h1 class="milestones-page__title">Milestones</h1>
-    <p class="milestones-page__subtitle">A recap of what you earned, month by month or year by year.</p>
+    <p class="milestones-page__subtitle">
+      A recap of what you earned, month by month or year by year.
+    </p>
   </header>
 
   <div class="milestones-page__period-toggle" role="tablist">
@@ -35,7 +37,12 @@
     </df-card>
   } @else if (recap(); as r) {
     <div class="milestones-page__period-nav">
-      <button dfIconButton [icon]="icons.ChevronLeft" label="Earlier period" (click)="older()"></button>
+      <button
+        dfIconButton
+        [icon]="icons.ChevronLeft"
+        label="Earlier period"
+        (click)="older()"
+      ></button>
       <span class="milestones-page__period-label">{{ periodLabel() }}</span>
       <button
         dfIconButton
@@ -54,48 +61,19 @@
       />
     } @else {
       <df-card class="milestones-page__hero">
-        <p class="milestones-page__hero-label">Total points earned</p>
-        <p class="milestones-page__hero-value">{{ r.totalPoints }}</p>
-      </df-card>
-
-      @if (categoryBreakdown().length > 0) {
-        <df-card>
-          <h2 class="milestones-page__section-title">By category</h2>
-          <ul class="milestones-page__category-list">
-            @for (pair of categoryBreakdown(); track pair[0]) {
-              <li class="milestones-page__category-row">
-                <span>{{ categoryLabels[pair[0]] }}</span>
-                <span class="milestones-page__category-amount" [class.milestones-page__category-amount--negative]="pair[1] < 0">{{ signed(pair[1]) }}</span>
-              </li>
-            }
-          </ul>
-        </df-card>
-      }
-
-      <div class="milestones-page__stat-grid">
-        <df-card class="milestones-page__stat">
-          <lucide-icon [img]="icons.Dumbbell" [size]="20" aria-hidden="true" />
-          <p class="milestones-page__stat-value">{{ r.workoutDays }}</p>
-          <p class="milestones-page__stat-label">workout {{ r.workoutDays === 1 ? 'day' : 'days' }}</p>
-        </df-card>
-        <df-card class="milestones-page__stat">
-          <lucide-icon [img]="icons.Footprints" [size]="20" aria-hidden="true" />
-          <p class="milestones-page__stat-value">{{ r.runDays }}</p>
-          <p class="milestones-page__stat-label">
-            run {{ r.runDays === 1 ? 'day' : 'days' }} · {{ distanceLabel(r.runDistanceMeters) }}
+        <p class="milestones-page__hero-label">Points earned</p>
+        <p class="milestones-page__hero-value">{{ r.totalPoints.toLocaleString() }}</p>
+        @if (pointsChange(); as c) {
+          <p class="milestones-page__hero-change">
+            <lucide-icon
+              [img]="c.diff > 0 ? icons.ArrowUp : c.diff < 0 ? icons.ArrowDown : icons.Minus"
+              [size]="14"
+              aria-hidden="true"
+            />
+            {{ c.text }}
           </p>
-        </df-card>
-        <df-card class="milestones-page__stat">
-          <lucide-icon [img]="icons.Target" [size]="20" aria-hidden="true" />
-          <p class="milestones-page__stat-value">{{ r.habitsCompleted }}</p>
-          <p class="milestones-page__stat-label">{{ r.habitsCompleted === 1 ? 'habit tick' : 'habit ticks' }}</p>
-        </df-card>
-        <df-card class="milestones-page__stat">
-          <lucide-icon [img]="icons.Award" [size]="20" aria-hidden="true" />
-          <p class="milestones-page__stat-value">{{ r.goalsCompleted }}</p>
-          <p class="milestones-page__stat-label">{{ r.goalsCompleted === 1 ? 'goal' : 'goals' }} completed</p>
-        </df-card>
-      </div>
+        }
+      </df-card>
     }
 
     @if (badges().length > 0) {
@@ -108,14 +86,102 @@
             </span>
           }
         </div>
-        <p class="milestones-page__badges-hint">Tap a badge to see what it takes.</p>
 
-        <div class="milestones-page__badge-list">
-          @for (badge of sortedBadges(); track badge.code) {
-            <df-badge-tile [badge]="badge" (opened)="onBadgeOpened($event)" />
+        @if (claimedBadges().length > 0) {
+          <div class="milestones-page__shelf" role="list" aria-label="Badges earned">
+            @for (badge of claimedBadges(); track badge.code) {
+              <button
+                type="button"
+                role="listitem"
+                class="milestones-page__shelf-item"
+                [attr.aria-label]="badge.name + ', earned'"
+                (click)="onBadgeOpened(badge)"
+              >
+                <span class="milestones-page__shelf-medal">
+                  <lucide-icon [img]="badgeIcon(badge.icon)" [size]="20" aria-hidden="true" />
+                </span>
+                <span class="milestones-page__shelf-name">{{ badge.name }}</span>
+              </button>
+            }
+          </div>
+        }
+
+        @if (sortedBadges().length > 0) {
+          <p class="milestones-page__badges-hint">
+            Closest first. Tap a badge to see what it takes.
+          </p>
+          <div class="milestones-page__badge-list">
+            @for (badge of sortedBadges(); track badge.code) {
+              <df-badge-tile [badge]="badge" (opened)="onBadgeOpened($event)" />
+            }
+          </div>
+        }
+      </section>
+    }
+
+    @if (!isEmpty()) {
+      @if (highlights().length > 0) {
+        <section class="milestones-page__section">
+          <h2 class="milestones-page__section-title">Highlights</h2>
+          <df-card>
+            <ul class="milestones-page__highlights">
+              @for (h of highlights(); track h.key) {
+                <li class="milestones-page__highlight">
+                  <span class="milestones-page__highlight-icon">
+                    <lucide-icon [img]="h.icon" [size]="18" aria-hidden="true" />
+                  </span>
+                  <span class="milestones-page__highlight-body">
+                    <span class="milestones-page__highlight-title">{{ h.title }}</span>
+                    <span class="milestones-page__highlight-text">{{ h.text }}</span>
+                  </span>
+                </li>
+              }
+            </ul>
+          </df-card>
+        </section>
+      }
+
+      <section class="milestones-page__section">
+        <div class="milestones-page__badges-head">
+          <h2 class="milestones-page__section-title">In numbers</h2>
+        </div>
+        <div class="milestones-page__stat-grid">
+          @for (t of stats(); track t.key) {
+            <df-card class="milestones-page__stat">
+              <p class="milestones-page__stat-value">
+                <lucide-icon [img]="t.icon" [size]="18" aria-hidden="true" />
+                {{ t.value }}
+              </p>
+              <p class="milestones-page__stat-label">{{ t.label }}</p>
+              @if (t.delta !== null) {
+                <p class="milestones-page__stat-delta">
+                  {{ deltaText(t.delta) }} vs {{ previousLabel() }}
+                </p>
+              }
+            </df-card>
           }
         </div>
       </section>
+
+      @if (categoryBreakdown().length > 0) {
+        <section class="milestones-page__section">
+          <h2 class="milestones-page__section-title">Points by area</h2>
+          <df-card>
+            <ul class="milestones-page__category-list">
+              @for (pair of categoryBreakdown(); track pair[0]) {
+                <li class="milestones-page__category-row">
+                  <span>{{ categoryLabels[pair[0]] }}</span>
+                  <span
+                    class="milestones-page__category-amount"
+                    [class.milestones-page__category-amount--negative]="pair[1] < 0"
+                    >{{ signed(pair[1]) }}</span
+                  >
+                </li>
+              }
+            </ul>
+          </df-card>
+        </section>
+      }
     }
   }
 </div>

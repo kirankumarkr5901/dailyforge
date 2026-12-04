@@ -1,30 +1,18 @@
 <df-disclosure heading="History" summary="calories, protein, water, steps" [(open)]="open">
   <div class="hist">
-    <div class="hist__chips" role="group" aria-label="Measure">
-      @for (m of metrics; track m.value) {
-        <button
-          type="button"
-          class="hist__chip"
-          [class.hist__chip--on]="metric() === m.value"
-          [attr.aria-pressed]="metric() === m.value"
-          (click)="setMetric(m.value)"
-        >
-          {{ m.label }}
-        </button>
-      }
-    </div>
-    <div class="hist__periods" role="group" aria-label="Period">
-      @for (p of periods; track p.value) {
-        <button
-          type="button"
-          class="hist__period"
-          [class.hist__period--on]="period() === p.value"
-          [attr.aria-pressed]="period() === p.value"
-          (click)="setPeriod(p.value)"
-        >
-          {{ p.label }}
-        </button>
-      }
+    <div class="hist__pickers">
+      <df-select
+        label="Measure"
+        [options]="metrics"
+        [ngModel]="metric()"
+        (ngModelChange)="setMetric($event)"
+      />
+      <df-select
+        label="Period"
+        [options]="periods"
+        [ngModel]="period()"
+        (ngModelChange)="setPeriod($event)"
+      />
     </div>
 
     @if (failed()) {

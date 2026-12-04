@@ -62,3 +62,15 @@ export function badgeProgressPercent(badge: Badge): number {
   }
   return Math.min(100, Math.max(0, (badge.value / badge.threshold) * 100));
 }
+
+/** What is left: "6 workout days to go", in the metric's own units; null once earned. */
+export function badgeToGo(badge: Badge): string | null {
+  const left = badge.threshold - badge.value;
+  if (badge.earned || left <= 0) {
+    return null;
+  }
+  if (badge.metric === 'RUN_DISTANCE_METERS') {
+    return `${km(left)} km to go`;
+  }
+  return `${left.toLocaleString()} ${unitFor(badge.metric, left)} to go`;
+}

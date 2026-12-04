@@ -12,31 +12,11 @@
   gap: var(--space-3);
 }
 
-.hist__chips,
-.hist__periods {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.hist__chip,
-.hist__period {
-  min-height: var(--tap-min);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-  color: var(--ink-muted);
-  font: inherit;
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-
-.hist__chip--on,
-.hist__period--on {
-  border-color: var(--ink);
-  color: var(--ink);
-  font-weight: 600;
+/* Measure and period side by side: two quiet dropdowns instead of rows of buttons. */
+.hist__pickers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
 }
 
 .hist__detail {

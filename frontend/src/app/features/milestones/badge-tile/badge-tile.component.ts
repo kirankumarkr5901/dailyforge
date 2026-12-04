@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { LucideAngularModule } from 'lucide-angular';
 
 import { Badge } from '../../../core/milestone/badge.types';
-import { badgeIcon, badgeProgressLabel, badgeProgressPercent } from '../badge-display';
+import { badgeIcon, badgeProgressLabel, badgeProgressPercent, badgeToGo } from '../badge-display';
 
 /**
  * One badge in the grid: what it is, how far along, and whether it wants anything.
@@ -25,6 +25,7 @@ export class BadgeTileComponent {
 
   protected readonly icon = computed(() => badgeIcon(this.badge().icon));
   protected readonly progressLabel = computed(() => badgeProgressLabel(this.badge()));
+  protected readonly toGo = computed(() => badgeToGo(this.badge()));
   protected readonly percent = computed(() => badgeProgressPercent(this.badge()));
 
   /** Three states, and only one of them is an instruction. */

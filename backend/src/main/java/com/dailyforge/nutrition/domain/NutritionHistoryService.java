@@ -71,6 +71,26 @@ public class NutritionHistoryService {
         return new History(metric, period, unitOf(metric), metric == Metric.CALORIES, group(values, targets, period, from, today));
     }
 
+    /** Days with food logged, and how many of them kept to the calorie budget and reached the protein target. */
+    public record DaysOnTarget(int logged, int caloriesOnTarget, int proteinOnTarget) {}
+
+    @Transactional(readOnly = true)
+    public DaysOnTarget daysOnTarget(UUID userId, LocalDate from, LocalDate to) {
+        Map<LocalDate, Double> kcal = dailyValues(userId, Metric.CALORIES, from, to);
+        Map<LocalDate, Double> kcalTarget = dailyTargets(userId, Metric.CALORIES, from, to);
+        Map<LocalDate, Double> protein = dailyValues(userId, Metric.PROTEIN, from, to);
+        Map<LocalDate, Double> proteinTarget = dailyTargets(userId, Metric.PROTEIN, from, to);
+        int calories = 0;
+        int proteinDays = 0;
+        for (Map.Entry<LocalDate, Double> day : kcal.entrySet()) {
+            if (day.getValue() > 0 && day.getValue() <= kcalTarget.getOrDefault(day.getKey(), 0.0)) calories++;
+            Double g = protein.get(day.getKey());
+            double target = proteinTarget.getOrDefault(day.getKey(), 0.0);
+            if (g != null && target > 0 && g >= target) proteinDays++;
+        }
+        return new DaysOnTarget(kcal.size(), calories, proteinDays);
+    }
+
     /** The days in buckets: totals and targets of the logged days only. */
     static List<Point> group(Map<LocalDate, Double> values, Map<LocalDate, Double> targets, Period period, LocalDate from, LocalDate today) {
         List<Point> points = new ArrayList<>();

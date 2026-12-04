@@ -7,7 +7,9 @@
         </span>
         <div>
           <h3 class="badge-sheet__name">{{ b.name }}</h3>
-          <p class="badge-sheet__period">{{ b.period === 'YEAR' ? 'Yearly badge' : 'Monthly badge' }} · {{ periodLabel() }}</p>
+          <p class="badge-sheet__period">
+            {{ b.period === 'YEAR' ? 'Yearly badge' : 'Monthly badge' }} · {{ periodLabel() }}
+          </p>
         </div>
       </div>
 

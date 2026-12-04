@@ -16,4 +16,22 @@ export interface MilestoneRecap {
   runDistanceMeters: number;
   habitsCompleted: number;
   goalsCompleted: number;
+  /** The day that earned the most points; null when none earned any. */
+  bestDay: LogicalDate | null;
+  bestDayPoints: number;
+  highlights: RecapHighlights;
+}
+
+/** PRs, longest run and streak, plus nutrition, weight and Forge 66 for the period. */
+export interface RecapHighlights {
+  prsSet: number;
+  longestRunMeters: number;
+  longestStreak: { habit: string; days: number } | null;
+  foodLoggedDays: number;
+  caloriesOnTargetDays: number;
+  proteinOnTargetDays: number;
+  weightStartKg: number | null;
+  weightEndKg: number | null;
+  forgeQuestsDone: number;
+  forgeActiveDays: number;
 }

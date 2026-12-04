@@ -39,6 +39,7 @@ public class MilestoneService {
     private final GoalService goalService;
     private final DayService dayService;
     private final IdentityService identity;
+    private final MilestoneHighlights highlights;
 
     public MilestoneService(
             DailySummaryService dailySummaries,
@@ -47,7 +48,9 @@ public class MilestoneService {
             RunService runService,
             GoalService goalService,
             DayService dayService,
-            IdentityService identity) {
+            IdentityService identity,
+            MilestoneHighlights highlights) {
+        this.highlights = highlights;
         this.dailySummaries = dailySummaries;
         this.entries = entries;
         this.habitLogService = habitLogService;
@@ -71,7 +74,11 @@ public class MilestoneService {
             int runDays,
             int runDistanceMeters,
             long habitsCompleted,
-            long goalsCompleted) {}
+            long goalsCompleted,
+            /** The day that earned the most points, or null when none earned any. */
+            LocalDate bestDay,
+            int bestDayPoints,
+            MilestoneHighlights.Figures highlights) {}
 
     @Transactional(readOnly = true)
     public Recap recap(UUID userId, RecapPeriod period, LocalDate anchor) {
@@ -96,6 +103,13 @@ public class MilestoneService {
             if (entry.getAmount() > 0) {
                 totalPoints += entry.getAmount();
                 byCategory.merge(entry.getCategory(), entry.getAmount(), Integer::sum);
+            }
+        }
+
+        DailySummary best = null;
+        for (DailySummary day : days) {
+            if (day.pointsTotal() > 0 && (best == null || day.pointsTotal() > best.pointsTotal())) {
+                best = day;
             }
         }
 
@@ -131,6 +145,7 @@ public class MilestoneService {
                                 })
                         .count();
 
-        return new Recap(start, end, totalPoints, byCategory, workoutDays, runDays, runDistanceMeters, habitsCompleted, goalsCompleted);
+        return new Recap(start, end, totalPoints, byCategory, workoutDays, runDays, runDistanceMeters, habitsCompleted, goalsCompleted,
+                best == null ? null : best.date(), best == null ? 0 : best.pointsTotal(), highlights.figures(userId, start, end));
     }
 }

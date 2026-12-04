@@ -67,6 +67,15 @@
   font-size: var(--text-sm);
 }
 
+.milestones-page__hero-change {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
 .milestones-page__hero-value {
   margin: 0;
   font-size: var(--text-3xl);
@@ -118,23 +127,35 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-3);
-  margin-top: var(--space-4);
 }
 
 .milestones-page__stat {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-  text-align: center;
+  gap: 2px;
+  color: var(--ink-muted);
+}
+
+.milestones-page__stat-value lucide-icon {
   color: var(--ink-muted);
 }
 
 .milestones-page__stat-value {
-  margin: var(--space-1) 0 0;
-  font-size: var(--text-2xl);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-xl);
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
   color: var(--ink);
+}
+
+.milestones-page__stat-delta {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
 }
 
 .milestones-page__stat-label {
@@ -149,13 +170,101 @@
   }
 }
 
-/* Badges: a threshold over the recap above, so they sit under it rather than competing
- * with it for the top of the page. */
-.milestones-page__badges {
+/* Badges come right after the points: what you can still earn is what you act on. */
+.milestones-page__badges,
+.milestones-page__section {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   margin-top: var(--space-5);
+}
+
+.milestones-page__section .milestones-page__section-title,
+.milestones-page__badges .milestones-page__section-title {
+  margin: 0;
+}
+
+/* Earned badges: a row of medals that scrolls sideways when there are many. */
+.milestones-page__shelf {
+  display: flex;
+  gap: var(--space-3);
+  overflow-x: auto;
+  padding-bottom: var(--space-1);
+}
+
+.milestones-page__shelf-item {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  width: 72px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.milestones-page__shelf-medal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--done-wash);
+  color: var(--done-ink);
+}
+
+.milestones-page__shelf-name {
+  font-size: var(--text-xs);
+  text-align: center;
+  line-height: 1.2;
+}
+
+.milestones-page__highlights {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.milestones-page__highlight {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.milestones-page__highlight-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--surface-raised);
+  color: var(--earned-4);
+}
+
+.milestones-page__highlight-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.milestones-page__highlight-title {
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.milestones-page__highlight-text {
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
 }
 
 .milestones-page__badges-head {
