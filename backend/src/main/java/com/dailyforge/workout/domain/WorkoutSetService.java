@@ -228,7 +228,7 @@ public class WorkoutSetService {
                         exercise.getEquipment(), targetSets, bottom, top, last, sets.findOnDate(userId, exercise.getId(), last)));
     }
 
-    /** No better set in 2 weeks than in the 4 weeks before (see {@link StallDetector}). Cardio never stalls. */
+    /** No better set in 4 weeks than in the 4 weeks before (see {@link StallDetector}). Cardio never stalls. */
     @Transactional(readOnly = true)
     public boolean stalled(UUID userId, Exercise exercise, LocalDate date) {
         if (exercise.getKind() == ExerciseKind.CARDIO) {

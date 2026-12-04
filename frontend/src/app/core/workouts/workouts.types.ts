@@ -135,7 +135,7 @@ export interface ExerciseBoardEntry {
   planExerciseId: string | null;
   /** Rest between sets for this exercise; null means the default rest. */
   restSeconds: number | null;
-  /** No better set in 2 weeks than in the 4 weeks before; never in or right after a deload. */
+  /** No better set in 4 weeks than in the 4 weeks before; never in or right after a deload. */
   stalled?: boolean;
 }
 

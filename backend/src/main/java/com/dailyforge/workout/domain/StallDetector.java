@@ -7,16 +7,16 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * A lift that hasn't improved in 2 weeks (owner request, the plan's recovery rule).
+ * A lift that hasn't improved in 4 weeks (owner request, the plan's recovery rule).
  *
- * <p>Stalled: at least 2 sessions in the last 14 days, and their best set (weight first,
+ * <p>Stalled: at least 2 sessions in the last 28 days, and their best set (weight first,
  * then reps, time or distance) is no better than the best of the 4 weeks before that.
  * With no sessions in those earlier 4 weeks there's nothing to compare, so it isn't
  * flagged: coming back from a break is not a stall.
  */
 public final class StallDetector {
 
-    public static final int WINDOW_DAYS = 14;
+    public static final int WINDOW_DAYS = 28;
     public static final int BASELINE_DAYS = 28;
     public static final int MIN_SESSIONS = 2;
 

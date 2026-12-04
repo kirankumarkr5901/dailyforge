@@ -72,7 +72,7 @@ public class WorkoutBoardService {
             ProgressionCalculator.Suggestion progression,
             UUID planExerciseId,
             Integer restSeconds,
-            /** No improvement in 2 weeks; never during or right after a deload week. */
+            /** No improvement in 4 weeks; never during or right after a deload week. */
             boolean stalled) {}
 
     @Transactional(readOnly = true)
