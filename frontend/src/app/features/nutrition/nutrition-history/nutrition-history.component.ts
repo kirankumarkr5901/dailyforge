@@ -57,6 +57,8 @@ const SLOT: Record<Period, number> = { DAY: 30, WEEK: 52, MONTH: 52 };
 const PLOT_H = 150;
 const TOP = 8;
 const LABEL_H = 34;
+/** Room at both ends of the row, so the first and newest bars (and the selected outline) never touch the edge. */
+const PAD_X = 12;
 
 /**
  * Calories, protein, water and steps over time against their targets (owner request), by
@@ -108,7 +110,9 @@ export class NutritionHistoryComponent {
     }));
   });
 
-  protected readonly width = computed(() => (this.history()?.points.length ?? 0) * this.slot());
+  protected readonly width = computed(
+    () => (this.history()?.points.length ?? 0) * this.slot() + PAD_X * 2,
+  );
 
   protected readonly bars = computed(() => {
     const h = this.history();
@@ -116,7 +120,7 @@ export class NutritionHistoryComponent {
     const slot = this.slot();
     const barW = Math.min(slot - 8, 28);
     return h.points.map((p, i) => {
-      const x = i * slot + (slot - barW) / 2;
+      const x = PAD_X + i * slot + (slot - barW) / 2;
       const top = p.value === null ? null : this.y(p.value);
       const target = this.targetOf(p);
       const met =
@@ -134,7 +138,7 @@ export class NutritionHistoryComponent {
         met,
         partial: i === h.points.length - 1 && p.days < this.lengthOf(p),
         label: this.label(p, i, h.points),
-        center: i * slot + slot / 2,
+        center: PAD_X + i * slot + slot / 2,
       };
     });
   });
@@ -153,7 +157,7 @@ export class NutritionHistoryComponent {
         return;
       }
       const y = this.y(target);
-      d += `${drawing ? 'L' : 'M'}${i * slot + 2},${y} L${(i + 1) * slot - 2},${y} `;
+      d += `${drawing ? 'L' : 'M'}${PAD_X + i * slot + 2},${y} L${PAD_X + (i + 1) * slot - 2},${y} `;
       drawing = true;
     });
     return d.trim();
@@ -221,8 +225,16 @@ export class NutritionHistoryComponent {
     this.period.set(p);
   }
 
+  /** A tapped bar half out of view scrolls fully in. */
   protected select(i: number): void {
     this.selected.set(i);
+    const el = this.scroller()?.nativeElement;
+    if (!el) return;
+    const left = PAD_X + i * this.slot();
+    const right = left + this.slot();
+    if (left < el.scrollLeft + 4 || right > el.scrollLeft + el.clientWidth - 4) {
+      el.scrollTo({ left: left + this.slot() / 2 - el.clientWidth / 2, behavior: 'smooth' });
+    }
   }
 
   /** A day's own target (the line runs through empty days); a week or month only counts logged days. */
