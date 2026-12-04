@@ -257,7 +257,7 @@ export class MilestonesPageComponent {
     const diff = r.totalPoints - prev.totalPoints;
     const text =
       prev.totalPoints === 0
-        ? `${this.signed(diff)} vs ${this.previousLabel()}`
+        ? this.deltaText(diff)
         : diff === 0
           ? `Same as ${this.previousLabel()}`
           : `${Math.abs(Math.round((diff / prev.totalPoints) * 100))}% ${diff > 0 ? 'more' : 'less'} than ${this.previousLabel()}`;
@@ -377,9 +377,11 @@ export class MilestonesPageComponent {
     return tiles;
   });
 
-  /** "+3", "−2", "Same" against the period before. */
+  /** "3 more than Nov 1–4", "2 fewer than Nov 1–4", "Same as Nov 1–4": in words, not signs. */
   protected deltaText(delta: number): string {
-    return delta === 0 ? 'Same' : this.signed(delta);
+    const label = this.previousLabel();
+    if (delta === 0) return `Same as ${label}`;
+    return `${Math.abs(delta).toLocaleString()} ${delta > 0 ? 'more' : 'fewer'} than ${label}`;
   }
 
   protected readonly categoryBreakdown = computed(() => {
