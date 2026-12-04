@@ -217,6 +217,19 @@
   color: var(--done-ink);
 }
 
+/* The medal takes the metal of the highest level claimed. */
+.milestones-page__shelf-medal[data-tier='1'] {
+  box-shadow: inset 0 0 0 2px #b8794a;
+}
+
+.milestones-page__shelf-medal[data-tier='2'] {
+  box-shadow: inset 0 0 0 2px #9ea7b3;
+}
+
+.milestones-page__shelf-medal[data-tier='3'] {
+  box-shadow: inset 0 0 0 2px #e0b23a;
+}
+
 .milestones-page__shelf-name {
   font-size: var(--text-xs);
   text-align: center;
@@ -293,4 +306,17 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+
+.milestones-page__more {
+  align-self: center;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
 }

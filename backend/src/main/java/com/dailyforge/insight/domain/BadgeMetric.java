@@ -14,5 +14,19 @@ public enum BadgeMetric {
     RUN_DAYS,
     RUN_DISTANCE_METERS,
     HABITS_COMPLETED,
-    GOALS_COMPLETED
+    GOALS_COMPLETED,
+    /** Personal records set in the period. */
+    PRS_SET,
+    /** The single longest run, in metres. */
+    LONGEST_RUN_METERS,
+    /** Days with food logged that stayed within the calorie budget. */
+    CALORIE_DAYS,
+    /** Days that reached the protein target. */
+    PROTEIN_DAYS,
+    /** Days with a weight logged. */
+    WEIGH_INS,
+    /** The longest run of consecutive days ticking one habit. */
+    LONGEST_STREAK_DAYS,
+    /** Forge 66 quests finished. */
+    FORGE_QUESTS
 }

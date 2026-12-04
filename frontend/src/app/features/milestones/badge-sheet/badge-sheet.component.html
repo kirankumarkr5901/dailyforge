@@ -6,7 +6,7 @@
           <lucide-icon [img]="icon()" [size]="28" aria-hidden="true" />
         </span>
         <div>
-          <h3 class="badge-sheet__name">{{ b.name }}</h3>
+          <h3 class="badge-sheet__name">{{ title() }}</h3>
           <p class="badge-sheet__period">
             {{ b.period === 'YEAR' ? 'Yearly badge' : 'Monthly badge' }} · {{ periodLabel() }}
           </p>

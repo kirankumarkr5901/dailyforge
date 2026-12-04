@@ -14,7 +14,14 @@ export type BadgeMetric =
   | 'RUN_DAYS'
   | 'RUN_DISTANCE_METERS'
   | 'HABITS_COMPLETED'
-  | 'GOALS_COMPLETED';
+  | 'GOALS_COMPLETED'
+  | 'PRS_SET'
+  | 'LONGEST_RUN_METERS'
+  | 'CALORIE_DAYS'
+  | 'PROTEIN_DAYS'
+  | 'WEIGH_INS'
+  | 'LONGEST_STREAK_DAYS'
+  | 'FORGE_QUESTS';
 
 export interface Badge {
   code: string;
@@ -38,6 +45,10 @@ export interface Badge {
   /** Earned and not yet taken — the only state with an action attached. */
   claimable: boolean;
   claimedAt: string | null;
+  /** Levels of one badge share a family (the Gold level's code). */
+  family: string;
+  /** 1 Bronze, 2 Silver, 3 Gold. */
+  tier: number;
 }
 
 export interface BadgeClaimResponse {

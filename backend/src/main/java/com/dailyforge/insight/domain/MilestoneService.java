@@ -82,6 +82,16 @@ public class MilestoneService {
 
     @Transactional(readOnly = true)
     public Recap recap(UUID userId, RecapPeriod period, LocalDate anchor) {
+        return recap(userId, period, anchor, null);
+    }
+
+    /**
+     * {@code firstDays}, when given, covers only the period's first that many days: the fair
+     * comparison for a month still under way is the same days of the month before
+     * (owner request), not all of it.
+     */
+    @Transactional(readOnly = true)
+    public Recap recap(UUID userId, RecapPeriod period, LocalDate anchor, Integer firstDays) {
         ZoneId zone = dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
         LocalDate today = dayService.today(zone);
 
@@ -91,6 +101,9 @@ public class MilestoneService {
         // A recap for the current, still-open month/year only covers what has actually
         // happened so far — the same "never walk past today" rule the heatmap follows.
         LocalDate end = periodEnd.isAfter(today) ? today : periodEnd;
+        if (firstDays != null && firstDays > 0 && start.plusDays(firstDays - 1L).isBefore(end)) {
+            end = start.plusDays(firstDays - 1L);
+        }
 
         List<DailySummary> days = dailySummaries.heatmap(userId, start, end);
 
