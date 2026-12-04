@@ -22,6 +22,7 @@ import { LogicalDate } from '../../../core/time/logical-date';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 import { SessionStore } from '../../../core/auth/session.store';
+import { DfDisclosureComponent } from '../../../shared/ui/df-disclosure/df-disclosure.component';
 
 /** One line of the checklist: either tickable here, or a link to where it is done. */
 interface Item {
@@ -43,7 +44,7 @@ interface Item {
  */
 @Component({
   selector: 'df-today-checklist',
-  imports: [RouterLink, LucideAngularModule, DfCardComponent],
+  imports: [RouterLink, LucideAngularModule, DfCardComponent, DfDisclosureComponent],
   templateUrl: './today-checklist.component.html',
   styleUrl: './today-checklist.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -30,8 +30,14 @@ public class BodyController {
 
     private final com.dailyforge.body.domain.BodyInsightService insights;
 
+    private final com.dailyforge.body.domain.ScaleReadingService scale;
+
     public BodyController(
-            BodyMetricService metrics, CurrentUser currentUser, com.dailyforge.body.domain.BodyInsightService insights) {
+            BodyMetricService metrics,
+            CurrentUser currentUser,
+            com.dailyforge.body.domain.BodyInsightService insights,
+            com.dailyforge.body.domain.ScaleReadingService scale) {
+        this.scale = scale;
         this.insights = insights;
         this.metrics = metrics;
         this.currentUser = currentUser;
@@ -74,6 +80,8 @@ public class BodyController {
                         request.thighRightCm(),
                         request.calfLeftCm(),
                         request.calfRightCm()));
+        // Same day's smart-scale reading shows the same weight (owner request).
+        scale.matchWeight(userId, request.date(), request.weightKg());
         return MetricResponse.of(metric);
     }
 

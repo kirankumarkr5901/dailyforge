@@ -24,6 +24,7 @@ import { DfDateStepperComponent } from '../../../shared/ui/df-date-stepper/df-da
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
 import { DfStepperInputComponent } from '../../../shared/ui/df-stepper-input/df-stepper-input.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
+import { DfDisclosureComponent } from '../../../shared/ui/df-disclosure/df-disclosure.component';
 
 type Figures = Record<ScaleField, number>;
 
@@ -42,6 +43,7 @@ const MAX_ORIGINAL_BYTES = 11 * 1024 * 1024;
 @Component({
   selector: 'df-scale-card',
   imports: [
+    DfDisclosureComponent,
     FormsModule,
     DfButtonComponent,
     DfCardComponent,
@@ -60,6 +62,8 @@ export class ScaleCardComponent {
   protected readonly ai = inject(AiStatusService);
 
   readonly today = input.required<LogicalDate>();
+  /** Changes when a weight was logged elsewhere on the page: read the readings again. */
+  readonly version = input(0);
   /** A reading was saved: the page refreshes what depends on it. */
   readonly saved = output<void>();
 
@@ -109,6 +113,7 @@ export class ScaleCardComponent {
 
   constructor() {
     effect(() => {
+      this.version();
       if (this.session.isAuthenticated()) {
         untracked(() => {
           void this.load();

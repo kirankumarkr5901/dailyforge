@@ -47,6 +47,7 @@ public class ForgeService {
     private final ObjectMapper objectMapper;
     private final ForgeAiPlanner ai;
     private final ForgeBossService bosses;
+    private final ForgeBackground background;
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ForgeService.class);
 
     public ForgeService(
@@ -59,7 +60,9 @@ public class ForgeService {
             IdentityService identity,
             ObjectMapper objectMapper,
             ForgeAiPlanner ai,
-            ForgeBossService bosses) {
+            ForgeBossService bosses,
+            ForgeBackground background) {
+        this.background = background;
         this.programs = programs;
         this.quests = quests;
         this.templates = templates;
@@ -155,10 +158,14 @@ public class ForgeService {
         return buildOverview(userId, today);
     }
 
+    /** The AI starts on the next week this many days before the planned ones run out. */
+    static final int PLAN_AHEAD_DAYS = 2;
+
     /**
-     * An AI program writes its next week before the planned days run out, re-tuned from
-     * what was done. If the AI can't be reached, the last week's quests repeat, so a day
-     * is never left empty.
+     * An AI program always has today and tomorrow planned. The AI writes each next week in
+     * the background a couple of days ahead, re-tuned from what was done; the screen never
+     * waits for it. If it hasn't landed by the time a day is needed (AI slow, blocked or
+     * failing), last week's quests repeat, so a day is never left empty.
      */
     private void ensurePlanned(UUID userId, LocalDate today) {
         ForgeProgram program = programs.findFirstByUserIdAndStatus(userId, ForgeProgramStatus.ACTIVE)
@@ -169,20 +176,39 @@ public class ForgeService {
         }
         LocalDate planned = program.getPlannedThrough();
         LocalDate needed = today.plusDays(1).isAfter(program.getEndDate()) ? program.getEndDate() : today.plusDays(1);
-        if (planned != null && !planned.isBefore(needed)) {
+        if (planned == null || planned.isBefore(needed)) {
+            LocalDate from = planned == null || planned.isBefore(today) ? today : planned.plusDays(1);
+            if (from.isBefore(program.getStartDate())) {
+                from = program.getStartDate();
+            }
+            int firstDay = (int) (from.toEpochDay() - program.getStartDate().toEpochDay()) + 1;
+            int days = (int) Math.min(ForgeAiPlanner.WEEK, program.getEndDate().toEpochDay() - from.toEpochDay() + 1);
+            if (days > 0) {
+                saveDays(program, from, firstDay, days, repeatLastWeek(userId, from, days, templatesByCode()),
+                        settingsProvider.current());
+                planned = program.getPlannedThrough();
+            }
+        }
+        if (planned != null && planned.isBefore(program.getEndDate())
+                && !planned.isAfter(today.plusDays(PLAN_AHEAD_DAYS)) && ai.available(userId)) {
+            UUID programId = program.getId();
+            background.submit("plan:" + userId, () -> planNextWeek(userId, programId, today));
+        }
+    }
+
+    /** The background half: the AI's next week, from the day after the planned ones. */
+    private void planNextWeek(UUID userId, UUID programId, LocalDate today) {
+        ForgeProgram program = programs.findById(programId).filter(ForgeProgram::isActive).orElse(null);
+        if (program == null || program.getPlannedThrough() == null) {
             return;
         }
-        LocalDate from = planned == null || planned.isBefore(today) ? today : planned.plusDays(1);
-        if (from.isBefore(program.getStartDate())) {
-            from = program.getStartDate();
-        }
-        int firstDay = (int) (from.toEpochDay() - program.getStartDate().toEpochDay()) + 1;
+        LocalDate from = program.getPlannedThrough().plusDays(1);
         int days = (int) Math.min(ForgeAiPlanner.WEEK, program.getEndDate().toEpochDay() - from.toEpochDay() + 1);
         if (days <= 0) {
             return;
         }
+        int firstDay = (int) (from.toEpochDay() - program.getStartDate().toEpochDay()) + 1;
         ForgeSettings settings = settingsProvider.current();
-
         List<ForgeQuest> recent = quests.findAllByUserIdOrderByQuestDateAsc(userId).stream()
                 .filter(q -> !q.getQuestDate().isBefore(today.minusDays(14)) && q.getQuestDate().isBefore(today))
                 .toList();
@@ -190,18 +216,14 @@ public class ForgeService {
         List<String> history = recent.stream()
                 .map(q -> q.getQuestDate() + " " + titleOf(byCode, q) + ": " + (q.isDone() ? "done" : "missed"))
                 .toList();
-
-        List<ForgeAiPlanner.DayPlan> plan;
-        try {
-            plan = ai.nextWeek(userId, program, firstDay, days, history.isEmpty() ? List.of("(nothing yet)") : history, settings);
-        } catch (RuntimeException e) {
-            log.warn("Forge week plan for {} failed, repeating last week: {}", userId, e.toString());
-            plan = List.of();
+        List<ForgeAiPlanner.DayPlan> plan =
+                ai.nextWeek(userId, program, firstDay, days, history.isEmpty() ? List.of("(nothing yet)") : history, settings);
+        // Only if nothing else planned those days meanwhile (the repeat fallback, say).
+        ForgeProgram now = programs.findById(programId).orElse(null);
+        if (plan.isEmpty() || now == null || !from.minusDays(1).equals(now.getPlannedThrough())) {
+            return;
         }
-        if (plan.isEmpty()) {
-            plan = repeatLastWeek(userId, from, days, byCode);
-        }
-        saveDays(program, from, firstDay, days, plan, settings);
+        saveDays(now, from, firstDay, days, plan, settings);
     }
 
     /** The fallback: each new day gets the quests of the same weekday a week before. */

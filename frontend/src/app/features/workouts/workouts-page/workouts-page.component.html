@@ -247,18 +247,7 @@
     }
   </div>
 
-  @if (sortedExercises().length > 0) {
-    <button
-      dfButton
-      type="button"
-      variant="secondary"
-      [fullWidth]="true"
-      (click)="openAddExercise()"
-    >
-      <lucide-icon [img]="plusIcon" [size]="16" aria-hidden="true" />
-      Add another exercise
-    </button>
-  }
+  <!-- No "Add another exercise" here (owner request): exercises are added in Plans. -->
 }
 
 <df-log-set-sheet

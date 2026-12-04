@@ -37,6 +37,7 @@ import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 import { BodyLogSheetComponent } from '../body-log-sheet/body-log-sheet.component';
 import { BodyWeightChartComponent } from '../body-weight-chart/body-weight-chart.component';
 import { ProgressPhotosComponent } from '../progress-photos/progress-photos.component';
+import { DfDisclosureComponent } from '../../../shared/ui/df-disclosure/df-disclosure.component';
 
 const BAND_LABELS: Record<BmiBand, string> = {
   UNDERWEIGHT: 'Underweight',
@@ -53,6 +54,7 @@ const BAND_LABELS: Record<BmiBand, string> = {
 @Component({
   selector: 'df-body-page',
   imports: [
+    DfDisclosureComponent,
     BodyMapComponent,
     ScaleCardComponent,
     ForecastCardComponent,
@@ -157,7 +159,17 @@ export class BodyPageComponent {
     this.forecastVersion.update((v) => v + 1);
   }
 
+  /** Bumped when a weight is logged: the same day's scale reading shows the new weight. */
+  protected readonly scaleVersion = signal(0);
+
+  /** A scale reading with a weight is also the day's weight: the summary above changes. */
+  protected async onScaleSaved(): Promise<void> {
+    this.refreshForecast();
+    await this.refresh();
+  }
+
   protected async onLogged(): Promise<void> {
+    this.scaleVersion.update((v) => v + 1);
     this.refreshForecast();
     this.closeLogSheet();
     await this.refresh();

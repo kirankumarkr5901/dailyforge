@@ -196,6 +196,11 @@ public class ForgeAiPlanner {
      * The next stretch of days (up to a week), re-tuned from what was done: easier where
      * quests were missed, a step harder where they were done every day.
      */
+    /** Whether the AI can be asked for this user right now (set up and invited). */
+    public boolean available(UUID userId) {
+        return gemini.enabledFor(userId);
+    }
+
     public List<DayPlan> nextWeek(
             UUID userId, ForgeProgram program, int firstDayNumber, int days, List<String> history, ForgeSettings settings) {
         gemini.requireEnabled();

@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
@@ -41,6 +50,8 @@ export class BodyLogSheetComponent {
 
   readonly open = input.required<boolean>();
   readonly date = input<LogicalDate | null>(null);
+  /** Past logs, oldest first: the sheet starts from the latest figures (owner request). */
+  readonly entries = input<readonly BodyMetric[]>([]);
 
   readonly closed = output<void>();
   readonly saved = output<BodyMetric>();
@@ -57,6 +68,36 @@ export class BodyLogSheetComponent {
     sites: MEASUREMENTS.filter((m) => m.group === group),
   }));
   protected readonly tape = signal<Record<MeasurementKey, number>>(emptyTape());
+
+  /**
+   * What the sheet was filled with. A measurement is sent only when it differs from this,
+   * so carrying last week's waist over doesn't log it again as measured today.
+   */
+  private prefilledTape: Record<MeasurementKey, number> = emptyTape();
+  private prefilledFat = { value: 0, date: null as LogicalDate | null };
+
+  constructor() {
+    effect(() => {
+      if (this.open()) untracked(() => this.prefill());
+    });
+  }
+
+  /** The latest weight, height override, body fat and each measurement, from earlier logs. */
+  private prefill(): void {
+    const newestFirst = [...this.entries()].reverse();
+    const latest = newestFirst[0];
+    if (latest) this.weightKg.set(latest.weightKg);
+    this.heightCm.set(newestFirst.find((e) => e.heightCm !== null)?.heightCm ?? 0);
+    const fat = newestFirst.find((e) => e.bodyFatPct !== null);
+    this.prefilledFat = { value: fat?.bodyFatPct ?? 0, date: fat?.date ?? null };
+    this.bodyFatPct.set(this.prefilledFat.value);
+    const tape = emptyTape();
+    for (const key of Object.keys(tape) as MeasurementKey[]) {
+      tape[key] = newestFirst.find((e) => e[key] !== null)?.[key] ?? 0;
+    }
+    this.prefilledTape = { ...tape };
+    this.tape.set(tape);
+  }
 
   protected setTape(key: MeasurementKey, value: number): void {
     this.tape.update((t) => ({ ...t, [key]: value }));
@@ -76,9 +117,19 @@ export class BodyLogSheetComponent {
           date: this.date()!,
           weightKg: this.weightKg(),
           heightCm: this.heightCm() > 0 ? this.heightCm() : undefined,
-          bodyFatPct: this.bodyFatPct() > 0 ? this.bodyFatPct() : undefined,
+          // Sent when changed, or when it was this same day's figure (so a re-log keeps it).
+          bodyFatPct:
+            this.bodyFatPct() > 0 &&
+            (this.bodyFatPct() !== this.prefilledFat.value ||
+              this.prefilledFat.date === this.date())
+              ? this.bodyFatPct()
+              : undefined,
           note: this.note().trim() || undefined,
-          ...Object.fromEntries(Object.entries(this.tape()).filter(([, v]) => v > 0)),
+          ...Object.fromEntries(
+            Object.entries(this.tape()).filter(
+              ([k, v]) => v > 0 && v !== this.prefilledTape[k as MeasurementKey],
+            ),
+          ),
         }),
       );
       this.saved.emit(metric);
