@@ -239,6 +239,15 @@ public class ForgeService {
                 source = source.minusDays(ForgeAiPlanner.WEEK);
             }
             List<ForgeQuest> same = byDay.getOrDefault(source, List.of());
+            if (same.isEmpty()) {
+                // No such weekday yet (a run restarted in its first week): the latest day that had quests.
+                LocalDate before = from.plusDays(i);
+                same = byDay.entrySet().stream()
+                        .filter(e -> e.getKey().isBefore(before))
+                        .max(Map.Entry.comparingByKey())
+                        .map(Map.Entry::getValue)
+                        .orElse(List.of());
+            }
             if (!same.isEmpty()) {
                 out.add(new ForgeAiPlanner.DayPlan(i, same.stream()
                         .map(q -> new ForgeAiPlanner.QuestDraft(q.getTitle(), q.getDescription(), q.getArea(), q.getTier()))
@@ -377,17 +386,18 @@ public class ForgeService {
                 .toList());
         quests.flush();
 
-        Map<String, List<String>> answers = readAnswers(program.getAnswersJson());
         ForgeSettings settings = settingsProvider.current();
-        Map<ForgeArea, Integer> scores = ForgeQuestionnaire.score(answers);
         ForgeProgram next = ForgeProgram.start(
                 userId, today, settings.lengthDays(), ForgeMode.HARD, program.getFocusAreas(), program.getAnswersJson());
         if (program.isAi()) {
             // The same person and plan; the next week is written (re-tuned) by ensurePlanned.
+            // An AI program has no questionnaire answers, so it must never be scored: doing
+            // that failed every load of the screen once a Hard AI run missed a day.
             next.makeAi(program.getAiProfile(), program.getAiOutline());
             programs.saveAndFlush(next);
             return;
         }
+        Map<ForgeArea, Integer> scores = ForgeQuestionnaire.score(readAnswers(program.getAnswersJson()));
         programs.saveAndFlush(next);
         planQuests(next, today, settings, scores);
     }

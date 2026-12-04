@@ -132,4 +132,19 @@ class ForgeAiProgramTest {
         int questXp = boss.area() == ForgeArea.HEALTH ? 7 * 10 : 7 * 20;
         assertThat(after.progress().totalXp() - xpBefore).isGreaterThanOrEqualTo(questXp + 200);
     }
+
+    /** Owner report: Forge 66 failed to load ("Answer every question") once a Hard AI run missed a day. */
+    @Test
+    void aHardAiRunThatMissedADayRestartsAndStillLoads() {
+        planFirstWeek();
+        forge.startAi(user, TURNS, ForgeMode.HARD);
+
+        setToday(DAY_ONE.plusDays(2)); // day 1's quests were never done
+        var overview = forge.overview(user);
+
+        var program = overview.activeProgram().orElseThrow();
+        assertThat(program.getStartDate()).isEqualTo(DAY_ONE.plusDays(2));
+        assertThat(program.isAi()).isTrue();
+        assertThat(overview.todaysQuests()).isNotEmpty();
+    }
 }
