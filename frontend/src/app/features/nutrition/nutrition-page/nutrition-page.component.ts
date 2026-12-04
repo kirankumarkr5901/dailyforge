@@ -28,6 +28,7 @@ import { BarcodeScannerComponent } from '../barcode-scanner/barcode-scanner.comp
 import { FoodListComponent } from '../food-list/food-list.component';
 import { ProteinTipsComponent } from '../protein-tips/protein-tips.component';
 import { CalorieSuggestionComponent } from '../calorie-suggestion/calorie-suggestion.component';
+import { DietBreakComponent } from '../diet-break/diet-break.component';
 import { MealPhotoComponent } from '../meal-photo/meal-photo.component';
 import { PointsStore } from '../../../core/points/points.store';
 import { SyncStore } from '../../../core/sync/sync.store';
@@ -63,6 +64,7 @@ import { ToastService } from '../../../shared/ui/df-toast/toast.service';
     FoodListComponent,
     ProteinTipsComponent,
     CalorieSuggestionComponent,
+    DietBreakComponent,
   ],
   templateUrl: './nutrition-page.component.html',
   styleUrl: './nutrition-page.component.scss',
@@ -93,6 +95,14 @@ export class NutritionPageComponent {
   protected readonly mealPhotoOpen = signal(false);
 
   /** The scale's suggested budget was taken (owner request). */
+  /** A diet break is running: the budget suggestion stays out of the way. */
+  protected readonly dietBreakActive = signal(false);
+
+  /** A break started or ended: today's budget changed, so read the day again. */
+  protected onDietBreakChanged(): void {
+    void this.load();
+  }
+
   protected onBudgetApplied(result: ProteinDayWrite): void {
     this.day.set(result.day);
     this.points.applyEnvelope(result.points);

@@ -125,3 +125,16 @@
 .settings__steps {
   margin-top: var(--space-4);
 }
+
+.export {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.export__hint {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}

@@ -117,6 +117,7 @@ public class ProteinService {
     private final DayService dayService;
     private final IdentityService identity;
     private final org.springframework.jdbc.core.JdbcTemplate jdbc;
+    private final DietBreakBudget dietBreaks;
 
     public ProteinService(
             NutritionSettingsRepository settingsRepo,
@@ -126,7 +127,9 @@ public class ProteinService {
             PointsRuleConfigService ruleConfigs,
             DayService dayService,
             IdentityService identity,
-            org.springframework.jdbc.core.JdbcTemplate jdbc) {
+            org.springframework.jdbc.core.JdbcTemplate jdbc,
+            DietBreakBudget dietBreaks) {
+        this.dietBreaks = dietBreaks;
         this.settingsRepo = settingsRepo;
         this.foods = foods;
         this.logs = logs;
@@ -187,7 +190,8 @@ public class ProteinService {
                 date,
                 settings.getProteinTargetG(),
                 round1(dayLogs.stream().mapToDouble(ProteinLog::getGrams).sum()),
-                settings.getCalorieBudget(),
+                // A diet break's day shows maintenance as its budget.
+                dietBreaks.budgetFor(userId, date, settings.getCalorieBudget()),
                 dayLogs.stream().mapToInt(ProteinLog::getKcal).sum(),
                 settings.getFatTargetG(),
                 round1(dayLogs.stream().mapToDouble(ProteinLog::getFatG).sum()),

@@ -10,29 +10,35 @@
       (click)="toggle('appearance')"
     >
       <span>{{ 'settings.appearance' | t }}</span>
-      <lucide-icon class="page__chevron" [class.page__chevron--open]="isOpen('appearance')" [img]="chevronIcon" [size]="20" aria-hidden="true" />
+      <lucide-icon
+        class="page__chevron"
+        [class.page__chevron--open]="isOpen('appearance')"
+        [img]="chevronIcon"
+        [size]="20"
+        aria-hidden="true"
+      />
     </button>
   </h2>
   @if (isOpen('appearance')) {
     <div id="settings-appearance">
-    <df-card>
-      <div class="stack">
-        <df-select
-          [label]="'settings.theme' | t"
-          [options]="themeOptions"
-          [ngModel]="theme.choice()"
-          (ngModelChange)="setTheme($event)"
-        />
+      <df-card>
+        <div class="stack">
+          <df-select
+            [label]="'settings.theme' | t"
+            [options]="themeOptions"
+            [ngModel]="theme.choice()"
+            (ngModelChange)="setTheme($event)"
+          />
 
-        <df-select
-          [label]="'settings.motion' | t"
-          [options]="motionOptions"
-          hint="Reduced removes every celebration animation. The points still change."
-          [ngModel]="motion.choice()"
-          (ngModelChange)="setMotion($event)"
-        />
-      </div>
-    </df-card>
+          <df-select
+            [label]="'settings.motion' | t"
+            [options]="motionOptions"
+            hint="Reduced removes every celebration animation. The points still change."
+            [ngModel]="motion.choice()"
+            (ngModelChange)="setMotion($event)"
+          />
+        </div>
+      </df-card>
     </div>
   }
 </section>
@@ -47,25 +53,31 @@
       (click)="toggle('workouts')"
     >
       <span>Workouts</span>
-      <lucide-icon class="page__chevron" [class.page__chevron--open]="isOpen('workouts')" [img]="chevronIcon" [size]="20" aria-hidden="true" />
+      <lucide-icon
+        class="page__chevron"
+        [class.page__chevron--open]="isOpen('workouts')"
+        [img]="chevronIcon"
+        [size]="20"
+        aria-hidden="true"
+      />
     </button>
   </h2>
   @if (isOpen('workouts')) {
     <div id="settings-workouts">
-    <df-card>
-      <div class="stack">
-        <df-stepper-input
-          label="Rest timer"
-          suffix="sec"
-          hint="How long the timer runs after you log a set."
-          [min]="10"
-          [max]="600"
-          [step]="15"
-          [ngModel]="restTimer.defaultSeconds()"
-          (ngModelChange)="setRestTimerDefault($event)"
-        />
-      </div>
-    </df-card>
+      <df-card>
+        <div class="stack">
+          <df-stepper-input
+            label="Rest timer"
+            suffix="sec"
+            hint="How long the timer runs after you log a set."
+            [min]="10"
+            [max]="600"
+            [step]="15"
+            [ngModel]="restTimer.defaultSeconds()"
+            (ngModelChange)="setRestTimerDefault($event)"
+          />
+        </div>
+      </df-card>
     </div>
   }
 </section>
@@ -80,17 +92,25 @@
       (click)="toggle('help')"
     >
       <span>Help</span>
-      <lucide-icon class="page__chevron" [class.page__chevron--open]="isOpen('help')" [img]="chevronIcon" [size]="20" aria-hidden="true" />
+      <lucide-icon
+        class="page__chevron"
+        [class.page__chevron--open]="isOpen('help')"
+        [img]="chevronIcon"
+        [size]="20"
+        aria-hidden="true"
+      />
     </button>
   </h2>
   @if (isOpen('help')) {
     <div id="settings-help">
-    <df-card>
-      <div class="stack">
-        <p class="page__hint">See the 5-step welcome tour again, any time.</p>
-        <button dfButton type="button" variant="secondary" (click)="replayTour()">Replay tour</button>
-      </div>
-    </df-card>
+      <df-card>
+        <div class="stack">
+          <p class="page__hint">See the 5-step welcome tour again, any time.</p>
+          <button dfButton type="button" variant="secondary" (click)="replayTour()">
+            Replay tour
+          </button>
+        </div>
+      </df-card>
     </div>
   }
 </section>
@@ -106,7 +126,13 @@
         (click)="toggle('notifications')"
       >
         <span>Notifications</span>
-        <lucide-icon class="page__chevron" [class.page__chevron--open]="isOpen('notifications')" [img]="chevronIcon" [size]="20" aria-hidden="true" />
+        <lucide-icon
+          class="page__chevron"
+          [class.page__chevron--open]="isOpen('notifications')"
+          [img]="chevronIcon"
+          [size]="20"
+          aria-hidden="true"
+        />
       </button>
     </h2>
     @if (isOpen('notifications')) {
@@ -126,49 +152,75 @@
         (click)="toggle('body')"
       >
         <span>Body</span>
-        <lucide-icon class="page__chevron" [class.page__chevron--open]="isOpen('body')" [img]="chevronIcon" [size]="20" aria-hidden="true" />
+        <lucide-icon
+          class="page__chevron"
+          [class.page__chevron--open]="isOpen('body')"
+          [img]="chevronIcon"
+          [size]="20"
+          aria-hidden="true"
+        />
       </button>
     </h2>
     @if (isOpen('body')) {
       <div id="settings-body">
-      <df-card>
-        <div class="settings__height">
-          <df-stepper-input
-            label="Height"
-            suffix="cm"
-            [hint]="savedHeight() === null ? 'Used to work out your BMI on Body. Not set yet.' : 'Used to work out your BMI on Body.'"
-            [min]="100"
-            [max]="250"
-            [ngModel]="heightDraft()"
-            (ngModelChange)="heightDraft.set($event)"
+        <df-card>
+          <div class="settings__height">
+            <df-stepper-input
+              label="Height"
+              suffix="cm"
+              [hint]="
+                savedHeight() === null
+                  ? 'Used to work out your BMI on Body. Not set yet.'
+                  : 'Used to work out your BMI on Body.'
+              "
+              [min]="100"
+              [max]="250"
+              [ngModel]="heightDraft()"
+              (ngModelChange)="heightDraft.set($event)"
+            />
+            @if (heightDraft() !== savedHeight()) {
+              <button
+                dfButton
+                type="button"
+                variant="primary"
+                [disabled]="saving()"
+                (click)="saveHeight()"
+              >
+                Save height
+              </button>
+            }
+          </div>
+          <div class="settings__height settings__steps">
+            <df-stepper-input
+              label="Daily steps target"
+              hint="Reaching it earns points on the Steps card."
+              [min]="1000"
+              [max]="50000"
+              [step]="500"
+              [ngModel]="stepsTargetDraft()"
+              (ngModelChange)="stepsTargetDraft.set($event)"
+            />
+            @if (stepsTargetDraft() !== savedStepsTarget()) {
+              <button
+                dfButton
+                type="button"
+                variant="primary"
+                [disabled]="saving()"
+                (click)="saveStepsTarget()"
+              >
+                Save target
+              </button>
+            }
+          </div>
+          <df-select
+            class="settings__sex"
+            label="Sex"
+            hint="Picks the body-fat formula and the healthy body-fat target on Body."
+            [options]="sexOptions"
+            [ngModel]="sex() ?? ''"
+            (ngModelChange)="saveSex($event)"
           />
-          @if (heightDraft() !== savedHeight()) {
-            <button dfButton type="button" variant="primary" [disabled]="saving()" (click)="saveHeight()">Save height</button>
-          }
-        </div>
-        <div class="settings__height settings__steps">
-          <df-stepper-input
-            label="Daily steps target"
-            hint="Reaching it earns points on the Steps card."
-            [min]="1000"
-            [max]="50000"
-            [step]="500"
-            [ngModel]="stepsTargetDraft()"
-            (ngModelChange)="stepsTargetDraft.set($event)"
-          />
-          @if (stepsTargetDraft() !== savedStepsTarget()) {
-            <button dfButton type="button" variant="primary" [disabled]="saving()" (click)="saveStepsTarget()">Save target</button>
-          }
-        </div>
-        <df-select
-          class="settings__sex"
-          label="Sex"
-          hint="Picks the body-fat formula and the healthy body-fat target on Body."
-          [options]="sexOptions"
-          [ngModel]="sex() ?? ''"
-          (ngModelChange)="saveSex($event)"
-        />
-      </df-card>
+        </df-card>
       </div>
     }
   </section>
@@ -183,12 +235,18 @@
         (click)="toggle('nutrition')"
       >
         <span>Nutrition</span>
-        <lucide-icon class="page__chevron" [class.page__chevron--open]="isOpen('nutrition')" [img]="chevronIcon" [size]="20" aria-hidden="true" />
+        <lucide-icon
+          class="page__chevron"
+          [class.page__chevron--open]="isOpen('nutrition')"
+          [img]="chevronIcon"
+          [size]="20"
+          aria-hidden="true"
+        />
       </button>
     </h2>
     @if (isOpen('nutrition')) {
       <div id="settings-nutrition">
-      <df-protein-settings />
+        <df-protein-settings />
       </div>
     }
   </section>
@@ -203,23 +261,28 @@
         (click)="toggle('editing')"
       >
         <span>Editing</span>
-        <lucide-icon class="page__chevron" [class.page__chevron--open]="isOpen('editing')" [img]="chevronIcon" [size]="20" aria-hidden="true" />
+        <lucide-icon
+          class="page__chevron"
+          [class.page__chevron--open]="isOpen('editing')"
+          [img]="chevronIcon"
+          [size]="20"
+          aria-hidden="true"
+        />
       </button>
     </h2>
     @if (isOpen('editing')) {
       <div id="settings-editing">
-      <df-card>
-        <df-switch
-          label="Enable edit"
-          hint="Off: you can log everything, but habits, workout plans, activities, rewards, goals, protein foods and Forge 66 stay as they are — no adding, editing, deleting or reordering. Turn on to change them."
-          [ngModel]="session.editingEnabled()"
-          (ngModelChange)="setEditing($event)"
-        />
-      </df-card>
+        <df-card>
+          <df-switch
+            label="Enable edit"
+            hint="Off: you can log everything, but habits, workout plans, activities, rewards, goals, protein foods and Forge 66 stay as they are — no adding, editing, deleting or reordering. Turn on to change them."
+            [ngModel]="session.editingEnabled()"
+            (ngModelChange)="setEditing($event)"
+          />
+        </df-card>
       </div>
     }
   </section>
-
 
   <section class="page__section" id="features">
     <h2 class="page__heading">
@@ -231,18 +294,27 @@
         (click)="toggle('features')"
       >
         <span>Features</span>
-        <lucide-icon class="page__chevron" [class.page__chevron--open]="isOpen('features')" [img]="chevronIcon" [size]="20" aria-hidden="true" />
+        <lucide-icon
+          class="page__chevron"
+          [class.page__chevron--open]="isOpen('features')"
+          [img]="chevronIcon"
+          [size]="20"
+          aria-hidden="true"
+        />
       </button>
     </h2>
     @if (isOpen('features')) {
       <div id="settings-features">
         <df-card>
           <p class="settings__muted">
-            Switch off what you're not using now. It disappears from the menu and Home and its automatic points pause;
-            everything you logged stays and comes back when you switch it on.
+            Switch off what you're not using now. It disappears from the menu and Home and its
+            automatic points pause; everything you logged stays and comes back when you switch it
+            on.
           </p>
           @if (!session.editingEnabled()) {
-            <p class="settings__muted">Turn on <strong>Enable edit</strong> above to change these.</p>
+            <p class="settings__muted">
+              Turn on <strong>Enable edit</strong> above to change these.
+            </p>
           }
           <div class="stack">
             @for (f of features; track f.code) {
@@ -283,38 +355,46 @@
       (click)="toggle('app')"
     >
       <span>This app</span>
-      <lucide-icon class="page__chevron" [class.page__chevron--open]="isOpen('app')" [img]="chevronIcon" [size]="20" aria-hidden="true" />
+      <lucide-icon
+        class="page__chevron"
+        [class.page__chevron--open]="isOpen('app')"
+        [img]="chevronIcon"
+        [size]="20"
+        aria-hidden="true"
+      />
     </button>
   </h2>
   @if (isOpen('app')) {
     <div id="settings-app">
-    <df-card>
-      <div class="stack">
-        <!-- Only the install prompt is conditional. The version stays visible once
+      <df-card>
+        <div class="stack">
+          <!-- Only the install prompt is conditional. The version stays visible once
              installed — that is precisely when you need to know which build you are on,
              since an installed app updates itself and gives no other clue that it did. -->
-        @if (!install.isStandalone()) {
-          @if (install.canInstall()) {
-            <p class="page__hint">
-              Install DailyForge to your home screen. It opens without browser chrome and updates itself
-              whenever a new version ships — there is nothing to reinstall.
-            </p>
-            <button dfButton type="button" variant="primary" (click)="installApp()">Install app</button>
-          } @else {
-            <p class="page__hint">
-              To install: open your browser menu and choose “Add to home screen”. It opens without
-              browser chrome and updates itself whenever a new version ships.
-            </p>
+          @if (!install.isStandalone()) {
+            @if (install.canInstall()) {
+              <p class="page__hint">
+                Install DailyForge to your home screen. It opens without browser chrome and updates
+                itself whenever a new version ships — there is nothing to reinstall.
+              </p>
+              <button dfButton type="button" variant="primary" (click)="installApp()">
+                Install app
+              </button>
+            } @else {
+              <p class="page__hint">
+                To install: open your browser menu and choose “Add to home screen”. It opens without
+                browser chrome and updates itself whenever a new version ships.
+              </p>
+            }
           }
-        }
-        <div class="settings__about">
-          <p class="settings__credit">Built by Kirankumar K R</p>
-          <p class="page__hint page__hint--version">
-            DailyForge · MIT licensed · Version {{ appVersion }}
-          </p>
+          <div class="settings__about">
+            <p class="settings__credit">Built by Kirankumar K R</p>
+            <p class="page__hint page__hint--version">
+              DailyForge · MIT licensed · Version {{ appVersion }}
+            </p>
+          </div>
         </div>
-      </div>
-    </df-card>
+      </df-card>
     </div>
   }
 </section>
@@ -330,44 +410,67 @@
         (click)="toggle('account')"
       >
         <span>{{ 'settings.account' | t }}</span>
-        <lucide-icon class="page__chevron" [class.page__chevron--open]="isOpen('account')" [img]="chevronIcon" [size]="20" aria-hidden="true" />
+        <lucide-icon
+          class="page__chevron"
+          [class.page__chevron--open]="isOpen('account')"
+          [img]="chevronIcon"
+          [size]="20"
+          aria-hidden="true"
+        />
       </button>
     </h2>
     @if (isOpen('account')) {
       <div id="settings-account">
-      <df-card>
-        <div class="stack">
-          <df-select
-            [label]="'settings.timeZone' | t"
-            [options]="timeZoneOptions()"
-            [hint]="'settings.timeZoneHint' | t"
-            [ngModel]="currentTimeZone()"
-            (ngModelChange)="setTimeZone($event)"
-          />
+        <df-card>
+          <div class="stack">
+            <df-select
+              [label]="'settings.timeZone' | t"
+              [options]="timeZoneOptions()"
+              [hint]="'settings.timeZoneHint' | t"
+              [ngModel]="currentTimeZone()"
+              (ngModelChange)="setTimeZone($event)"
+            />
 
-          <df-select
-            [label]="'settings.units' | t"
-            [options]="unitOptions"
-            [ngModel]="currentUnits()"
-            (ngModelChange)="setUnits($event)"
-          />
+            <df-select
+              [label]="'settings.units' | t"
+              [options]="unitOptions"
+              [ngModel]="currentUnits()"
+              (ngModelChange)="setUnits($event)"
+            />
 
-          <dl class="account">
-            <dt>Signed in as</dt>
-            <dd>{{ session.user()?.email }}</dd>
-            <dt>Sign-in methods</dt>
-            <dd>
-              {{ session.user()?.hasPassword ? 'Password' : '' }}
-              {{ session.user()?.hasPassword && session.user()?.googleLinked ? ' · ' : '' }}
-              {{ session.user()?.googleLinked ? 'Google' : '' }}
-            </dd>
-          </dl>
+            <dl class="account">
+              <dt>Signed in as</dt>
+              <dd>{{ session.user()?.email }}</dd>
+              <dt>Sign-in methods</dt>
+              <dd>
+                {{ session.user()?.hasPassword ? 'Password' : '' }}
+                {{ session.user()?.hasPassword && session.user()?.googleLinked ? ' · ' : '' }}
+                {{ session.user()?.googleLinked ? 'Google' : '' }}
+              </dd>
+            </dl>
 
-          <button dfButton type="button" variant="secondary" (click)="signOut()">
-            {{ 'auth.signOut' | t }}
-          </button>
-        </div>
-      </df-card>
+            <div class="export">
+              <button
+                dfButton
+                type="button"
+                variant="secondary"
+                [loading]="exporting()"
+                [disabled]="exporting()"
+                (click)="exportData()"
+              >
+                Export my data
+              </button>
+              <p class="export__hint">
+                One Excel file with everything you've logged: workouts, runs, food, weight and scale
+                readings, steps, water, habits, journal and points.
+              </p>
+            </div>
+
+            <button dfButton type="button" variant="secondary" (click)="signOut()">
+              {{ 'auth.signOut' | t }}
+            </button>
+          </div>
+        </df-card>
       </div>
     }
   </section>
