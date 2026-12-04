@@ -1,5 +1,46 @@
 :host {
   display: block;
+  /* Medal metals: mid-tones that read on both the light and dark surfaces. */
+  --tier-1: #b8794a;
+  --tier-2: #9ea7b3;
+  --tier-3: #e0b23a;
+}
+
+.badge-tile__name-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.badge-tile__pips {
+  display: inline-flex;
+  flex: none;
+  gap: 3px;
+}
+
+/* A level not yet claimed is an outline in its metal; claimed, it fills. */
+.badge-tile__pip {
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--pip);
+  border-radius: 50%;
+}
+
+.badge-tile__pip[data-tier='1'] {
+  --pip: var(--tier-1);
+}
+
+.badge-tile__pip[data-tier='2'] {
+  --pip: var(--tier-2);
+}
+
+.badge-tile__pip[data-tier='3'] {
+  --pip: var(--tier-3);
+}
+
+.badge-tile__pip--on {
+  background: var(--pip);
 }
 
 .badge-tile {

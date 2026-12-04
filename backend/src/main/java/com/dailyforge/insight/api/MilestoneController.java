@@ -33,9 +33,12 @@ public class MilestoneController {
     /** {@code date} anchors which month/year; omitted resolves to the server's own "today", same contract as every other board. */
     @GetMapping("/recap")
     public MilestoneRecapResponse recap(
-            @RequestParam RecapPeriod period, @RequestParam(required = false) LocalDate date) {
+            @RequestParam RecapPeriod period,
+            @RequestParam(required = false) LocalDate date,
+            /** Only the period's first this-many days, to compare like with like. */
+            @RequestParam(required = false) Integer days) {
         UUID userId = currentUser.require();
         LocalDate resolved = date != null ? date : dayService.today(dayService.zoneOf(identity.requireSettings(userId).getTimeZone()));
-        return MilestoneRecapResponse.of(milestones.recap(userId, period, resolved));
+        return MilestoneRecapResponse.of(milestones.recap(userId, period, resolved, days));
     }
 }

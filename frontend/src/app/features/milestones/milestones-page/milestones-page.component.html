@@ -87,34 +87,48 @@
           }
         </div>
 
-        @if (claimedBadges().length > 0) {
+        @if (shelf().length > 0) {
           <div class="milestones-page__shelf" role="list" aria-label="Badges earned">
-            @for (badge of claimedBadges(); track badge.code) {
+            @for (f of shelf(); track f.family) {
               <button
                 type="button"
                 role="listitem"
                 class="milestones-page__shelf-item"
-                [attr.aria-label]="badge.name + ', earned'"
-                (click)="onBadgeOpened(badge)"
+                [attr.aria-label]="f.current.name + ', ' + tierNames[f.topClaimed] + ' earned'"
+                (click)="onBadgeOpened(shelfBadge(f))"
               >
-                <span class="milestones-page__shelf-medal">
-                  <lucide-icon [img]="badgeIcon(badge.icon)" [size]="20" aria-hidden="true" />
+                <span class="milestones-page__shelf-medal" [attr.data-tier]="f.topClaimed">
+                  <lucide-icon [img]="badgeIcon(f.current.icon)" [size]="20" aria-hidden="true" />
                 </span>
-                <span class="milestones-page__shelf-name">{{ badge.name }}</span>
+                <span class="milestones-page__shelf-name">{{ f.current.name }}</span>
               </button>
             }
           </div>
         }
 
-        @if (sortedBadges().length > 0) {
+        @if (families().length > 0) {
           <p class="milestones-page__badges-hint">
-            Closest first. Tap a badge to see what it takes.
+            Each badge has Bronze, Silver and Gold. Closest first; tap one to see what it takes.
           </p>
           <div class="milestones-page__badge-list">
-            @for (badge of sortedBadges(); track badge.code) {
-              <df-badge-tile [badge]="badge" (opened)="onBadgeOpened($event)" />
+            @for (f of visibleFamilies(); track f.family) {
+              <df-badge-tile
+                [badge]="f.current"
+                [levels]="f.levels"
+                (opened)="onBadgeOpened($event)"
+              />
             }
           </div>
+          @if (families().length > FIRST_BADGES) {
+            <button
+              type="button"
+              class="milestones-page__more"
+              [attr.aria-expanded]="showAllBadges()"
+              (click)="showAllBadges.set(!showAllBadges())"
+            >
+              {{ showAllBadges() ? 'Show fewer' : 'Show all ' + families().length + ' badges' }}
+            </button>
+          }
         }
       </section>
     }

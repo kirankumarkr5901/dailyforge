@@ -36,7 +36,13 @@ import { MilestoneRecap, RecapPeriod } from '../../../core/milestone/milestone.t
 import { PointsStore } from '../../../core/points/points.store';
 import { BadgeSheetComponent } from '../badge-sheet/badge-sheet.component';
 import { BadgeTileComponent } from '../badge-tile/badge-tile.component';
-import { badgeIcon, badgeProgressPercent } from '../badge-display';
+import {
+  BadgeFamily,
+  TIER_NAMES,
+  badgeIcon,
+  badgeProgressPercent,
+  groupBadges,
+} from '../badge-display';
 import { PointsCategory } from '../../../core/points/points.types';
 import { monthsAgoStart, yearsAgoStart } from '../../../core/time/calendar-grid';
 import { LogicalDate } from '../../../core/time/logical-date';
@@ -156,6 +162,8 @@ export class MilestonesPageComponent {
   protected readonly recap = signal<MilestoneRecap | null>(null);
   /** The period before, for "vs November"; null until loaded or if it failed. */
   protected readonly previous = signal<MilestoneRecap | null>(null);
+  /** Set when the previous period is cut to the days elapsed so far in this one. */
+  private readonly previousDays = signal<number | null>(null);
   protected readonly loading = signal(true);
   protected readonly categoryLabels = CATEGORY_LABELS;
 
@@ -163,23 +171,39 @@ export class MilestonesPageComponent {
   /** The badge whose sheet is open, or null. */
   protected readonly openBadge = signal<Badge | null>(null);
 
+  protected readonly tierNames = TIER_NAMES;
+
   /**
-   * Still to earn, closest first, with anything ready to claim at the very top: what
-   * you can act on leads. Claimed badges sit apart, on the shelf.
+   * One tile per badge, at its next level: anything ready to claim first, then closest.
+   * A badge with every level claimed leaves the list and lives on the shelf.
    */
-  protected readonly sortedBadges = computed<Badge[]>(() =>
-    this.badges()
-      .filter((b) => !b.claimed)
+  protected readonly families = computed<BadgeFamily[]>(() =>
+    groupBadges(this.badges())
+      .filter((f) => !f.complete)
       .sort(
         (a, b) =>
-          Number(b.claimable) - Number(a.claimable) ||
-          badgeProgressPercent(b) - badgeProgressPercent(a),
+          Number(b.current.claimable) - Number(a.current.claimable) ||
+          badgeProgressPercent(b.current) - badgeProgressPercent(a.current),
       ),
   );
 
-  protected readonly claimedBadges = computed<Badge[]>(() =>
-    this.badges().filter((b) => b.claimed),
+  /** The closest few, so the page stays short; the rest are one tap away. */
+  protected readonly FIRST_BADGES = 5;
+  protected readonly showAllBadges = signal(false);
+  protected readonly visibleFamilies = computed(() =>
+    this.showAllBadges() ? this.families() : this.families().slice(0, this.FIRST_BADGES),
   );
+
+  /** The shelf: each badge once, in the metal of its highest claimed level. */
+  protected readonly shelf = computed<BadgeFamily[]>(() =>
+    groupBadges(this.badges())
+      .filter((f) => f.topClaimed > 0)
+      .sort((a, b) => b.topClaimed - a.topClaimed),
+  );
+
+  protected shelfBadge(f: BadgeFamily): Badge {
+    return f.levels.find((l) => l.tier === f.topClaimed) ?? f.current;
+  }
 
   protected readonly claimableCount = computed(
     () => this.badges().filter((b) => b.claimable).length,
@@ -209,12 +233,20 @@ export class MilestonesPageComponent {
     return `${MONTH_NAMES[month - 1]} ${year}`;
   });
 
-  /** "Nov" or "2025": what the changes are measured against. */
+  /** "Nov", or "Nov 1–5" while this month is under way; "2025", or "2025 to 5 Dec". */
   protected readonly previousLabel = computed(() => {
     const prev = this.previous();
     if (!prev) return '';
-    if (this.period() === 'YEAR') return prev.startDate.slice(0, 4);
-    return SHORT_MONTHS[Number(prev.startDate.slice(5, 7)) - 1];
+    const cut = this.previousDays() !== null;
+    if (this.period() === 'YEAR') {
+      if (!cut) return prev.startDate.slice(0, 4);
+      const [, em, ed] = prev.endDate.split('-').map(Number);
+      return `${prev.startDate.slice(0, 4)} to ${ed} ${SHORT_MONTHS[em - 1]}`;
+    }
+    const month = SHORT_MONTHS[Number(prev.startDate.slice(5, 7)) - 1];
+    if (!cut) return month;
+    const endDay = Number(prev.endDate.slice(8, 10));
+    return endDay === 1 ? `${month} 1` : `${month} 1–${endDay}`;
   });
 
   /** "▲ 18% vs Nov", or the plain difference when last period earned nothing. */
@@ -412,7 +444,11 @@ export class MilestonesPageComponent {
     }
   }
 
-  /** The period before, for the comparisons; its failure only hides them. */
+  /**
+   * The period before, for the comparisons; its failure only hides them. While this
+   * period is still under way it is compared with the same number of days at the start
+   * of the one before (owner request): Dec 1–5 against Nov 1–5, never all of November.
+   */
   private async loadPrevious(period: RecapPeriod, stepsBack: number): Promise<void> {
     const today = this.todayDate();
     if (!today) return;
@@ -420,13 +456,22 @@ export class MilestonesPageComponent {
       period === 'YEAR'
         ? yearsAgoStart(today, stepsBack + 1)
         : monthsAgoStart(today, stepsBack + 1);
+    const days = stepsBack === 0 ? this.daysSoFar(period, today) : undefined;
     this.previous.set(null);
+    this.previousDays.set(days ?? null);
     try {
-      const prev = await firstValueFrom(this.api.recap(period, anchor));
+      const prev = await firstValueFrom(this.api.recap(period, anchor, days));
       if (period === this.period() && stepsBack === this.stepsBack()) this.previous.set(prev);
     } catch {
       this.previous.set(null);
     }
+  }
+
+  /** Days of the current month or year so far, today included. */
+  private daysSoFar(period: RecapPeriod, today: LogicalDate): number {
+    const [y, m, d] = today.split('-').map(Number);
+    if (period === 'MONTH') return d;
+    return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 1)) / 86_400_000) + 1;
   }
 
   /**

@@ -134,7 +134,10 @@ public final class InsightDtos {
             boolean earned,
             boolean claimed,
             boolean claimable,
-            Instant claimedAt) {
+            Instant claimedAt,
+            /** Levels of one badge share a family; tier 1 Bronze, 2 Silver, 3 Gold. */
+            String family,
+            int tier) {
 
         public static BadgeResponse of(BadgeProgress progress) {
             Badge badge = progress.badge();
@@ -154,7 +157,9 @@ public final class InsightDtos {
                     progress.earned(),
                     progress.claimed(),
                     progress.claimable(),
-                    progress.claimedAt());
+                    progress.claimedAt(),
+                    badge.getFamily(),
+                    badge.getTier());
         }
     }
 

@@ -231,6 +231,14 @@ public class BadgeService {
             case RUN_DISTANCE_METERS -> recap.runDistanceMeters();
             case HABITS_COMPLETED -> recap.habitsCompleted();
             case GOALS_COMPLETED -> recap.goalsCompleted();
+            case PRS_SET -> recap.highlights().prsSet();
+            case LONGEST_RUN_METERS -> recap.highlights().longestRunMeters();
+            case CALORIE_DAYS -> recap.highlights().caloriesOnTargetDays();
+            case PROTEIN_DAYS -> recap.highlights().proteinOnTargetDays();
+            case WEIGH_INS -> recap.highlights().weighIns();
+            case LONGEST_STREAK_DAYS ->
+                    recap.highlights().longestStreak() == null ? 0 : recap.highlights().longestStreak().days();
+            case FORGE_QUESTS -> recap.highlights().forgeQuestsDone();
         };
     }
 }

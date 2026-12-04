@@ -185,4 +185,18 @@ class MilestoneServiceTest {
         assertThat(recap.startDate()).isEqualTo(REAL_TODAY.with(TemporalAdjusters.firstDayOfYear()));
         assertThat(recap.endDate()).isEqualTo(REAL_TODAY);
     }
+
+    @Test
+    void aRecapCutToItsFirstDaysStopsThere() {
+        setToday(REAL_TODAY);
+        UUID user = TestUsers.create(users, settings);
+        LocalDate lastMonth = REAL_TODAY.minusMonths(1).withDayOfMonth(1);
+
+        var firstFive = milestones.recap(user, RecapPeriod.MONTH, lastMonth, 5);
+        var whole = milestones.recap(user, RecapPeriod.MONTH, lastMonth, null);
+
+        assertThat(firstFive.startDate()).isEqualTo(lastMonth);
+        assertThat(firstFive.endDate()).isEqualTo(lastMonth.plusDays(4));
+        assertThat(whole.endDate()).isEqualTo(lastMonth.with(TemporalAdjusters.lastDayOfMonth()));
+    }
 }

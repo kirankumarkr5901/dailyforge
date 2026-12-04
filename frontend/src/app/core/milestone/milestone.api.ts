@@ -12,10 +12,14 @@ export class MilestoneApi {
   private readonly base = environment.apiBaseUrl;
 
   /** Omit `date` to anchor on "today" as the server resolves it, same contract as every other board. */
-  recap(period: RecapPeriod, date?: LogicalDate): Observable<MilestoneRecap> {
+  /** {@code days}: only the period's first this-many days, to compare like with like. */
+  recap(period: RecapPeriod, date?: LogicalDate, days?: number): Observable<MilestoneRecap> {
     let params = new HttpParams().set('period', period);
     if (date) {
       params = params.set('date', date);
+    }
+    if (days) {
+      params = params.set('days', days);
     }
     return this.http.get<MilestoneRecap>(`${this.base}/milestones/recap`, { params });
   }

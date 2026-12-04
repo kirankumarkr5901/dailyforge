@@ -17,7 +17,7 @@ import { Badge } from '../../../core/milestone/badge.types';
 import { LogicalDate } from '../../../core/time/logical-date';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
-import { badgeIcon, badgeProgressLabel, badgeProgressPercent } from '../badge-display';
+import { badgeIcon, badgeProgressLabel, badgeProgressPercent, badgeTitle } from '../badge-display';
 
 /**
  * What a badge is, what it takes, and the one action it has.
@@ -46,6 +46,11 @@ export class BadgeSheetComponent {
 
   protected readonly claiming = signal(false);
   protected readonly error = signal<string | null>(null);
+
+  protected readonly title = computed(() => {
+    const b = this.badge();
+    return b ? badgeTitle(b) : '';
+  });
 
   protected readonly icon = computed(() => {
     const badge = this.badge();

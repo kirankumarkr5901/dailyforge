@@ -3,7 +3,7 @@
   class="badge-tile"
   [class.badge-tile--claimed]="state() === 'claimed'"
   [class.badge-tile--claimable]="state() === 'claimable'"
-  [attr.aria-label]="badge().name + ' — ' + progressLabel() + '. Open for details.'"
+  [attr.aria-label]="title() + ' — ' + progressLabel() + '. Open for details.'"
   (click)="opened.emit(badge())"
 >
   <span class="badge-tile__medal">
@@ -11,7 +11,21 @@
   </span>
 
   <span class="badge-tile__body">
-    <span class="badge-tile__name">{{ badge().name }}</span>
+    <span class="badge-tile__name-row">
+      <span class="badge-tile__name">{{ title() }}</span>
+      @if (levels().length > 1) {
+        <span class="badge-tile__pips" aria-hidden="true">
+          @for (l of levels(); track l.code) {
+            <span
+              class="badge-tile__pip"
+              [attr.data-tier]="l.tier"
+              [class.badge-tile__pip--on]="l.claimed"
+              [attr.title]="tierNames[l.tier]"
+            ></span>
+          }
+        </span>
+      }
+    </span>
     <span class="badge-tile__progress-label"
       >{{ progressLabel() }}{{ toGo() ? ' · ' + toGo() : '' }}</span
     >

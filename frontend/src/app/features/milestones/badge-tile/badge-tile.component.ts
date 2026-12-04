@@ -2,7 +2,14 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { LucideAngularModule } from 'lucide-angular';
 
 import { Badge } from '../../../core/milestone/badge.types';
-import { badgeIcon, badgeProgressLabel, badgeProgressPercent, badgeToGo } from '../badge-display';
+import {
+  TIER_NAMES,
+  badgeIcon,
+  badgeProgressLabel,
+  badgeProgressPercent,
+  badgeTitle,
+  badgeToGo,
+} from '../badge-display';
 
 /**
  * One badge in the grid: what it is, how far along, and whether it wants anything.
@@ -21,7 +28,13 @@ import { badgeIcon, badgeProgressLabel, badgeProgressPercent, badgeToGo } from '
 export class BadgeTileComponent {
   readonly badge = input.required<Badge>();
 
+  /** All levels of this badge, Bronze to Gold, for the level dots; empty for a one-level badge. */
+  readonly levels = input<readonly Badge[]>([]);
+
   readonly opened = output<Badge>();
+
+  protected readonly tierNames = TIER_NAMES;
+  protected readonly title = computed(() => badgeTitle(this.badge()));
 
   protected readonly icon = computed(() => badgeIcon(this.badge().icon));
   protected readonly progressLabel = computed(() => badgeProgressLabel(this.badge()));

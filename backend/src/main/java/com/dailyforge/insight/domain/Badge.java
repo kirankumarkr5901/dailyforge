@@ -61,12 +61,28 @@ public class Badge {
     @Column(name = "active", nullable = false)
     private boolean active;
 
+    /** The badge this row is a level of: the Gold row's code. Null on a one-level badge. */
+    @Column(name = "family", length = 40)
+    private String family;
+
+    /** 1 Bronze, 2 Silver, 3 Gold. */
+    @Column(name = "tier", nullable = false)
+    private int tier;
+
     protected Badge() {
         // for JPA
     }
 
     public UUID getId() {
         return id;
+    }
+
+    public String getFamily() {
+        return family != null ? family : code;
+    }
+
+    public int getTier() {
+        return tier;
     }
 
     public String getCode() {

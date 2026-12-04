@@ -29,6 +29,7 @@ public class MilestoneHighlights {
             int proteinOnTargetDays,
             BigDecimal weightStartKg,
             BigDecimal weightEndKg,
+            int weighIns,
             int forgeQuestsDone,
             int forgeActiveDays) {}
 
@@ -59,7 +60,7 @@ public class MilestoneHighlights {
                 AND completed_at IS NOT NULL""", userId, from, to);
         return new Figures(prs, longestRun, longestStreak(userId, from, to), food.logged(), food.caloriesOnTarget(),
                 food.proteinOnTarget(), weights.isEmpty() ? null : weights.get(0),
-                weights.isEmpty() ? null : weights.get(weights.size() - 1), quests, forgeDays);
+                weights.isEmpty() ? null : weights.get(weights.size() - 1), weights.size(), quests, forgeDays);
     }
 
     private Streak longestStreak(UUID userId, LocalDate from, LocalDate to) {

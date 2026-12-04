@@ -213,4 +213,22 @@ class BadgeServiceTest {
         assertThat(claimed.periodStart()).isEqualTo(REAL_TODAY.withDayOfMonth(1));
         assertThat(claimed.periodEnd()).isEqualTo(REAL_TODAY.withDayOfMonth(REAL_TODAY.lengthOfMonth()));
     }
+
+    @Test
+    void everyShippedBadgeHasBronzeSilverAndGoldWithRisingThresholds() {
+        for (RecapPeriod period : RecapPeriod.values()) {
+            var byFamily = badges.progress(user, period, REAL_TODAY).stream()
+                    .map(BadgeService.BadgeProgress::badge)
+                    .filter(b -> !b.getCode().startsWith("TEST_"))
+                    .collect(java.util.stream.Collectors.groupingBy(b -> b.getFamily()));
+            assertThat(byFamily).hasSizeGreaterThanOrEqualTo(period == RecapPeriod.MONTH ? 13 : 12);
+            byFamily.forEach((family, levels) -> {
+                assertThat(levels).as(family).extracting(b -> b.getTier()).containsExactlyInAnyOrder(1, 2, 3);
+                var sorted = levels.stream().sorted(java.util.Comparator.comparingInt(b -> b.getTier())).toList();
+                assertThat(sorted.get(0).getThreshold()).as(family).isLessThan(sorted.get(1).getThreshold());
+                assertThat(sorted.get(1).getThreshold()).as(family).isLessThan(sorted.get(2).getThreshold());
+                assertThat(sorted.get(2).getCode()).as(family).isEqualTo(family);
+            });
+        }
+    }
 }
