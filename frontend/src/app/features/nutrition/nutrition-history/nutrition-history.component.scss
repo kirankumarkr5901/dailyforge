@@ -1,5 +1,9 @@
 :host {
   display: block;
+  min-width: 0;
+  max-width: 100%;
+  /* Its width comes from the card, never from the bars inside, so the bar row scrolls. */
+  contain: inline-size;
 }
 
 .hist {

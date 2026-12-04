@@ -155,6 +155,7 @@
 
 /* Each week keeps room for its "24 Nov" label; on a narrow phone the row scrolls. */
 .runs-page__bars {
+  contain: inline-size;
   display: flex;
   gap: var(--space-1);
   overflow-x: auto;

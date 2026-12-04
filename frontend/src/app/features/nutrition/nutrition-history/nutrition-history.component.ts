@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  afterRenderEffect,
   computed,
   effect,
   inject,
@@ -26,6 +27,7 @@ interface Point {
   target: number | null;
   daysLogged: number;
   days: number;
+  dailyTarget: number;
 }
 
 interface History {
@@ -94,7 +96,7 @@ export class NutritionHistoryComponent {
   /** The top of the scale: the biggest bar or target, with a little headroom. */
   private readonly max = computed(() => {
     const pts = this.history()?.points ?? [];
-    const top = Math.max(1, ...pts.map((p) => Math.max(p.value ?? 0, p.target ?? 0)));
+    const top = Math.max(1, ...pts.map((p) => Math.max(p.value ?? 0, this.targetOf(p) ?? 0)));
     return top * 1.1;
   });
 
@@ -116,12 +118,13 @@ export class NutritionHistoryComponent {
     return h.points.map((p, i) => {
       const x = i * slot + (slot - barW) / 2;
       const top = p.value === null ? null : this.y(p.value);
+      const target = this.targetOf(p);
       const met =
-        p.value === null || p.target === null
+        p.value === null || target === null
           ? null
           : h.targetIsLimit
-            ? p.value <= p.target
-            : p.value >= p.target;
+            ? p.value <= target
+            : p.value >= target;
       return {
         i,
         x,
@@ -144,11 +147,12 @@ export class NutritionHistoryComponent {
     let d = '';
     let drawing = false;
     h.points.forEach((p, i) => {
-      if (p.target === null) {
+      const target = this.targetOf(p);
+      if (target === null) {
         drawing = false;
         return;
       }
-      const y = this.y(p.target);
+      const y = this.y(target);
       d += `${drawing ? 'L' : 'M'}${i * slot + 2},${y} L${(i + 1) * slot - 2},${y} `;
       drawing = true;
     });
@@ -163,10 +167,22 @@ export class NutritionHistoryComponent {
     const when = this.when(p, h.period);
     if (p.value === null) return `${when}: nothing logged.`;
     const logged = h.period === 'DAY' ? '' : ` · ${p.daysLogged} of ${p.days} days logged`;
-    return `${when}: ${this.format(p.value, h.unit)} · target ${this.format(p.target ?? 0, h.unit)}${logged}`;
+    return `${when}: ${this.format(p.value, h.unit)} · target ${this.format(this.targetOf(p) ?? 0, h.unit)}${logged}`;
   });
 
+  /** Set when new data arrives: once it's drawn, bring the newest bar into view. */
+  private scrollToNewest = false;
+
   constructor() {
+    afterRenderEffect(() => {
+      const el = this.scroller()?.nativeElement;
+      this.bars();
+      if (el && this.scrollToNewest) {
+        this.scrollToNewest = false;
+        el.scrollLeft = el.scrollWidth;
+      }
+    });
+
     // Loads once it's opened, and again when the measure or period changes.
     effect(() => {
       const open = this.open();
@@ -189,11 +205,7 @@ export class NutritionHistoryComponent {
       if (metric !== this.metric() || period !== this.period()) return;
       this.history.set(h);
       this.selected.set(h.points.length - 1);
-      // Newest on the right, in view.
-      setTimeout(() => {
-        const el = this.scroller()?.nativeElement;
-        if (el) el.scrollLeft = el.scrollWidth;
-      });
+      this.scrollToNewest = true;
     } catch {
       this.failed.set(true);
     } finally {
@@ -213,6 +225,11 @@ export class NutritionHistoryComponent {
     this.selected.set(i);
   }
 
+  /** A day's own target (the line runs through empty days); a week or month only counts logged days. */
+  private targetOf(p: Point): number | null {
+    return this.period() === 'DAY' ? p.dailyTarget || null : p.target;
+  }
+
   private y(v: number): number {
     return TOP + PLOT_H - (v / this.max()) * PLOT_H;
   }
@@ -221,12 +238,16 @@ export class NutritionHistoryComponent {
     return Math.round((Date.parse(p.end) - Date.parse(p.start)) / 86_400_000) + 1;
   }
 
-  /** Day: the date, with the month on the 1st and the first bar. Week: "24 Nov". Month: "Nov", the year in January. */
+  /** Day: the date, with the month on the 1st, the first bar and the newest. Week: "24 Nov". Month: "Nov", the year in January. */
   private label(p: Point, i: number, all: Point[]): { top: string; bottom: string } {
     const [y, m, d] = p.start.split('-').map(Number);
     switch (this.period()) {
       case 'DAY':
-        return { top: String(d), bottom: d === 1 || i === 0 ? MONTHS[m - 1] : '' };
+        // The month under the 1st, the first bar and today, so the row's ends are never misread.
+        return {
+          top: String(d),
+          bottom: d === 1 || i === 0 || i === all.length - 1 ? MONTHS[m - 1] : '',
+        };
       case 'WEEK':
         return {
           top: `${d} ${MONTHS[m - 1]}`,
