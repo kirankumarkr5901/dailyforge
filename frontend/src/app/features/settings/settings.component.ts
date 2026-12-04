@@ -8,6 +8,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -67,6 +68,8 @@ import { FEATURES, FeatureCode } from '../../core/features/features';
 export class SettingsComponent {
   private readonly api = inject(AuthApi);
   private readonly toasts = inject(ToastService);
+  private readonly http = inject(HttpClient);
+  protected readonly exporting = signal(false);
 
   protected readonly session = inject(SessionStore);
   protected readonly theme = inject(ThemeService);
@@ -275,6 +278,33 @@ export class SettingsComponent {
 
   protected signIn(): void {
     this.authSheet.open('manual');
+  }
+
+  /**
+   * Everything you've logged as one Excel file (owner request): a backup, and something
+   * to share with a coach. Fetched with your sign-in, then saved through a temporary link.
+   */
+  protected async exportData(): Promise<void> {
+    this.exporting.set(true);
+    try {
+      const file = await firstValueFrom(
+        this.http.get(`${environment.apiBaseUrl}/export`, { responseType: 'blob' }),
+      );
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `dailyforge-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch {
+      this.toasts.show('The export did not download. Check your connection and try again.', {
+        tone: 'penalty',
+      });
+    } finally {
+      this.exporting.set(false);
+    }
   }
 
   protected async signOut(): Promise<void> {

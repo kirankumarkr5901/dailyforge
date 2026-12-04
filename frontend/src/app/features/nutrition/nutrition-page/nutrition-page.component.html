@@ -80,10 +80,17 @@
           <p class="nutrition__message" [class.nutrition__message--over]="c.over">
             {{ c.label }}. A day that ends within budget earns points.
           </p>
-          <df-calorie-suggestion
-            [currentBudget]="d.calorieBudget"
-            (applied)="onBudgetApplied($event)"
+          <df-diet-break
+            (activeChange)="dietBreakActive.set($event)"
+            (changed)="onDietBreakChanged()"
           />
+          <!-- During a break the budget shown is maintenance on purpose: no suggestion to change it. -->
+          @if (!dietBreakActive()) {
+            <df-calorie-suggestion
+              [currentBudget]="d.calorieBudget"
+              (applied)="onBudgetApplied($event)"
+            />
+          }
         </div>
       }
 

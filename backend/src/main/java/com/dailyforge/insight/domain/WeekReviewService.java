@@ -39,6 +39,8 @@ public class WeekReviewService {
     private final DayService dayService;
     private final IdentityService identity;
 
+    private final com.dailyforge.nutrition.domain.DietBreakBudget dietBreaks;
+
     public WeekReviewService(
             WorkoutSetRepository sets,
             RunService runs,
@@ -48,7 +50,9 @@ public class WeekReviewService {
             BodyMetricService body,
             DailySummaryService summaries,
             DayService dayService,
-            IdentityService identity) {
+            IdentityService identity,
+            com.dailyforge.nutrition.domain.DietBreakBudget dietBreaks) {
+        this.dietBreaks = dietBreaks;
         this.sets = sets;
         this.runs = runs;
         this.habitLogs = habitLogs;
@@ -101,8 +105,10 @@ public class WeekReviewService {
         int within = 0;
         int proteinHit = 0;
         if (targets != null) {
-            for (List<ProteinLog> day : byDay.values()) {
-                if (day.stream().mapToInt(ProteinLog::getKcal).sum() <= targets.getCalorieBudget()) within++;
+            for (var dayEntry : byDay.entrySet()) {
+                List<ProteinLog> day = dayEntry.getValue();
+                int budget = dietBreaks.budgetFor(userId, dayEntry.getKey(), targets.getCalorieBudget());
+                if (day.stream().mapToInt(ProteinLog::getKcal).sum() <= budget) within++;
                 if (day.stream().mapToDouble(ProteinLog::getGrams).sum() >= targets.getProteinTargetG()) proteinHit++;
             }
         }
