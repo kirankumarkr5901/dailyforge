@@ -153,18 +153,22 @@
   font-size: var(--text-sm);
 }
 
+/* Each week keeps room for its "24 Nov" label; on a narrow phone the row scrolls. */
 .runs-page__bars {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  display: flex;
   gap: var(--space-1);
+  overflow-x: auto;
+  padding-bottom: var(--space-1);
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
 }
 
 .runs-page__bar {
   display: flex;
+  flex: 1 0 48px;
   flex-direction: column;
   align-items: center;
   gap: var(--space-1);
-  min-width: 0;
 }
 
 .runs-page__bar-track {

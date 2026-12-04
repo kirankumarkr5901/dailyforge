@@ -1,10 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
   effect,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
@@ -167,9 +169,16 @@ export class RunsPageComponent {
   }
 
   /** The weekly card is extra: if it fails, the rest of the page still shows. */
+  private readonly barsRow = viewChild<ElementRef<HTMLElement>>('barsRow');
+
   private async loadLoad(): Promise<void> {
     try {
       this.load.set(await firstValueFrom(this.api.load()));
+      // This week (the newest) in view when the row scrolls.
+      setTimeout(() => {
+        const el = this.barsRow()?.nativeElement;
+        if (el) el.scrollLeft = el.scrollWidth;
+      });
     } catch {
       this.load.set(null);
     }

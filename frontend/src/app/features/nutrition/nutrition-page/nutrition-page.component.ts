@@ -29,6 +29,7 @@ import { FoodListComponent } from '../food-list/food-list.component';
 import { ProteinTipsComponent } from '../protein-tips/protein-tips.component';
 import { CalorieSuggestionComponent } from '../calorie-suggestion/calorie-suggestion.component';
 import { DietBreakComponent } from '../diet-break/diet-break.component';
+import { NutritionHistoryComponent } from '../nutrition-history/nutrition-history.component';
 import { MealPhotoComponent } from '../meal-photo/meal-photo.component';
 import { PointsStore } from '../../../core/points/points.store';
 import { SyncStore } from '../../../core/sync/sync.store';
@@ -67,6 +68,7 @@ import { DfDisclosureComponent } from '../../../shared/ui/df-disclosure/df-discl
     ProteinTipsComponent,
     CalorieSuggestionComponent,
     DietBreakComponent,
+    NutritionHistoryComponent,
   ],
   templateUrl: './nutrition-page.component.html',
   styleUrl: './nutrition-page.component.scss',

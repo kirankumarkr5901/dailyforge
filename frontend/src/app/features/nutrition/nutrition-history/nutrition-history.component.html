@@ -1,0 +1,137 @@
+<df-disclosure heading="History" summary="calories, protein, water, steps" [(open)]="open">
+  <div class="hist">
+    <div class="hist__chips" role="group" aria-label="Measure">
+      @for (m of metrics; track m.value) {
+        <button
+          type="button"
+          class="hist__chip"
+          [class.hist__chip--on]="metric() === m.value"
+          [attr.aria-pressed]="metric() === m.value"
+          (click)="setMetric(m.value)"
+        >
+          {{ m.label }}
+        </button>
+      }
+    </div>
+    <div class="hist__periods" role="group" aria-label="Period">
+      @for (p of periods; track p.value) {
+        <button
+          type="button"
+          class="hist__period"
+          [class.hist__period--on]="period() === p.value"
+          [attr.aria-pressed]="period() === p.value"
+          (click)="setPeriod(p.value)"
+        >
+          {{ p.label }}
+        </button>
+      }
+    </div>
+
+    @if (failed()) {
+      <p class="hist__note">Could not load this chart. Check your connection and try again.</p>
+    } @else if (history(); as h) {
+      <p class="hist__detail" aria-live="polite">{{ detail() ?? ' ' }}</p>
+
+      <div class="hist__frame" [class.hist__frame--loading]="loading()">
+        <!-- The scale stays put while the bars scroll. -->
+        <svg class="hist__axis" width="40" [attr.height]="top + plotH + labelH" aria-hidden="true">
+          @for (t of ticks(); track t.label) {
+            <text class="hist__tick" x="36" [attr.y]="t.y + 4" text-anchor="end">
+              {{ t.label }}
+            </text>
+          }
+        </svg>
+        <div class="hist__scroller" #scroller>
+          <svg
+            class="hist__plot"
+            [attr.width]="width()"
+            [attr.height]="top + plotH + labelH"
+            role="img"
+            [attr.aria-label]="
+              'Bars of ' +
+              metric().toLowerCase() +
+              ' by ' +
+              period().toLowerCase() +
+              ' with a target line'
+            "
+          >
+            @for (t of ticks(); track t.label) {
+              <line class="hist__grid" x1="0" [attr.x2]="width()" [attr.y1]="t.y" [attr.y2]="t.y" />
+            }
+            @for (b of bars(); track b.i) {
+              <g
+                class="hist__bar-hit"
+                (click)="select(b.i)"
+                (keydown.enter)="select(b.i)"
+                tabindex="0"
+                role="button"
+                [attr.aria-label]="b.label.top + ' ' + b.label.bottom"
+              >
+                <rect
+                  [attr.x]="b.x - (slot() - b.w) / 2"
+                  [attr.y]="top"
+                  [attr.width]="slot()"
+                  [attr.height]="plotH + labelH"
+                  fill="transparent"
+                />
+                @if (b.top !== null) {
+                  <rect
+                    class="hist__bar"
+                    [class.hist__bar--met]="b.met === true"
+                    [class.hist__bar--missed]="b.met === false"
+                    [class.hist__bar--partial]="b.partial"
+                    [class.hist__bar--selected]="selected() === b.i"
+                    [attr.x]="b.x"
+                    [attr.y]="b.top"
+                    [attr.width]="b.w"
+                    [attr.height]="b.height"
+                    rx="4"
+                  />
+                }
+                <text
+                  class="hist__label"
+                  [class.hist__label--selected]="selected() === b.i"
+                  [attr.x]="b.center"
+                  [attr.y]="top + plotH + 14"
+                  text-anchor="middle"
+                >
+                  {{ b.label.top }}
+                </text>
+                @if (b.label.bottom) {
+                  <text
+                    class="hist__label hist__label--sub"
+                    [attr.x]="b.center"
+                    [attr.y]="top + plotH + 28"
+                    text-anchor="middle"
+                  >
+                    {{ b.label.bottom }}
+                  </text>
+                }
+              </g>
+            }
+            <path class="hist__target" [attr.d]="targetPath()" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="hist__legend">
+        <span
+          ><i class="hist__key hist__key--met"></i
+          >{{ h.targetIsLimit ? 'Within budget' : 'Target reached' }}</span
+        >
+        <span
+          ><i class="hist__key hist__key--missed"></i
+          >{{ h.targetIsLimit ? 'Over budget' : 'Below target' }}</span
+        >
+        <span><i class="hist__key hist__key--target"></i>Target</span>
+      </div>
+      @if (period() !== 'DAY') {
+        <p class="hist__note">
+          Each bar is the total of the days you logged; the target counts only those days.
+        </p>
+      }
+    } @else {
+      <p class="hist__note">Loading…</p>
+    }
+  </div>
+</df-disclosure>

@@ -1,0 +1,157 @@
+package com.dailyforge.nutrition.domain;
+
+import com.dailyforge.common.time.DayService;
+import com.dailyforge.identity.domain.IdentityService;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.UUID;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Calories, protein, water and steps over time, with their targets (owner request): by
+ * day (90), week (26, Monday start) or month (12). A week or month is the total of the
+ * days logged in it, and its target is the daily target for each of those days, so a day
+ * with nothing logged is a gap, not a zero. A diet-break day's calorie target is its
+ * maintenance figure.
+ */
+@Service
+public class NutritionHistoryService {
+
+    public enum Metric { CALORIES, PROTEIN, WATER, STEPS }
+
+    public enum Period { DAY, WEEK, MONTH }
+
+    public record Point(
+            LocalDate start,
+            LocalDate end,
+            /** Total of the days logged; null when none was. */
+            Double value,
+            /** The daily target for each logged day, added up; null when none was logged. */
+            Double target,
+            int daysLogged,
+            /** Days in the period so far (today counts; the future doesn't). */
+            int days) {}
+
+    public record History(Metric metric, Period period, String unit, boolean targetIsLimit, List<Point> points) {}
+
+    static final int DAYS = 90;
+    static final int WEEKS = 26;
+    static final int MONTHS = 12;
+
+    private final JdbcTemplate jdbc;
+    private final DayService dayService;
+    private final IdentityService identity;
+    private final ProteinService protein;
+
+    public NutritionHistoryService(JdbcTemplate jdbc, DayService dayService, IdentityService identity, ProteinService protein) {
+        this.jdbc = jdbc;
+        this.dayService = dayService;
+        this.identity = identity;
+        this.protein = protein;
+    }
+
+    @Transactional
+    public History history(UUID userId, Metric metric, Period period) {
+        LocalDate today = dayService.today(dayService.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        LocalDate from = switch (period) {
+            case DAY -> today.minusDays(DAYS - 1L);
+            case WEEK -> mondayOf(today).minusWeeks(WEEKS - 1L);
+            case MONTH -> today.withDayOfMonth(1).minusMonths(MONTHS - 1L);
+        };
+        Map<LocalDate, Double> values = dailyValues(userId, metric, from, today);
+        Map<LocalDate, Double> targets = dailyTargets(userId, metric, from, today);
+        return new History(metric, period, unitOf(metric), metric == Metric.CALORIES, group(values, targets, period, from, today));
+    }
+
+    /** The days in buckets: totals and targets of the logged days only. */
+    static List<Point> group(Map<LocalDate, Double> values, Map<LocalDate, Double> targets, Period period, LocalDate from, LocalDate today) {
+        List<Point> points = new ArrayList<>();
+        LocalDate start = from;
+        while (!start.isAfter(today)) {
+            LocalDate end = switch (period) {
+                case DAY -> start;
+                case WEEK -> start.plusDays(6);
+                case MONTH -> start.plusMonths(1).minusDays(1);
+            };
+            LocalDate last = end.isAfter(today) ? today : end;
+            double value = 0;
+            double target = 0;
+            int logged = 0;
+            for (LocalDate d = start; !d.isAfter(last); d = d.plusDays(1)) {
+                Double v = values.get(d);
+                if (v != null) {
+                    value += v;
+                    target += targets.getOrDefault(d, 0.0);
+                    logged++;
+                }
+            }
+            points.add(new Point(start, end, logged == 0 ? null : round(value), logged == 0 ? null : round(target), logged,
+                    (int) (last.toEpochDay() - start.toEpochDay() + 1)));
+            start = end.plusDays(1);
+        }
+        return points;
+    }
+
+    private Map<LocalDate, Double> dailyValues(UUID userId, Metric metric, LocalDate from, LocalDate to) {
+        String sql = switch (metric) {
+            case CALORIES -> "SELECT occurred_on, SUM(kcal) FROM protein_log WHERE user_id = ? AND occurred_on BETWEEN ? AND ? GROUP BY occurred_on";
+            case PROTEIN -> "SELECT occurred_on, SUM(grams) FROM protein_log WHERE user_id = ? AND occurred_on BETWEEN ? AND ? GROUP BY occurred_on";
+            case WATER -> "SELECT occurred_on, ml FROM water_log WHERE user_id = ? AND occurred_on BETWEEN ? AND ? AND ml > 0";
+            case STEPS -> "SELECT occurred_on, steps FROM daily_steps WHERE user_id = ? AND occurred_on BETWEEN ? AND ?";
+        };
+        Map<LocalDate, Double> out = new TreeMap<>();
+        jdbc.query(sql, rs -> {
+            out.put(rs.getDate(1).toLocalDate(), rs.getDouble(2));
+        }, userId, from, to);
+        return out;
+    }
+
+    private Map<LocalDate, Double> dailyTargets(UUID userId, Metric metric, LocalDate from, LocalDate to) {
+        NutritionSettings settings = protein.settings(userId);
+        double base = switch (metric) {
+            case CALORIES -> settings.getCalorieBudget();
+            case PROTEIN -> settings.getProteinTargetG();
+            case WATER -> settings.getWaterTargetMl();
+            case STEPS -> identity.requireSettings(userId).getStepsTarget();
+        };
+        Map<LocalDate, Double> out = new HashMap<>();
+        for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
+            out.put(d, base);
+        }
+        if (metric == Metric.CALORIES) {
+            // Diet-break days are judged against maintenance.
+            jdbc.query("SELECT starts_on, ends_on, maintenance_kcal FROM diet_break WHERE user_id = ? AND ends_on >= ? AND starts_on <= ?",
+                    rs -> {
+                        LocalDate s = rs.getDate(1).toLocalDate();
+                        LocalDate e = rs.getDate(2).toLocalDate();
+                        for (LocalDate d = s; !d.isAfter(e); d = d.plusDays(1)) {
+                            if (out.containsKey(d)) out.put(d, (double) rs.getInt(3));
+                        }
+                    }, userId, from, to);
+        }
+        return out;
+    }
+
+    static String unitOf(Metric metric) {
+        return switch (metric) {
+            case CALORIES -> "kcal";
+            case PROTEIN -> "g";
+            case WATER -> "ml";
+            case STEPS -> "steps";
+        };
+    }
+
+    static LocalDate mondayOf(LocalDate date) {
+        return date.minusDays(date.getDayOfWeek().getValue() - 1L);
+    }
+
+    private static double round(double v) {
+        return Math.round(v * 10) / 10.0;
+    }
+}
