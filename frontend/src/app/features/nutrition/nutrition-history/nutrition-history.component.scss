@@ -70,6 +70,10 @@
 
 .hist__plot {
   display: block;
+  /* The app shrinks every svg to its box (max-width: 100%); this one is meant to be
+     wider than the screen, so the row scrolls instead of being cut off. */
+  max-width: none;
+  flex: none;
 }
 
 .hist__tick,
