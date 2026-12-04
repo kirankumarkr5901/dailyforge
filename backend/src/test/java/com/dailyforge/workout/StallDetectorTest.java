@@ -18,23 +18,23 @@ class StallDetectorTest {
     }
 
     @Test
-    void twoWeeksWithoutBeatingTheWeeksBeforeIsAStall() {
+    void fourWeeksWithoutBeatingTheWeeksBeforeIsAStall() {
         assertThat(StallDetector.stalled(List.of(
-                set(2, "60", 8), set(9, "60", 8), set(20, "60", 8)), TODAY)).isTrue();
+                set(2, "60", 8), set(16, "60", 8), set(40, "60", 8)), TODAY)).isTrue();
     }
 
     @Test
     void moreWeightOrMoreRepsIsProgress() {
         assertThat(StallDetector.stalled(List.of(
-                set(2, "62.5", 6), set(9, "60", 8), set(20, "60", 8)), TODAY)).isFalse();
+                set(2, "62.5", 6), set(16, "60", 8), set(40, "60", 8)), TODAY)).isFalse();
         assertThat(StallDetector.stalled(List.of(
-                set(2, "60", 9), set(9, "60", 8), set(20, "60", 8)), TODAY)).isFalse();
+                set(2, "60", 9), set(16, "60", 8), set(40, "60", 8)), TODAY)).isFalse();
     }
 
     @Test
     void oneSessionOrNothingToCompareIsNotAStall() {
-        assertThat(StallDetector.stalled(List.of(set(2, "60", 8), set(20, "60", 8)), TODAY)).isFalse();
+        assertThat(StallDetector.stalled(List.of(set(2, "60", 8), set(40, "60", 8)), TODAY)).isFalse();
         // Back after a break: nothing in the 4 weeks before the window.
-        assertThat(StallDetector.stalled(List.of(set(2, "60", 8), set(9, "60", 8), set(60, "80", 8)), TODAY)).isFalse();
+        assertThat(StallDetector.stalled(List.of(set(2, "60", 8), set(16, "60", 8), set(70, "80", 8)), TODAY)).isFalse();
     }
 }

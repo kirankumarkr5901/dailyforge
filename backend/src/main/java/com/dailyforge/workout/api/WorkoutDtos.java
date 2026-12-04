@@ -252,7 +252,7 @@ public final class WorkoutDtos {
             UUID planExerciseId,
             /** Rest between sets for this exercise; null means the default rest. */
             Integer restSeconds,
-            /** No improvement in 2 weeks: the card flags it and the page offers a deload week. */
+            /** No improvement in 4 weeks: the card flags it and the page offers a deload week. */
             boolean stalled) {}
 
     /** "Last time: 4 x 8 at 60 kg, every set on target. Try 62.5 kg." */
