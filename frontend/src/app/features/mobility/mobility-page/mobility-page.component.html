@@ -1,6 +1,9 @@
 <div class="mobility__header">
   <h1 class="mobility__title">Mobility</h1>
-  <p class="mobility__lede">Four guided flows. Press play and follow the countdown; each move says what to feel, and a beep marks every switch.</p>
+  <p class="mobility__lede">
+    Five guided flows. Press play and follow the countdown: each move is read out with what to feel,
+    and a beep marks every switch.
+  </p>
 </div>
 
 @if (!session.isResolved() || (session.isAuthenticated() && loading() && !board())) {
@@ -8,7 +11,11 @@
     <df-skeleton height="10rem" />
   </df-card>
 } @else if (!session.isAuthenticated()) {
-  <df-empty-state [icon]="flowIcon" title="You are browsing as a guest" body="Sign in to play the mobility flows.">
+  <df-empty-state
+    [icon]="flowIcon"
+    title="You are browsing as a guest"
+    body="Sign in to play the mobility flows."
+  >
     <button dfButton type="button" variant="primary" (click)="signIn()">Sign in</button>
   </df-empty-state>
 } @else {
@@ -24,7 +31,12 @@
           <div class="flow__head">
             <h2 class="flow__name">{{ flow.name }}</h2>
             @if (flow.doneToday) {
-              <lucide-icon class="flow__done-icon" [img]="doneIcon" [size]="20" aria-label="Done today" />
+              <lucide-icon
+                class="flow__done-icon"
+                [img]="doneIcon"
+                [size]="20"
+                aria-label="Done today"
+              />
             }
           </div>
           <ul class="flow__moves">
@@ -39,11 +51,17 @@
               Play
             </button>
           </div>
-          <p class="flow__count">Done {{ flow.timesDone }} {{ flow.timesDone === 1 ? 'time' : 'times' }}</p>
+          <p class="flow__count">
+            Done {{ flow.timesDone }} {{ flow.timesDone === 1 ? 'time' : 'times' }}
+          </p>
         </df-card>
       }
     </div>
   }
 }
 
-<df-mobility-player [flow]="playing()" (closed)="playing.set(null)" (completed)="onCompleted($event)" />
+<df-mobility-player
+  [flow]="playing()"
+  (closed)="playing.set(null)"
+  (completed)="onCompleted($event)"
+/>

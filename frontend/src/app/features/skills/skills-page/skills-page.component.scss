@@ -79,6 +79,7 @@
 
 .skill__levels {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   margin: var(--space-3) 0;
 }
@@ -192,4 +193,108 @@
   color: var(--heat-2);
   font-size: var(--text-xs);
   font-weight: 700;
+}
+
+.learn {
+  display: block;
+  margin-bottom: var(--space-4);
+}
+
+.learn__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.learn__title lucide-icon {
+  color: var(--heat-2);
+}
+
+.learn__note {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.learn__form {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+@media (min-width: 600px) {
+  .learn__form {
+    grid-template-columns: 1fr auto;
+    align-items: end;
+  }
+}
+
+.skill__sub {
+  margin: var(--space-3) 0 var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.skill__milestones {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.skill__milestone {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.skill__milestone:focus-visible {
+  outline: 2px solid var(--heat-2);
+  outline-offset: 2px;
+}
+
+.skill__tick {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--line);
+  border-radius: 6px;
+}
+
+.skill__milestone--done .skill__tick {
+  border-color: var(--done);
+  color: var(--done);
+}
+
+.skill__milestone--done span:last-child {
+  color: var(--ink-muted);
+  text-decoration: line-through;
+}
+
+.skill__up {
+  width: 100%;
+  margin-top: var(--space-3);
+}
+
+.skill__all-done {
+  color: var(--ink-muted);
 }

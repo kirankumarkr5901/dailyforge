@@ -12,7 +12,12 @@ public final class SkillCatalog {
 
     private SkillCatalog() {}
 
-    public record Level(String title, List<String> drills, String goal) {}
+    /** {@code milestones}: checkable steps for the level; only AI-written skills have them. */
+    public record Level(String title, List<String> drills, String goal, List<String> milestones) {
+        public Level(String title, List<String> drills, String goal) {
+            this(title, drills, goal, List.of());
+        }
+    }
 
     public record Skill(String code, String name, String when, String safety, List<Level> levels) {}
 

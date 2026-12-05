@@ -59,12 +59,20 @@ public class SkillService {
         this.identity = identity;
     }
 
-    /** One skill as the screen shows it: the catalogue entry plus this user's state on {@code date}. */
-    /** {@code custom}: written by the AI goal planner for this user, not one of the built-in three. */
-    public record SkillState(SkillCatalog.Skill skill, int level, boolean doneOnDate, int daysDone, boolean custom) {}
+    /**
+     * One skill as the screen shows it: the catalogue entry plus this user's state on
+     * {@code date}. {@code custom}: written by the AI for this user, not one of the
+     * built-in three. {@code ticked}: milestones done, as "level:item" (both 1-based).
+     */
+    public record SkillState(
+            SkillCatalog.Skill skill, int level, boolean doneOnDate, int daysDone, boolean custom, java.util.Set<String> ticked) {}
 
-    /** Custom skills have three levels, like the built-in ones (skill_progress allows 1-3). */
+    /** The goal planner's skills have three levels, like the built-in ones. */
     public static final int CUSTOM_LEVELS = 3;
+
+    /** A skill the AI writes has 3 to 8 levels (skill_progress allows 1-8). */
+    public static final int MIN_LEVELS = 3;
+    public static final int MAX_LEVELS = 8;
 
     /** The built-in skills, then this user's own. */
     public List<SkillCatalog.Skill> skillsFor(UUID userId) {
@@ -86,7 +94,9 @@ public class SkillService {
         for (tools.jackson.databind.JsonNode l : json.readTree(levelsJson)) {
             List<String> drills = new java.util.ArrayList<>();
             l.path("drills").forEach(d -> drills.add(d.asString("")));
-            levels.add(new SkillCatalog.Level(l.path("title").asString(""), drills, l.path("goal").asString("")));
+            List<String> milestones = new java.util.ArrayList<>();
+            l.path("milestones").forEach(m -> milestones.add(m.asString("")));
+            levels.add(new SkillCatalog.Level(l.path("title").asString(""), drills, l.path("goal").asString(""), milestones));
         }
         return levels;
     }
@@ -94,12 +104,14 @@ public class SkillService {
     /** Adds a skill the AI wrote; returns its code. */
     @Transactional
     public String createCustom(UUID userId, String name, String when, String safety, List<SkillCatalog.Level> levels) {
-        if (levels == null || levels.size() != CUSTOM_LEVELS) {
-            throw ApiException.outOfRange("levels", "A skill has " + CUSTOM_LEVELS + " levels.");
+        if (levels == null || levels.size() < MIN_LEVELS || levels.size() > MAX_LEVELS) {
+            throw ApiException.outOfRange("levels", "A skill has " + MIN_LEVELS + " to " + MAX_LEVELS + " levels.");
         }
         String code = "C" + UUID.randomUUID().toString().replace("-", "").substring(0, 11).toUpperCase(java.util.Locale.ROOT);
         List<java.util.Map<String, Object>> stored = levels.stream()
-                .map(l -> java.util.Map.<String, Object>of("title", l.title(), "drills", l.drills(), "goal", l.goal()))
+                .map(l -> java.util.Map.<String, Object>of(
+                        "title", l.title(), "drills", l.drills(), "goal", l.goal(),
+                        "milestones", l.milestones() == null ? List.of() : l.milestones()))
                 .toList();
         jdbc.update(
                 "INSERT INTO custom_skill (id, user_id, code, name, when_text, safety, levels_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -116,6 +128,29 @@ public class SkillService {
             throw ApiException.notFound("That skill");
         }
         jdbc.update("DELETE FROM skill_progress WHERE user_id = ? AND skill_code = ?", userId, code);
+        jdbc.update("DELETE FROM skill_milestone_done WHERE user_id = ? AND skill_code = ?", userId, code);
+        return board(userId, today(userId));
+    }
+
+    /** Ticks a level's milestone, or unticks it if it was ticked. Progress, so no points. */
+    @Transactional
+    public Board toggleMilestone(UUID userId, String code, int level, int item) {
+        SkillCatalog.Skill skill = requireSkill(userId, code);
+        if (level < 1 || level > skill.levels().size()) {
+            throw ApiException.notFound("That level");
+        }
+        List<String> milestones = skill.levels().get(level - 1).milestones();
+        if (item < 1 || milestones == null || item > milestones.size()) {
+            throw ApiException.notFound("That milestone");
+        }
+        int removed = jdbc.update(
+                "DELETE FROM skill_milestone_done WHERE user_id = ? AND skill_code = ? AND level = ? AND item = ?",
+                userId, code, level, item);
+        if (removed == 0) {
+            jdbc.update(
+                    "INSERT INTO skill_milestone_done (user_id, skill_code, level, item, done_on) VALUES (?, ?, ?, ?, ?)",
+                    userId, code, level, item, today(userId));
+        }
         return board(userId, today(userId));
     }
 
@@ -150,13 +185,22 @@ public class SkillService {
                 userId);
         List<String> doneToday = jdbc.queryForList(
                 "SELECT skill_code FROM skill_log WHERE user_id = ? AND occurred_on = ?", String.class, userId, date);
+        Map<String, java.util.Set<String>> ticked = new HashMap<>();
+        jdbc.query(
+                "SELECT skill_code, level, item FROM skill_milestone_done WHERE user_id = ?",
+                rs -> {
+                    ticked.computeIfAbsent(rs.getString(1), k -> new java.util.HashSet<>())
+                            .add(rs.getInt(2) + ":" + rs.getInt(3));
+                },
+                userId);
         List<SkillState> skills = skillsFor(userId).stream()
                 .map(s -> new SkillState(
                         s,
                         levels.getOrDefault(s.code(), 1),
                         doneToday.contains(s.code()),
                         totals.getOrDefault(s.code(), 0),
-                        SkillCatalog.find(s.code()).isEmpty()))
+                        SkillCatalog.find(s.code()).isEmpty(),
+                        ticked.getOrDefault(s.code(), java.util.Set.of())))
                 .toList();
         return new Board(date, skills);
     }

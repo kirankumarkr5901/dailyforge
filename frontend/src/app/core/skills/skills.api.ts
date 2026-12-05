@@ -6,11 +6,19 @@ import { PointsEnvelope } from '../points/points.types';
 import { LogicalDate } from '../time/logical-date';
 
 /** Mirrors the backend's SkillController records. */
+export interface SkillMilestone {
+  number: number;
+  text: string;
+  done: boolean;
+}
+
 export interface SkillLevel {
   number: number;
   title: string;
   drills: string[];
   goal: string;
+  /** Checkable steps; only skills the AI wrote have them. */
+  milestones: SkillMilestone[];
 }
 
 export interface Skill {
@@ -24,7 +32,7 @@ export interface Skill {
   /** Every day this skill's block was ever done. */
   daysDone: number;
   levels: SkillLevel[];
-  /** Written by the AI goal planner, not one of the built-in three; can be removed. */
+  /** Written by the AI, not one of the built-in three; can be removed. */
   custom: boolean;
 }
 
@@ -47,6 +55,19 @@ export class SkillsApi {
   board(date?: LogicalDate): Observable<SkillBoard> {
     const params = date ? new HttpParams().set('date', date) : undefined;
     return this.http.get<SkillBoard>(`${this.base}/skills`, { params });
+  }
+
+  /** The AI writes a beginner-to-advanced plan for the named skill and adds it. */
+  planWithAi(skill: string): Observable<SkillBoard> {
+    return this.http.post<SkillBoard>(`${this.base}/skills/ai`, { skill });
+  }
+
+  /** Ticks a milestone of a level, or unticks it. */
+  toggleMilestone(code: string, level: number, item: number): Observable<SkillBoard> {
+    return this.http.post<SkillBoard>(
+      `${this.base}/skills/${code}/levels/${level}/milestones/${item}/toggle`,
+      {},
+    );
   }
 
   /** Removes a skill the AI wrote; days already done keep their points. */

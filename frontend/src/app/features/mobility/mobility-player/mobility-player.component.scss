@@ -22,8 +22,34 @@
   transform: translate(-50%, -50%);
 }
 
+.player__top {
+  position: relative;
+}
+
+.player__voice {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.player__voice:focus-visible {
+  outline: 2px solid var(--heat-2);
+  outline-offset: 2px;
+}
+
 .player__flow {
   margin: 0;
+  padding: 0 48px;
   color: var(--heat-2);
   font-size: var(--text-xs);
   font-weight: 800;
