@@ -10,4 +10,8 @@ public final class TestStarter {
     public static WorkoutPlan give(StarterPlanService starter, UUID userId) {
         return starter.give(userId);
     }
+
+    public static WorkoutPlan giveFourPlusTwo(StarterPlanService starter, UUID userId) {
+        return starter.giveFourPlusTwo(userId);
+    }
 }

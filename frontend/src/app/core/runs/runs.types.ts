@@ -65,3 +65,27 @@ export interface RunLoad {
   easyPercent: number | null;
   unratedRuns: number;
 }
+
+/** One of the 4+2 plan's two runs this week. */
+export interface RunPlanSession {
+  date: string;
+  title: string;
+  detail: string;
+  effort: string;
+  /** A run is logged on that day. */
+  done: boolean;
+}
+
+/** The 4+2 plan's runs for this week: Thursday quality, Saturday long. */
+export interface RunPlan {
+  /** 1-based week of the 8-week build; 0 before it starts. */
+  week: number;
+  weeks: number;
+  startsOn: string;
+  weekStart: string;
+  weekKm: number;
+  deload: boolean;
+  finished: boolean;
+  thursday: RunPlanSession;
+  saturday: RunPlanSession;
+}

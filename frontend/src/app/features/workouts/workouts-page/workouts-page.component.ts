@@ -103,6 +103,29 @@ const RANK: Record<ExerciseStatus, number> = { 'in-progress': 0, todo: 1, done: 
 /** Where a plan day picked by hand is remembered, for the date it was picked on. */
 const DAY_PICK_KEY = 'dailyforge.workout-day-pick';
 
+/** The warm-up before the first set: 8 minutes, as the plans ask. */
+const WARMUP_SECONDS = 8 * 60;
+/** Moving to the next station and setting it up, once per exercise. */
+const CHANGEOVER_SECONDS = 90;
+
+/**
+ * How long one set takes to do: about 4 s a rep plus 10 s to get set, the held time for a
+ * timed set, and twice that when the note says it's done per side, leg or arm.
+ */
+function workSeconds(e: ExerciseBoardEntry): number {
+  const low = e.targetReps ?? 10;
+  const amount = e.targetRepsMax ? (low + e.targetRepsMax) / 2 : low;
+  const sides = /per (side|leg|arm)/i.test(e.notes ?? '') ? 2 : 1;
+  switch (e.measure) {
+    case 'TIME':
+      return amount * sides + 10;
+    case 'DISTANCE':
+      return 45;
+    default:
+      return Math.max(20, amount * 4) * sides + 10;
+  }
+}
+
 @Component({
   selector: 'df-workouts-page',
   imports: [
@@ -271,13 +294,21 @@ export class WorkoutsPageComponent {
       return null;
     }
     const defaultRest = this.restTimer.defaultSeconds();
-    const perSet = (e: ExerciseBoardEntry) =>
-      40 + (typeof e.restSeconds === 'number' ? e.restSeconds : defaultRest);
+    const rest = (e: ExerciseBoardEntry) =>
+      typeof e.restSeconds === 'number' ? e.restSeconds : defaultRest;
     const planned = (e: ExerciseBoardEntry) => e.targetSets ?? 3;
-    const total = exercises.reduce((sum, e) => sum + planned(e) * perSet(e), 0);
-    const left = exercises
-      .filter((e) => !e.completedAt)
-      .reduce((sum, e) => sum + Math.max(0, planned(e) - e.sets.length) * perSet(e), 0);
+    // The whole session, not just the rests (owner request): each set's own time, the rests
+    // between sets, changing stations after each exercise, and the warm-up once.
+    const exerciseSeconds = (e: ExerciseBoardEntry, sets: number) =>
+      sets <= 0 ? 0 : sets * workSeconds(e) + (sets - 1) * rest(e) + CHANGEOVER_SECONDS;
+    const started = exercises.some((e) => e.sets.length > 0 || e.completedAt);
+    const total =
+      WARMUP_SECONDS + exercises.reduce((sum, e) => sum + exerciseSeconds(e, planned(e)), 0);
+    const left =
+      (started ? 0 : WARMUP_SECONDS) +
+      exercises
+        .filter((e) => !e.completedAt)
+        .reduce((sum, e) => sum + exerciseSeconds(e, Math.max(0, planned(e) - e.sets.length)), 0);
     const minutes = (s: number) => Math.max(1, Math.round(s / 60));
     let doneBy: string | null = null;
     if (left > 0 && this.viewedDate() !== null && this.viewedDate() === this.todayDate()) {

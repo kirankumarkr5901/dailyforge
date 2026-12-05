@@ -28,6 +28,8 @@
     <p class="runs-page__error" role="alert">{{ message }}</p>
   }
 
+  <df-run-plan-card [version]="planVersion()" />
+
   @if (load(); as lw) {
     <df-card class="runs-page__load">
       <div class="runs-page__load-head">

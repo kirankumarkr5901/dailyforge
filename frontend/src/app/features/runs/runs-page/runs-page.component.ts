@@ -20,6 +20,7 @@ import { SyncStore } from '../../../core/sync/sync.store';
 import { PointsStore } from '../../../core/points/points.store';
 import { Celebration } from '../../../core/points/points.types';
 import { Bracket, Run, RunLoad, RunRecords, RunWriteResponse } from '../../../core/runs/runs.types';
+import { RunPlanCardComponent } from '../run-plan-card/run-plan-card.component';
 import { RunsApi } from '../../../core/runs/runs.api';
 import { LogicalDate, formatLong } from '../../../core/time/logical-date';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
@@ -59,6 +60,7 @@ const BRACKET_LABELS: Record<Bracket, string> = {
     DfScorePillComponent,
     DfSkeletonComponent,
     RunFormSheetComponent,
+    RunPlanCardComponent,
   ],
   templateUrl: './runs-page.component.html',
   styleUrl: './runs-page.component.scss',
@@ -171,7 +173,11 @@ export class RunsPageComponent {
   /** The weekly card is extra: if it fails, the rest of the page still shows. */
   private readonly barsRow = viewChild<ElementRef<HTMLElement>>('barsRow');
 
+  /** Bumped when runs change, so this week's 4+2 runs tick. */
+  protected readonly planVersion = signal(0);
+
   private async loadLoad(): Promise<void> {
+    this.planVersion.update((v) => v + 1);
     try {
       this.load.set(await firstValueFrom(this.api.load()));
       // This week (the newest) in view when the row scrolls.
