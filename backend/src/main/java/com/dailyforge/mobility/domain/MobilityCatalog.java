@@ -3,7 +3,10 @@ package com.dailyforge.mobility.domain;
 import java.util.List;
 import java.util.Optional;
 
-/** The four guided flows from the Cut Block plan: each move, how long, and what to feel. */
+/**
+ * The guided flows: the four from the Cut Block plan and the Rest Day Stretch (the
+ * owner's 15-minute floor routine). Each move, how long, and what to feel.
+ */
 public final class MobilityCatalog {
 
     private MobilityCatalog() {}
@@ -39,7 +42,28 @@ public final class MobilityCatalog {
                     new Move("Pigeon · R", 30, "Switch sides."),
                     new Move("Hamstring floss", 45, "Lie on your back, hold one leg up, straighten and bend it gently. Switch at halftime."),
                     new Move("Child's pose", 45, "Breathe into your back and let your heart rate settle."))),
-            new Flow("HIPS", "Hips & Ankles Deep Flow", "Sunday or any rest evening", List.of(
+            new Flow("REST", "Rest Day Stretch", "Sunday, the rest day", List.of(
+                    new Move("Cat-cow", 45, "Hands under shoulders. Tuck your chin and tailbone, and move with your breath."),
+                    new Move("Child's pose", 45, "Knees wide, chest low, fingertips reaching far forward, hips back."),
+                    new Move("Thread the needle · L", 45, "Slide your left arm under, palm up, shoulder to the floor. Keep your neck long."),
+                    new Move("Thread the needle · R", 45, "Switch sides. Lift your top arm for more."),
+                    new Move("Chest stretch · L", 45, "Left arm out at 45 degrees on the floor, then sit back and away from it."),
+                    new Move("Chest stretch · R", 45, "Switch arms. Try a few arm angles."),
+                    new Move("Low lunge · L", 45, "Left foot forward, back knee down. Relax your back toes, push the front knee forward, chest up."),
+                    new Move("Half-split hamstring · L", 45, "Sit your hips back, pull your toes toward you, keep your spine long and fold over the leg."),
+                    new Move("Hip flexor lunge · L", 45, "Hands on your thigh, stand tall, raise your arms for more. Keep the front leg firm."),
+                    new Move("Low lunge · R", 45, "Right foot forward now. Back toes relaxed, front knee forward, chest up."),
+                    new Move("Half-split hamstring · R", 45, "Hips back, toes toward you, fold over the leg with a long spine."),
+                    new Move("Hip flexor lunge · R", 45, "Stand tall, arms up for more, front leg firm."),
+                    new Move("Pigeon · L", 45, "Left shin in front. Start upright and lower your chest only once the hip relaxes."),
+                    new Move("Pigeon · R", 45, "Switch sides. Upright first, then lower as it loosens."),
+                    new Move("Side-lying quad · L", 45, "Lie on your right side, left heel to your glutes, knees together, push the hips forward."),
+                    new Move("Side-lying quad · R", 45, "Switch sides. Knees together, hips forward."),
+                    new Move("Spinal twist · L", 45, "On your back, arms out in a T, knees to the left, both shoulders stay down. Relax as you breathe out."),
+                    new Move("Spinal twist · R", 45, "Knees to the right. Both shoulders stay down."),
+                    new Move("Butterfly", 45, "Soles together, spine tall, let the knees sink."),
+                    new Move("Cross-legged breathing", 60, "Slow, deep breaths into the belly and chest, about 4 seconds in and 4 out."))),
+            new Flow("HIPS", "Hips & Ankles Deep Flow", "Any rest evening", List.of(
                     new Move("Deep squat hold", 60, "Hold a post if you need to. Heels down, chest up, push your knees out."),
                     new Move("Cossack squat", 60, "Shift side to side slowly, keeping the straight leg's toes up."),
                     new Move("90/90 with lift-offs", 60, "In the 90/90 position, lift the back knee off the floor for 2 seconds each rep."),

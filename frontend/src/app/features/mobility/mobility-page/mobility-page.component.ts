@@ -5,7 +5,12 @@ import { CircleCheck, LucideAngularModule, Play, StretchHorizontal } from 'lucid
 
 import { AuthSheetService } from '../../../core/auth/auth-sheet.service';
 import { SessionStore } from '../../../core/auth/session.store';
-import { MobilityApi, MobilityBoard, MobilityCompletion, MobilityFlow } from '../../../core/mobility/mobility.api';
+import {
+  MobilityApi,
+  MobilityBoard,
+  MobilityCompletion,
+  MobilityFlow,
+} from '../../../core/mobility/mobility.api';
 import { PointsStore } from '../../../core/points/points.store';
 import { SyncStore } from '../../../core/sync/sync.store';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';

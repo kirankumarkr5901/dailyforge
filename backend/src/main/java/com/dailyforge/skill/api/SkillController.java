@@ -3,6 +3,7 @@ package com.dailyforge.skill.api;
 import com.dailyforge.common.security.CurrentUser;
 import com.dailyforge.points.api.PointsDtos.PointsEnvelope;
 import com.dailyforge.skill.domain.SkillCatalog;
+import com.dailyforge.skill.domain.SkillPlanner;
 import com.dailyforge.skill.domain.SkillService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -25,14 +26,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class SkillController {
 
     private final SkillService skills;
+    private final SkillPlanner planner;
     private final CurrentUser currentUser;
 
-    public SkillController(SkillService skills, CurrentUser currentUser) {
+    public SkillController(SkillService skills, SkillPlanner planner, CurrentUser currentUser) {
         this.skills = skills;
+        this.planner = planner;
         this.currentUser = currentUser;
     }
 
-    public record LevelResponse(int number, String title, List<String> drills, String goal) {}
+    public record MilestoneResponse(int number, String text, boolean done) {}
+
+    public record LevelResponse(int number, String title, List<String> drills, String goal, List<MilestoneResponse> milestones) {}
 
     public record SkillResponse(
             String code,
@@ -50,7 +55,12 @@ public class SkillController {
             List<LevelResponse> levels = java.util.stream.IntStream.range(0, skill.levels().size())
                     .mapToObj(i -> {
                         SkillCatalog.Level l = skill.levels().get(i);
-                        return new LevelResponse(i + 1, l.title(), l.drills(), l.goal());
+                        List<String> items = l.milestones() == null ? List.of() : l.milestones();
+                        List<MilestoneResponse> milestones = java.util.stream.IntStream.range(0, items.size())
+                                .mapToObj(m -> new MilestoneResponse(
+                                        m + 1, items.get(m), s.ticked().contains((i + 1) + ":" + (m + 1))))
+                                .toList();
+                        return new LevelResponse(i + 1, l.title(), l.drills(), l.goal(), milestones);
                     })
                     .toList();
             return new SkillResponse(
@@ -74,6 +84,20 @@ public class SkillController {
     public record LevelRequest(@NotNull Integer level) {}
 
     public record DoneRequest(@NotNull LocalDate date) {}
+
+    public record PlanRequest(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 60) String skill) {}
+
+    /** The AI writes a beginner-to-advanced plan for the named skill and adds it to the board. */
+    @PostMapping("/ai")
+    public BoardResponse plan(@Valid @RequestBody PlanRequest request) {
+        return BoardResponse.of(planner.plan(currentUser.require(), request.skill()));
+    }
+
+    /** Ticks a milestone of a level, or unticks it. */
+    @PostMapping("/{code}/levels/{level}/milestones/{item}/toggle")
+    public BoardResponse toggleMilestone(@PathVariable String code, @PathVariable int level, @PathVariable int item) {
+        return BoardResponse.of(skills.toggleMilestone(currentUser.require(), code, level, item));
+    }
 
     /** {@code date} is optional: omitted means "today" in the user's own time zone. */
     @GetMapping

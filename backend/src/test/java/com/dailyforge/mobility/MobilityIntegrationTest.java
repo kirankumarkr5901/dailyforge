@@ -65,10 +65,10 @@ class MobilityIntegrationTest {
     }
 
     @Test
-    void theFourFlowsAreServedWithTheirMoves() throws Exception {
+    void theFiveFlowsAreServedWithTheirMoves() throws Exception {
         JsonNode board = call(get("/api/v1/mobility"));
 
-        assertThat(board.get("flows")).hasSize(4);
+        assertThat(board.get("flows")).hasSize(5);
         JsonNode warm = board.get("flows").get(0);
         assertThat(warm.get("code").asString()).isEqualTo("WARMUP");
         assertThat(warm.get("moves")).hasSize(10);

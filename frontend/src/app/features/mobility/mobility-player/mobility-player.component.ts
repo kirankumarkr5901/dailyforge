@@ -13,19 +13,24 @@ import {
   viewChild,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { LucideAngularModule, Volume2, VolumeX } from 'lucide-angular';
 
 import { MobilityApi, MobilityCompletion, MobilityFlow } from '../../../core/mobility/mobility.api';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
+import { spokenName } from './spoken-name';
+
+const VOICE_KEY = 'df.mobility.voice';
 
 /**
  * The guided flow player: one move at a time, a countdown, what to feel, and a beep at
- * each switch. Timing comes from a deadline, not from counting ticks, so a throttled
+ * each switch. Each move's name and cue are read out (owner request), so the screen can
+ * stay on the floor; the voice can be muted and the choice is remembered. Timing comes from a deadline, not from counting ticks, so a throttled
  * background tab cannot stretch a 30-second hold into a minute. Playing the last move
  * to its end records the flow (and its points) for today.
  */
 @Component({
   selector: 'df-mobility-player',
-  imports: [DfButtonComponent],
+  imports: [DfButtonComponent, LucideAngularModule],
   templateUrl: './mobility-player.component.html',
   styleUrl: './mobility-player.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,6 +50,11 @@ export class MobilityPlayerComponent {
   protected readonly paused = signal(false);
   protected readonly finished = signal(false);
   protected readonly saveFailed = signal(false);
+  /** Read each move out loud. Hidden where the browser can't speak. */
+  protected readonly voiceOn = signal(readVoicePref());
+  protected readonly canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
+  protected readonly voiceIcon = Volume2;
+  protected readonly mutedIcon = VolumeX;
 
   protected readonly move = computed(() => this.flow()?.moves[this.index()] ?? null);
   protected readonly next = computed(() => this.flow()?.moves[this.index() + 1] ?? null);
@@ -78,6 +88,7 @@ export class MobilityPlayerComponent {
     this.paused.set(false);
     this.load(0);
     this.beep(660, 0.15);
+    this.announce(0);
     this.stopTimer();
     this.timer = setInterval(() => this.tick(), 250);
     setTimeout(() => this.pauseButton()?.nativeElement.focus());
@@ -85,6 +96,7 @@ export class MobilityPlayerComponent {
 
   private stop(): void {
     this.stopTimer();
+    this.silence();
     this.lastFocus?.focus?.();
     this.lastFocus = null;
   }
@@ -116,6 +128,7 @@ export class MobilityPlayerComponent {
     if (this.index() < flow.moves.length - 1) {
       this.beep(780, 0.2);
       this.load(this.index() + 1);
+      this.announce(400);
     } else {
       void this.finish();
     }
@@ -125,6 +138,7 @@ export class MobilityPlayerComponent {
     this.finished.set(true);
     this.stopTimer();
     this.beep(990, 0.35);
+    this.say('Flow done. Nice work.', 400);
     try {
       this.completed.emit(await firstValueFrom(this.api.complete(this.flow()!.code)));
     } catch {
@@ -144,6 +158,8 @@ export class MobilityPlayerComponent {
       this.endsAt = Date.now() + this.secondsLeft() * 1000;
     }
     this.paused.update((p) => !p);
+    if (this.paused()) this.silence();
+    else this.announce(0);
   }
 
   protected skip(): void {
@@ -153,7 +169,50 @@ export class MobilityPlayerComponent {
   protected back(): void {
     if (!this.finished() && this.index() > 0) {
       this.load(this.index() - 1);
+      this.announce(0);
     }
+  }
+
+  protected toggleVoice(): void {
+    const on = !this.voiceOn();
+    this.voiceOn.set(on);
+    try {
+      localStorage.setItem(VOICE_KEY, on ? 'on' : 'off');
+    } catch {
+      // Private mode: the choice lasts for this visit only.
+    }
+    if (on) this.announce(0);
+    else this.silence();
+  }
+
+  /** Reads out the current move's name and cue, after {@code delayMs} so the beep is heard first. */
+  private announce(delayMs: number): void {
+    const move = this.move();
+    if (move) this.say(`${spokenName(move.name)}. ${move.cue}`, delayMs);
+  }
+
+  private speakTimer: ReturnType<typeof setTimeout> | null = null;
+
+  private say(text: string, delayMs: number): void {
+    if (!this.canSpeak || !this.voiceOn()) return;
+    this.silence();
+    const speak = () => {
+      try {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.rate = 1;
+        speechSynthesis.speak(utterance);
+      } catch {
+        // No voice available: the screen still shows the move.
+      }
+    };
+    if (delayMs <= 0) speak();
+    else this.speakTimer = setTimeout(speak, delayMs);
+  }
+
+  private silence(): void {
+    if (this.speakTimer) clearTimeout(this.speakTimer);
+    this.speakTimer = null;
+    if (this.canSpeak) speechSynthesis.cancel();
   }
 
   protected close(): void {
@@ -175,5 +234,13 @@ export class MobilityPlayerComponent {
     } catch {
       // No audio (blocked or unsupported): the countdown still works silently.
     }
+  }
+}
+
+function readVoicePref(): boolean {
+  try {
+    return localStorage.getItem(VOICE_KEY) !== 'off';
+  } catch {
+    return true;
   }
 }

@@ -1,7 +1,20 @@
 @if (flow(); as f) {
   <div class="player-backdrop" (click)="close()"></div>
   <div class="player" role="dialog" aria-modal="true" aria-labelledby="player-move">
-    <p class="player__flow">{{ f.name }}</p>
+    <div class="player__top">
+      <p class="player__flow">{{ f.name }}</p>
+      @if (canSpeak) {
+        <button
+          type="button"
+          class="player__voice"
+          [attr.aria-pressed]="voiceOn()"
+          [attr.aria-label]="voiceOn() ? 'Mute the voice' : 'Read the moves out loud'"
+          (click)="toggleVoice()"
+        >
+          <lucide-icon [img]="voiceOn() ? voiceIcon : mutedIcon" [size]="20" aria-hidden="true" />
+        </button>
+      }
+    </div>
 
     @if (finished()) {
       <h2 class="player__move" id="player-move">Flow done</h2>

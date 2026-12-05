@@ -1,7 +1,16 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, firstValueFrom } from 'rxjs';
-import { CircleCheck, LucideAngularModule, PersonStanding, ShieldAlert } from 'lucide-angular';
+import { FormsModule } from '@angular/forms';
+import {
+  CircleCheck,
+  LucideAngularModule,
+  PersonStanding,
+  ShieldAlert,
+  Sparkles,
+} from 'lucide-angular';
+
+import { AiStatusService } from '../../../core/ai/ai-status.service';
 
 import { AuthSheetService } from '../../../core/auth/auth-sheet.service';
 import { SessionStore } from '../../../core/auth/session.store';
@@ -10,12 +19,15 @@ import { Skill, SkillBoard, SkillWrite, SkillsApi } from '../../../core/skills/s
 import { SyncStore } from '../../../core/sync/sync.store';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
+import { DfInputComponent } from '../../../shared/ui/df-input/df-input.component';
 import { DfEmptyStateComponent } from '../../../shared/ui/df-empty-state/df-empty-state.component';
 import { DfSkeletonComponent } from '../../../shared/ui/df-skeleton/df-skeleton.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 
 /**
- * Skill work from the Cut Block plan: handstand, crow + L-sit and flips. Each skill
+ * Skill work from the Cut Block plan: handstand, crow + L-sit and flips, plus any skill
+ * the AI wrote a plan for (owner request: name a skill, get a beginner-to-advanced path
+ * with milestones to tick off). Each skill
  * shows the drills for the level you are on, what it takes to move up, and a "done
  * today" mark that pays a few points once a day. Do it after the warm-up, while fresh.
  */
@@ -23,7 +35,9 @@ import { ToastService } from '../../../shared/ui/df-toast/toast.service';
   selector: 'df-skills-page',
   imports: [
     LucideAngularModule,
+    FormsModule,
     DfButtonComponent,
+    DfInputComponent,
     DfCardComponent,
     DfEmptyStateComponent,
     DfSkeletonComponent,
@@ -43,6 +57,13 @@ export class SkillsPageComponent {
   protected readonly skillIcon = PersonStanding;
   protected readonly doneIcon = CircleCheck;
   protected readonly safetyIcon = ShieldAlert;
+  protected readonly aiIcon = Sparkles;
+  protected readonly ai = inject(AiStatusService);
+
+  /** The skill name typed into "Learn a new skill". */
+  protected readonly wish = signal('');
+  protected readonly planning = signal(false);
+  protected readonly planError = signal<string | null>(null);
 
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -58,6 +79,7 @@ export class SkillsPageComponent {
       const isAuthenticated = this.session.isAuthenticated();
       if (isAuthenticated && !wasAuthenticated) {
         void this.load();
+        void this.ai.load();
       }
       if (!isAuthenticated && this.session.isResolved()) {
         this.board.set(null);
@@ -82,6 +104,52 @@ export class SkillsPageComponent {
 
   protected currentLevel(skill: Skill) {
     return skill.levels[skill.level - 1];
+  }
+
+  protected async planSkill(): Promise<void> {
+    const skill = this.wish().trim();
+    if (!skill || this.planning()) return;
+    this.planning.set(true);
+    this.planError.set(null);
+    try {
+      const board = await firstValueFrom(this.api.planWithAi(skill));
+      this.board.set(board);
+      this.wish.set('');
+      this.toasts.show(`Your ${board.skills.at(-1)?.name ?? skill} plan is ready`, {
+        tone: 'earned',
+      });
+    } catch (e) {
+      this.planError.set(
+        messageOf(e) ?? 'The AI could not write that plan right now. Try again in a minute.',
+      );
+    } finally {
+      this.planning.set(false);
+    }
+  }
+
+  /** Every milestone of the current level ticked, and there is a level above it. */
+  protected readyToMoveUp(skill: Skill): boolean {
+    const level = this.currentLevel(skill);
+    return (
+      !!level &&
+      level.milestones.length > 0 &&
+      level.milestones.every((m) => m.done) &&
+      skill.level < skill.levels.length
+    );
+  }
+
+  protected async toggleMilestone(skill: Skill, level: number, item: number): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(skill.code);
+    try {
+      this.board.set(await firstValueFrom(this.api.toggleMilestone(skill.code, level, item)));
+    } catch {
+      this.toasts.show('That did not save. Check your connection and try again.', {
+        tone: 'penalty',
+      });
+    } finally {
+      this.busy.set(null);
+    }
   }
 
   protected toggleAll(code: string): void {
@@ -161,4 +229,10 @@ export class SkillsPageComponent {
   protected signIn(): void {
     this.authSheet.open('manual');
   }
+}
+
+/** The server's own message (daily limit, invite-only, a name it couldn't plan), if any. */
+function messageOf(e: unknown): string | null {
+  const body = (e as { error?: { message?: unknown } } | null)?.error;
+  return typeof body?.message === 'string' ? body.message : null;
 }

@@ -23,6 +23,48 @@
     <p class="skills__error" role="alert">{{ message }}</p>
   }
 
+  @if (ai.enabled()) {
+    <df-card class="learn">
+      <h2 class="learn__title">
+        <lucide-icon [img]="aiIcon" [size]="18" aria-hidden="true" />
+        Learn a new skill
+      </h2>
+      @if (!ai.allowed()) {
+        <p class="learn__note" role="note">
+          AI features are invite-only. Ask the app’s owner for access.
+        </p>
+      } @else {
+        <p class="learn__note">
+          Name any skill and the AI writes a step-by-step plan from beginner to advanced, with
+          milestones to tick off as you go.
+        </p>
+        <form class="learn__form" (ngSubmit)="planSkill()">
+          <df-input
+            label="Which skill do you want to learn?"
+            placeholder="e.g. Guitar, swimming, chess"
+            name="skill"
+            [ngModel]="wish()"
+            (ngModelChange)="wish.set($event)"
+          />
+          <button
+            dfButton
+            type="submit"
+            variant="primary"
+            [disabled]="planning() || !wish().trim()"
+          >
+            {{ planning() ? 'Writing your plan…' : 'Write my plan' }}
+          </button>
+        </form>
+        @if (planning()) {
+          <p class="learn__note" aria-live="polite">This can take up to half a minute.</p>
+        }
+        @if (planError(); as message) {
+          <p class="skills__error" role="alert">{{ message }}</p>
+        }
+      }
+    </df-card>
+  }
+
   @if (board(); as b) {
     <div class="skills__list">
       @for (skill of b.skills; track skill.code) {
@@ -65,7 +107,44 @@
                 <li>{{ drill }}</li>
               }
             </ul>
+            @if (level.milestones.length) {
+              <p class="skill__sub">Milestones</p>
+              <ul class="skill__milestones">
+                @for (m of level.milestones; track m.number) {
+                  <li>
+                    <button
+                      type="button"
+                      class="skill__milestone"
+                      role="checkbox"
+                      [attr.aria-checked]="m.done"
+                      [class.skill__milestone--done]="m.done"
+                      [disabled]="busy() === skill.code"
+                      (click)="toggleMilestone(skill, level.number, m.number)"
+                    >
+                      <span class="skill__tick" aria-hidden="true">
+                        @if (m.done) {
+                          <lucide-icon [img]="doneIcon" [size]="18" />
+                        }
+                      </span>
+                      <span>{{ m.text }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
             <p class="skill__goal">{{ level.goal }}</p>
+            @if (readyToMoveUp(skill)) {
+              <button
+                dfButton
+                type="button"
+                variant="primary"
+                class="skill__up"
+                [disabled]="busy() === skill.code"
+                (click)="setLevel(skill, skill.level + 1)"
+              >
+                Every milestone done · move up to L{{ skill.level + 1 }}
+              </button>
+            }
           }
 
           @if (skill.safety) {
@@ -130,6 +209,15 @@
                       <li>{{ drill }}</li>
                     }
                   </ul>
+                  @if (level.milestones.length) {
+                    <ul class="skill__drills skill__drills--milestones">
+                      @for (m of level.milestones; track m.number) {
+                        <li [class.skill__all-done]="m.done">
+                          {{ m.done ? '✓ ' : '' }}{{ m.text }}
+                        </li>
+                      }
+                    </ul>
+                  }
                   <p class="skill__goal">{{ level.goal }}</p>
                 </div>
               }
