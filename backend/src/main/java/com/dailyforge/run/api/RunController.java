@@ -39,9 +39,15 @@ public class RunController {
     private final RunRecordsService recordsService;
     private final CurrentUser currentUser;
     private final RunLoadService loadService;
+    private final com.dailyforge.run.domain.RunPlanService planService;
 
     public RunController(
-            RunService runService, RunRecordsService recordsService, CurrentUser currentUser, RunLoadService loadService) {
+            RunService runService,
+            RunRecordsService recordsService,
+            CurrentUser currentUser,
+            RunLoadService loadService,
+            com.dailyforge.run.domain.RunPlanService planService) {
+        this.planService = planService;
         this.runService = runService;
         this.recordsService = recordsService;
         this.currentUser = currentUser;
@@ -49,6 +55,15 @@ public class RunController {
     }
 
     /** Km per week for the last 8 weeks, the ~10% rule against last week, and the easy share. */
+    /** This week's two runs from the 4+2 plan; 204 when the user doesn't have it. */
+    @GetMapping("/plan")
+    public org.springframework.http.ResponseEntity<com.dailyforge.run.domain.RunPlanService.Plan> plan() {
+        var plan = planService.thisWeek(currentUser.require());
+        return plan == null
+                ? org.springframework.http.ResponseEntity.noContent().build()
+                : org.springframework.http.ResponseEntity.ok(plan);
+    }
+
     @GetMapping("/load")
     public RunLoad.Load load() {
         return loadService.load(currentUser.require());

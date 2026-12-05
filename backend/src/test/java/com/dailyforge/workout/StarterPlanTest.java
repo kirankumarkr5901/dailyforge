@@ -80,4 +80,30 @@ class StarterPlanTest {
         assertThat(starter.ensure(user)).isFalse();
         assertThat(plans.listActive(user)).isEmpty();
     }
+
+    @Test
+    void theFourPlusTwoPlanIsAddedInactiveAndSharesTheFiveDayPlansExercises() {
+        UUID user = TestUsers.create(users, settings);
+        var fiveDay = TestStarter.give(starter, user);
+
+        var plan = TestStarter.giveFourPlusTwo(starter, user);
+
+        // Added, not switched to: the 5-day plan stays the active one.
+        assertThat(plan.isActive()).isFalse();
+        assertThat(plans.listActive(user).stream().filter(p -> p.isActive()).map(p -> p.getId()).toList()).containsExactly(fiveDay.getId());
+        assertThat(plan.getDayCount()).isEqualTo(4);
+        assertThat(List.of(1, 2, 3, 4).stream().map(plan::labelFor).toList())
+                .containsExactly("Push", "Legs", "Pull", "Full body");
+        List<PlanExercise> rows = plans.exercisesFor(plan.getId());
+        assertThat(rows).hasSize(38);
+        assertThat(rows.stream().filter(r -> r.getDayIndex() == 2)).hasSize(9);
+        assertThat(rows.stream().filter(r -> r.getDayIndex() == 4)).hasSize(13);
+
+        // Same exercises as the 5-day plan, so logged weights carry straight over.
+        var fiveDayIds = plans.exercisesFor(fiveDay.getId()).stream().map(PlanExercise::getExerciseId).toList();
+        PlanExercise squat = rows.stream().filter(r -> r.getDayIndex() == 2 && r.getSortOrder() == 0).findFirst().orElseThrow();
+        assertThat(fiveDayIds).contains(squat.getExerciseId());
+        assertThat(squat.getNotes()).contains("48 h before Thursday");
+        assertThat(rows).allMatch(r -> r.getNotes() != null && r.getNotes().length() <= 200);
+    }
 }

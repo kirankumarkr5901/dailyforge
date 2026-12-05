@@ -133,7 +133,7 @@
       </span>
       @if (timeEstimate(); as t) {
         <p class="workouts-page__estimate">
-          ≈ {{ t.totalMinutes }} min of lifting
+          ≈ {{ t.totalMinutes }} min in the gym, warm-up included
           @if (t.leftMinutes > 0) {
             · about {{ t.leftMinutes }} min left{{ t.doneBy ? ', done by ' + t.doneBy : '' }}
           } @else {

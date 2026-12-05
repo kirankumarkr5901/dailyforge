@@ -9,6 +9,7 @@ import {
   LogRunPayload,
   Run,
   RunLoad,
+  RunPlan,
   RunRecords,
   RunWriteResponse,
 } from './runs.types';
@@ -39,6 +40,11 @@ export class RunsApi {
 
   load(): Observable<RunLoad> {
     return this.http.get<RunLoad>(`${this.base}/runs/load`);
+  }
+
+  /** This week's 4+2 runs; null when the user doesn't have that plan. */
+  plan(): Observable<RunPlan | null> {
+    return this.http.get<RunPlan | null>(`${this.base}/runs/plan`);
   }
 
   records(): Observable<RunRecords> {
