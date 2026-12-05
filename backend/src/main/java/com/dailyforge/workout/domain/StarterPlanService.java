@@ -339,13 +339,25 @@ public class StarterPlanService {
         return given;
     }
 
-    /** Claimed first, so two visits at once can't both build it. */
+    /**
+     * Claimed first, so two visits at once can't both build it.
+     *
+     * <p>Checked before inserting: on PostgreSQL a failed INSERT (the duplicate key of a plan
+     * already given) aborts the whole transaction, so the next plan's claim, and everything
+     * after it, would fail and take the plan list down with a 500. Only a true race between two
+     * visits still reaches the duplicate, and then this visit gives nothing.
+     */
     private boolean claim(UUID userId, String code) {
+        Integer had = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM starter_plan_given WHERE user_id = ? AND code = ?", Integer.class, userId, code);
+        if (had != null && had > 0) {
+            return false;
+        }
         try {
             jdbc.update("INSERT INTO starter_plan_given (user_id, code, given_at) VALUES (?, ?, ?)",
                     userId, code, Timestamp.from(Instant.now()));
             return true;
-        } catch (DuplicateKeyException already) {
+        } catch (DuplicateKeyException raced) {
             return false;
         }
     }
