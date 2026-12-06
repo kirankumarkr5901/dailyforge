@@ -128,4 +128,24 @@ class SkillIntegrationTest {
                         .get("points").get("delta").asInt())
                 .isEqualTo(5);
     }
+
+    @Test
+    void aBuiltInSkillCanBeRemovedForGood() throws Exception {
+        call(put("/api/v1/skills/FLIP/level").content("{\"level\":2}"));
+        call(post("/api/v1/skills/FLIP/done").content("{\"date\":\"" + TODAY + "\"}"));
+
+        JsonNode board = call(delete("/api/v1/skills/FLIP"));
+        assertThat(board.get("skills")).hasSize(2);
+        assertThat(codes(board.get("skills"))).doesNotContain("FLIP");
+
+        mockMvc.perform(auth(post("/api/v1/skills/FLIP/done")).content("{\"date\":\"" + TODAY + "\"}"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(auth(delete("/api/v1/skills/FLIP"))).andExpect(status().isNotFound());
+    }
+
+    private static java.util.List<String> codes(JsonNode list) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        list.forEach(n -> out.add(n.get("code").asString()));
+        return out;
+    }
 }

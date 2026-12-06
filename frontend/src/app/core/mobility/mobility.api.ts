@@ -45,4 +45,9 @@ export class MobilityApi {
   complete(code: string): Observable<MobilityCompletion> {
     return this.http.post<MobilityCompletion>(`${this.base}/mobility/${code}/complete`, {});
   }
+
+  /** Removes a flow for good, with its finished days; points already paid stay. */
+  remove(code: string): Observable<MobilityBoard> {
+    return this.http.delete<MobilityBoard>(`${this.base}/mobility/${code}`);
+  }
 }

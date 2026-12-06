@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
@@ -20,8 +21,13 @@ import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-/** Forge 66 through the real filter chain. */
+/**
+ * Forge 66 through the real filter chain. The day is pinned to a Monday: a program
+ * started on a Sunday has a one-day boss week, where the first quest alone can beat the
+ * boss and pay its points on top, so the test used to fail on Sundays.
+ */
 @SpringBootTest
+@Import(ForgeClockTestConfig.class)
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class ForgeControllerIntegrationTest {
@@ -30,6 +36,7 @@ class ForgeControllerIntegrationTest {
     @Autowired private ObjectMapper json;
     @Autowired private UserRepository users;
     @Autowired private RefreshTokenRepository refreshTokens;
+    @Autowired private ForgeClockTestConfig.MutableClock clock;
 
     private static final String ANSWERS =
             """
@@ -38,6 +45,11 @@ class ForgeControllerIntegrationTest {
               "FUEL":["MIXED"],"STRESS":["BOTTLE"],"LEARNING":["THIS_MONTH"],"PEOPLE":["CLOSE"],
               "PRIORITY":["FOCUS","FITNESS"]}}
             """;
+
+    @BeforeEach
+    void pinTheDay() {
+        clock.set(java.time.Instant.parse("2026-12-07T12:00:00Z")); // a Monday
+    }
 
     @BeforeEach
     @AfterEach

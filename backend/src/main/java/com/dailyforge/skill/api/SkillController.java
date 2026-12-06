@@ -121,9 +121,9 @@ public class SkillController {
         return WriteResponse.of(skills.markNotDone(currentUser.require(), code, date));
     }
 
-    /** Removes a skill the AI wrote (the built-in three can't be removed). */
-    @org.springframework.web.bind.annotation.DeleteMapping("/{code}")
-    public BoardResponse deleteCustom(@org.springframework.web.bind.annotation.PathVariable String code) {
-        return BoardResponse.of(skills.deleteCustom(currentUser.require(), code));
+    /** Removes a skill for good, built-in or AI-written. */
+    @DeleteMapping("/{code}")
+    public BoardResponse delete(@PathVariable String code) {
+        return BoardResponse.of(skills.delete(currentUser.require(), code));
     }
 }

@@ -1,8 +1,8 @@
 <div class="mobility__header">
   <h1 class="mobility__title">Mobility</h1>
   <p class="mobility__lede">
-    Five guided flows. Press play and follow the countdown: each move is read out with what to feel,
-    and a beep marks every switch.
+    Guided flows. Press play and follow the countdown: each move is read out with what to feel, and
+    a beep marks every switch.
   </p>
 </div>
 
@@ -24,6 +24,13 @@
   }
 
   @if (board(); as b) {
+    @if (b.flows.length === 0) {
+      <df-empty-state
+        [icon]="flowIcon"
+        title="No flows left"
+        body="You removed every mobility flow."
+      />
+    }
     <div class="mobility__grid">
       @for (flow of b.flows; track flow.code) {
         <df-card class="flow" [class.flow--done]="flow.doneToday">
@@ -51,9 +58,26 @@
               Play
             </button>
           </div>
-          <p class="flow__count">
-            Done {{ flow.timesDone }} {{ flow.timesDone === 1 ? 'time' : 'times' }}
-          </p>
+          <div class="flow__meta">
+            <p class="flow__count">
+              Done {{ flow.timesDone }} {{ flow.timesDone === 1 ? 'time' : 'times' }}
+            </p>
+            @if (armedRemove() === flow.code) {
+              <button
+                dfButton
+                type="button"
+                variant="danger"
+                [disabled]="busy()"
+                (click)="remove(flow)"
+              >
+                Remove for good?
+              </button>
+            } @else {
+              <button dfButton type="button" variant="ghost" (click)="armedRemove.set(flow.code)">
+                Remove
+              </button>
+            }
+          </div>
         </df-card>
       }
     </div>

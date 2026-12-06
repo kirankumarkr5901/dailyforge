@@ -1,6 +1,7 @@
 package com.dailyforge.mobility;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -30,6 +31,7 @@ class MobilityIntegrationTest {
     @Autowired private ObjectMapper json;
     @Autowired private UserRepository users;
     @Autowired private RefreshTokenRepository refreshTokens;
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     private String token;
 
@@ -92,5 +94,26 @@ class MobilityIntegrationTest {
     @Test
     void anUnknownFlowIsNotFound() throws Exception {
         mockMvc.perform(auth(post("/api/v1/mobility/NOPE/complete"))).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void aRemovedFlowIsGoneForGoodWithItsDays() throws Exception {
+        call(post("/api/v1/mobility/WARMUP/complete"));
+
+        JsonNode board = call(delete("/api/v1/mobility/WARMUP"));
+        assertThat(board.get("flows")).hasSize(4);
+        assertThat(codes(board.get("flows"))).doesNotContain("WARMUP");
+
+        // It can't be played, or removed again.
+        mockMvc.perform(auth(post("/api/v1/mobility/WARMUP/complete"))).andExpect(status().isNotFound());
+        mockMvc.perform(auth(delete("/api/v1/mobility/WARMUP"))).andExpect(status().isNotFound());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM mobility_log WHERE flow_code = 'WARMUP'", Integer.class))
+                .isZero();
+    }
+
+    private static java.util.List<String> codes(JsonNode list) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        list.forEach(n -> out.add(n.get("code").asString()));
+        return out;
     }
 }

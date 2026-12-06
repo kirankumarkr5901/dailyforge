@@ -20,7 +20,7 @@ import { DfSkeletonComponent } from '../../../shared/ui/df-skeleton/df-skeleton.
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 import { MobilityPlayerComponent } from '../mobility-player/mobility-player.component';
 
-/** The four guided mobility flows. Press play and follow the countdown. */
+/** The guided mobility flows. Press play and follow the countdown; any flow can be removed. */
 @Component({
   selector: 'df-mobility-page',
   imports: [
@@ -89,6 +89,25 @@ export class MobilityPageComponent {
     this.points.applyEnvelope(result.points);
     if (result.points.delta > 0) {
       this.toasts.show(`Flow done! +${result.points.delta} pts`, { tone: 'earned', heatStep: 1 });
+    }
+  }
+
+  /** A flow waiting for the second tap to remove it for good (owner request). */
+  protected readonly armedRemove = signal<string | null>(null);
+  protected readonly busy = signal(false);
+
+  protected async remove(flow: MobilityFlow): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    try {
+      this.board.set(await firstValueFrom(this.api.remove(flow.code)));
+      this.armedRemove.set(null);
+    } catch {
+      this.toasts.show('That did not save. Check your connection and try again.', {
+        tone: 'penalty',
+      });
+    } finally {
+      this.busy.set(false);
     }
   }
 

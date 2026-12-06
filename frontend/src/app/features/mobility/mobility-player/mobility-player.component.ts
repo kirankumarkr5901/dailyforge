@@ -20,6 +20,8 @@ import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.compon
 import { spokenName } from './spoken-name';
 
 const VOICE_KEY = 'df.mobility.voice';
+/** Seconds between moves to switch sides or get into position (owner request). */
+const SWITCH_SECONDS = 5;
 
 /**
  * The guided flow player: one move at a time, a countdown, what to feel, and a beep at
@@ -48,6 +50,8 @@ export class MobilityPlayerComponent {
   protected readonly index = signal(0);
   protected readonly secondsLeft = signal(0);
   protected readonly paused = signal(false);
+  /** The break between moves: time to switch sides or get into position (owner request). */
+  protected readonly switching = signal(false);
   protected readonly finished = signal(false);
   protected readonly saveFailed = signal(false);
   /** Read each move out loud. Hidden where the browser can't speak. */
@@ -64,7 +68,8 @@ export class MobilityPlayerComponent {
     if (this.finished()) return 100;
     const before = flow.moves.slice(0, this.index()).reduce((a, m) => a + m.seconds, 0);
     const current = this.move()?.seconds ?? 0;
-    return ((before + current - this.secondsLeft()) / flow.totalSeconds) * 100;
+    const done = this.switching() ? 0 : current - this.secondsLeft();
+    return ((before + done) / flow.totalSeconds) * 100;
   });
 
   private readonly pauseButton = viewChild<ElementRef<HTMLButtonElement>>('pauseButton');
@@ -109,8 +114,17 @@ export class MobilityPlayerComponent {
   private load(i: number): void {
     const move = this.flow()!.moves[i];
     this.index.set(i);
+    this.switching.set(false);
     this.secondsLeft.set(move.seconds);
     this.endsAt = Date.now() + move.seconds * 1000;
+  }
+
+  /** Shows the next move with a short countdown of its own, so there's time to switch. */
+  private loadSwitch(i: number): void {
+    this.index.set(i);
+    this.switching.set(true);
+    this.secondsLeft.set(SWITCH_SECONDS);
+    this.endsAt = Date.now() + SWITCH_SECONDS * 1000;
   }
 
   private tick(): void {
@@ -118,20 +132,30 @@ export class MobilityPlayerComponent {
     const left = Math.max(0, Math.ceil((this.endsAt - Date.now()) / 1000));
     if (left !== this.secondsLeft()) {
       this.secondsLeft.set(left);
-      if (left > 0 && left <= 3) this.beep(520, 0.08);
+      if (left > 0 && left <= 3 && !this.switching()) this.beep(520, 0.08);
     }
-    if (left === 0) this.advance();
+    if (left === 0) {
+      if (this.switching()) this.begin();
+      else this.advance();
+    }
   }
 
+  /** A move's time is up: the switch break before the next one, or the end. */
   private advance(): void {
     const flow = this.flow()!;
     if (this.index() < flow.moves.length - 1) {
       this.beep(780, 0.2);
-      this.load(this.index() + 1);
+      this.loadSwitch(this.index() + 1);
       this.announce(400);
     } else {
       void this.finish();
     }
+  }
+
+  /** The switch break is over: the move's own countdown starts, marked by a beep. */
+  private begin(): void {
+    this.beep(660, 0.15);
+    this.load(this.index());
   }
 
   private async finish(): Promise<void> {
@@ -162,8 +186,11 @@ export class MobilityPlayerComponent {
     else this.announce(0);
   }
 
+  /** Skips the switch break, or the rest of the move. */
   protected skip(): void {
-    if (!this.finished()) this.advance();
+    if (this.finished()) return;
+    if (this.switching()) this.begin();
+    else this.advance();
   }
 
   protected back(): void {
