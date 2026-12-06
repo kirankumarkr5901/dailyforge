@@ -138,11 +138,11 @@
         <span class="jobs-page__metric-label">Response rate</span>
       </div>
       <div class="jobs-page__metric">
-        <span class="jobs-page__metric-value">{{ m.averageDaysToFirstResponse !== null ? m.averageDaysToFirstResponse.toFixed(1) : '—' }}</span>
+        <span class="jobs-page__metric-value">{{ m.averageDaysToFirstResponse !== null ? fmt2(m.averageDaysToFirstResponse) : '—' }}</span>
         <span class="jobs-page__metric-label">Avg. days to respond</span>
       </div>
       <div class="jobs-page__metric">
-        <span class="jobs-page__metric-value">{{ m.interviewsPerApplication.toFixed(1) }}</span>
+        <span class="jobs-page__metric-value">{{ fmt2(m.interviewsPerApplication) }}</span>
         <span class="jobs-page__metric-label">Interviews / app</span>
       </div>
     </df-card>

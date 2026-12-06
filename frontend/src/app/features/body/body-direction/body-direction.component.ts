@@ -28,6 +28,7 @@ import {
   DfSelectComponent,
   DfSelectOption,
 } from '../../../shared/ui/df-select/df-select.component';
+import { round2 } from '../../../core/format/decimals';
 
 /**
  * Body fat and direction on the Body page: the formula (male/female) and goal, the US
@@ -67,7 +68,7 @@ export class BodyDirectionComponent {
   });
   protected readonly change = computed(() => {
     const fat = this.profile()?.bodyFat ?? [];
-    return fat.length >= 2 ? Math.round((fat[fat.length - 1].pct - fat[0].pct) * 10) / 10 : null;
+    return fat.length >= 2 ? round2(fat[fat.length - 1].pct - fat[0].pct) : null;
   });
 
   constructor() {

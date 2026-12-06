@@ -167,7 +167,7 @@ public class BodyForecastService {
         Double goalFat = null;
         if (bodyFatNow != null && fatTarget != null && fatTarget < 100) {
             double lean = weight * (1 - bodyFatNow / 100);
-            goal = Math.round(lean / (1 - fatTarget / 100) * 10) / 10.0;
+            goal = Math.round(lean / (1 - fatTarget / 100) * 100) / 100.0;
             goalFat = fatTarget;
         } else if (weightTarget != null) {
             goal = weightTarget;
@@ -277,13 +277,13 @@ public class BodyForecastService {
         return sex == BodyInsightService.Sex.FEMALE ? 24.0 : 15.0;
     }
 
-    /** BMI 22 at the user's height, to one decimal; none without a height. */
+    /** BMI 22 at the user's height, to two decimals; none without a height. */
     static Double suggestedWeight(BigDecimal heightCm) {
         if (heightCm == null || heightCm.doubleValue() < 100) {
             return null;
         }
         double m = heightCm.doubleValue() / 100;
-        return Math.round(22 * m * m * 10) / 10.0;
+        return Math.round(22 * m * m * 100) / 100.0;
     }
 
     /**
@@ -297,7 +297,7 @@ public class BodyForecastService {
         }
         double start = muscle.get(0).value();
         boolean growing = goal == BodyInsightService.Goal.BUILD_MUSCLE || goal == BodyInsightService.Goal.RECOMP;
-        return Math.round((growing ? start + 2 : start) * 10) / 10.0;
+        return Math.round((growing ? start + 2 : start) * 100) / 100.0;
     }
 
     @Transactional(readOnly = true)

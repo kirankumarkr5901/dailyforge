@@ -142,7 +142,7 @@ public class MuscleTargetService {
         facts.append("Active plan: ").append(plan).append('\n');
         facts.append("Body goal: ").append(goal.isEmpty() || goal.get(0) == null ? "not set" : goal.get(0)).append('\n');
         facts.append("Average sets per week, last 4 weeks:\n");
-        perMuscle.forEach((m, n) -> facts.append("- ").append(m).append(": ").append(Math.round(n / 4.0 * 10) / 10.0).append('\n'));
+        perMuscle.forEach((m, n) -> facts.append("- ").append(m).append(": ").append(Math.round(n / 4.0 * 100) / 100.0).append('\n'));
 
         String prompt = "You are a strength coach. Set a realistic weekly hard-set target range (min-max) for each of these "
                 + "muscles for THIS person: enough to progress, not more than they can recover from or fit into their "

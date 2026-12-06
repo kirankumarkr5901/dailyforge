@@ -91,7 +91,7 @@ export class ScaleCardComponent {
       const change =
         was === null || was === undefined
           ? null
-          : Math.round((value - Number(was)) * 10 ** f.decimals) / 10 ** f.decimals;
+          : Math.round((value - Number(was)) * 10 ** f.decimals) / 10 ** f.decimals + 0;
       const tone =
         change === null || change === 0 || !f.better
           ? 'flat'
@@ -204,12 +204,12 @@ export class ScaleCardComponent {
   }
 
   protected format(value: number, decimals: number): string {
-    return value.toFixed(decimals);
+    return String(Number(value.toFixed(decimals)));
   }
 
   protected changeLabel(change: number, decimals: number, unit: string): string {
     const sign = change > 0 ? '+' : '';
-    return `${sign}${change.toFixed(decimals)}${unit && unit !== 'yrs' ? ' ' + unit : ''}`;
+    return `${sign}${Number(change.toFixed(decimals))}${unit && unit !== 'yrs' ? ' ' + unit : ''}`;
   }
 
   protected readonly formatLong = formatLong;

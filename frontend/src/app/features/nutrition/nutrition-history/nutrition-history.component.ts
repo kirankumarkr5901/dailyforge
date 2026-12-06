@@ -18,6 +18,7 @@ import { SessionStore } from '../../../core/auth/session.store';
 import { FormsModule } from '@angular/forms';
 import { DfDisclosureComponent } from '../../../shared/ui/df-disclosure/df-disclosure.component';
 import { DfSelectComponent } from '../../../shared/ui/df-select/df-select.component';
+import { fmt2 } from '../../../core/format/decimals';
 
 type Metric = 'CALORIES' | 'PROTEIN' | 'WATER' | 'STEPS';
 type Period = 'DAY' | 'WEEK' | 'MONTH';
@@ -290,8 +291,8 @@ export class NutritionHistoryComponent {
   /** Axis labels: "2.4k", "150", "3 L". */
   private short(v: number): string {
     const unit = this.history()?.unit;
-    if (unit === 'ml') return `${(v / 1000).toFixed(v >= 10_000 ? 0 : 1)} L`;
-    if (v >= 1000) return `${(v / 1000).toFixed(v >= 10_000 ? 0 : 1)}k`;
+    if (unit === 'ml') return `${fmt2(v / 1000)} L`;
+    if (v >= 1000) return `${fmt2(v / 1000)}k`;
     return String(Math.round(v));
   }
 }

@@ -36,7 +36,7 @@ public class MealService {
 
     public record Meal(UUID id, String name, List<Item> items) {
         public double proteinG() {
-            return ProteinService.round1(items.stream().mapToDouble(i -> i.amounts().proteinG()).sum());
+            return ProteinService.round2(items.stream().mapToDouble(i -> i.amounts().proteinG()).sum());
         }
 
         public int kcal() {

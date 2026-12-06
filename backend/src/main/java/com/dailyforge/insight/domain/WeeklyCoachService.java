@@ -127,7 +127,7 @@ public class WeeklyCoachService {
         line(p, "Training days", week.trainingDays(), before.trainingDays());
         line(p, "Sets lifted", week.sets(), before.sets());
         line(p, "Runs", week.runs(), before.runs());
-        p.append(String.format(Locale.ROOT, "- Km run: %.1f / %.1f%n", week.runKm(), before.runKm()));
+        p.append(String.format(Locale.ROOT, "- Km run: %.2f / %.2f%n", week.runKm(), before.runKm()));
         line(p, "Habit check-offs", (int) week.habitTicks(), (int) before.habitTicks());
         line(p, "Days with food logged", week.nutritionDaysLogged(), before.nutritionDaysLogged());
         line(p, "Days within the calorie budget", week.daysWithinCalories(), before.daysWithinCalories());

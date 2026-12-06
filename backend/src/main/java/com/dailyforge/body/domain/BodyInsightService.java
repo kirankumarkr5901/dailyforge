@@ -119,7 +119,7 @@ public class BodyInsightService {
     }
 
     /**
-     * US Navy estimate, one decimal; null when a needed measurement is missing or the
+     * US Navy estimate, two decimals; null when a needed measurement is missing or the
      * numbers can't make sense (waist not above neck).
      */
     public static BigDecimal navy(Sex sex, BigDecimal heightCm, BigDecimal waistCm, BigDecimal neckCm, BigDecimal hipsCm) {
@@ -144,7 +144,7 @@ public class BodyInsightService {
         if (Double.isNaN(pct) || pct < 2 || pct > 70) {
             return null;
         }
-        return BigDecimal.valueOf(pct).setScale(1, RoundingMode.HALF_UP);
+        return BigDecimal.valueOf(pct).setScale(2, RoundingMode.HALF_UP);
     }
 
     // ------------------------------------------------------------------ direction

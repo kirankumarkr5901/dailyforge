@@ -24,6 +24,7 @@ import { DfInputComponent } from '../../../shared/ui/df-input/df-input.component
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
 import { DfStepperInputComponent } from '../../../shared/ui/df-stepper-input/df-stepper-input.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
+import { round2 } from '../../../core/format/decimals';
 
 /** A dish as the user reviews it: the estimate, the portion they set, and whether it goes in. */
 interface Row {
@@ -90,7 +91,7 @@ export class MealPhotoComponent {
         grams: 0,
         kcal: 0,
       });
-    return { grams: Math.round(t.grams * 10) / 10, kcal: Math.round(t.kcal) };
+    return { grams: round2(t.grams), kcal: Math.round(t.kcal) };
   });
 
   constructor() {

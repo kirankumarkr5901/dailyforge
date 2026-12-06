@@ -38,6 +38,7 @@ import { BodyLogSheetComponent } from '../body-log-sheet/body-log-sheet.componen
 import { BodyWeightChartComponent } from '../body-weight-chart/body-weight-chart.component';
 import { ProgressPhotosComponent } from '../progress-photos/progress-photos.component';
 import { DfDisclosureComponent } from '../../../shared/ui/df-disclosure/df-disclosure.component';
+import { fmt2, round2 } from '../../../core/format/decimals';
 
 const BAND_LABELS: Record<BmiBand, string> = {
   UNDERWEIGHT: 'Underweight',
@@ -74,6 +75,8 @@ const BAND_LABELS: Record<BmiBand, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BodyPageComponent {
+  /** Two decimals, no trailing zeros (owner request). */
+  protected readonly fmt2 = fmt2;
   private readonly api = inject(BodyApi);
   private readonly authApi = inject(AuthApi);
   private readonly toasts = inject(ToastService);
@@ -207,7 +210,7 @@ export class BodyPageComponent {
       const latest = taken[taken.length - 1];
       const previous = taken.length > 1 ? taken[taken.length - 2] : null;
       const value = Number(latest[m.key]);
-      const change = previous ? Math.round((value - Number(previous[m.key])) * 10) / 10 : null;
+      const change = previous ? round2(value - Number(previous[m.key])) : null;
       return {
         key: m.key,
         label: m.label,
@@ -227,6 +230,6 @@ export class BodyPageComponent {
   protected deltaLabel(value: number | null): string {
     if (value === null) return 'no earlier log';
     const sign = value > 0 ? '+' : '';
-    return `${sign}${value.toFixed(1)} kg`;
+    return `${sign}${fmt2(value)} kg`;
   }
 }

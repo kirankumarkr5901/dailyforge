@@ -41,6 +41,8 @@ import { DfInputComponent } from '../../../shared/ui/df-input/df-input.component
 import { DfSkeletonComponent } from '../../../shared/ui/df-skeleton/df-skeleton.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 import { DfDisclosureComponent } from '../../../shared/ui/df-disclosure/df-disclosure.component';
+import { round2 } from '../../../core/format/decimals';
+import { litres } from '../../../core/nutrition/litres';
 
 /**
  * The nutrition meter: tap what you eat, and see protein climb toward its target,
@@ -211,7 +213,7 @@ export class NutritionPageComponent {
     const d = this.day();
     if (!d) return '';
     // One decimal, without floating-point crumbs (120 - 100.7 = 19.3, not 19.299999).
-    const left = Math.round((d.targetG - d.totalG) * 10) / 10;
+    const left = round2(d.targetG - d.totalG);
     if (d.totalG === 0) return 'Nothing yet today. Eggs or curd at breakfast is an easy start.';
     if (left <= 0) return 'Target hit for today.';
     if (d.totalG < d.targetG / 2) return 'Good start. Make sure lunch has a solid protein source.';
@@ -275,7 +277,7 @@ export class NutritionPageComponent {
   }
 
   protected litres(ml: number): string {
-    return (Math.round(ml / 100) / 10).toString();
+    return litres(ml);
   }
 
   protected logMeal(meal: Meal): Promise<boolean> {

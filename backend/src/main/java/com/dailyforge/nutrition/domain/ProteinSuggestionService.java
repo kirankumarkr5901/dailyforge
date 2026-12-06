@@ -115,11 +115,11 @@ public class ProteinSuggestionService {
     /** Today's totals against targets, what was eaten, and the food list. */
     static String facts(ProteinService.Day d) {
         StringBuilder p = new StringBuilder();
-        p.append(String.format(Locale.ROOT, "Protein: %.1f of %d g eaten (%.1f g to go).%n",
+        p.append(String.format(Locale.ROOT, "Protein: %.2f of %d g eaten (%.2f g to go).%n",
                 d.totalG(), d.targetG(), Math.max(0, d.targetG() - d.totalG())));
         p.append(String.format(Locale.ROOT, "Calories: %d of a %d kcal budget (%d left).%n",
                 d.totalKcal(), d.calorieBudget(), Math.max(0, d.calorieBudget() - d.totalKcal())));
-        p.append(String.format(Locale.ROOT, "Fat: %.1f of %d g. Carbs: %.1f of %d g. Fiber: %.1f of %d g. Sugar: %.1f, limit %d g.%n",
+        p.append(String.format(Locale.ROOT, "Fat: %.2f of %d g. Carbs: %.2f of %d g. Fiber: %.2f of %d g. Sugar: %.2f, limit %d g.%n",
                 d.totalFatG(), d.fatTargetG(), d.totalCarbsG(), d.carbsTargetG(), d.totalFiberG(), d.fiberTargetG(),
                 d.totalSugarG(), d.sugarLimitG()));
         p.append("\nEATEN TODAY:\n");
@@ -131,7 +131,7 @@ public class ProteinSuggestionService {
         }
         p.append("\nTHEIR FOODS (name: protein g, kcal, fat g per serving):\n");
         d.foods().stream().limit(MAX_FOODS_SENT).forEach(f -> p.append(String.format(Locale.ROOT,
-                "- %s: %.1f g, %d kcal, %.1f g%n", f.getName(), f.getGrams(), f.getKcal(), f.getFatG())));
+                "- %s: %.2f g, %d kcal, %.2f g%n", f.getName(), f.getGrams(), f.getKcal(), f.getFatG())));
         return p.toString();
     }
 
@@ -174,15 +174,15 @@ public class ProteinSuggestionService {
                 out.add(new Suggestion(food.getName(), food.getId(), why, food.getGrams(), food.getKcal(), food.getFatG(),
                         food.getCarbsG(), food.getFiberG(), food.getSugarG()));
             } else {
-                double proteinG = MealPhotoService.clamp1(s.path("proteinG"), ProteinService.MAX_FOOD_G);
+                double proteinG = MealPhotoService.clamp2(s.path("proteinG"), ProteinService.MAX_FOOD_G);
                 int kcal = MealPhotoService.clamp(s.path("kcal"), ProteinService.MAX_KCAL);
-                double fatG = MealPhotoService.clamp1(s.path("fatG"), ProteinService.MAX_FAT_G);
+                double fatG = MealPhotoService.clamp2(s.path("fatG"), ProteinService.MAX_FAT_G);
                 if (proteinG + kcal + fatG == 0) {
                     continue;
                 }
                 out.add(new Suggestion(name.length() > 60 ? name.substring(0, 60).strip() : name, null, why, proteinG, kcal,
-                        fatG, MealPhotoService.clamp1(s.path("carbsG"), 500), MealPhotoService.clamp1(s.path("fiberG"), 100),
-                        MealPhotoService.clamp1(s.path("sugarG"), 300)));
+                        fatG, MealPhotoService.clamp2(s.path("carbsG"), 500), MealPhotoService.clamp2(s.path("fiberG"), 100),
+                        MealPhotoService.clamp2(s.path("sugarG"), 300)));
             }
             if (out.size() == max) {
                 break;

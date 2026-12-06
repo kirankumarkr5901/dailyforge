@@ -111,7 +111,7 @@ public class BarcodeLookupService {
         if (!(unit.isEmpty() || unit.equals("g") || unit.equals("ml")) || q <= 0 || q > 10_000) {
             return null;
         }
-        return Math.round(q * 10) / 10.0;
+        return Math.round(q * 100) / 100.0;
     }
 
     private static ApiException unavailable() {

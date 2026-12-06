@@ -22,6 +22,7 @@ import { DfSkeletonComponent } from '../../../shared/ui/df-skeleton/df-skeleton.
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 import { JobFormSheetComponent } from '../job-form-sheet/job-form-sheet.component';
 import { ReferralCardComponent } from '../referral-card/referral-card.component';
+import { fmt2 } from '../../../core/format/decimals';
 
 const STATUS_LABELS: Record<JobStatus, string> = {
   APPLIED: 'Applied',
@@ -97,6 +98,8 @@ const REFERRAL_URGENCY: Record<ReferralState, number> = { APPLY_DIRECTLY: 0, FOL
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JobsPageComponent {
+  /** Two decimals, no trailing zeros (owner request). */
+  protected readonly fmt2 = fmt2;
   private readonly api = inject(JobApi);
   private readonly authApi = inject(AuthApi);
   private readonly toasts = inject(ToastService);

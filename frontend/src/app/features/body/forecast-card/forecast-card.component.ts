@@ -22,6 +22,7 @@ import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component
 import { DfStepperInputComponent } from '../../../shared/ui/df-stepper-input/df-stepper-input.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 import { DfDisclosureComponent } from '../../../shared/ui/df-disclosure/df-disclosure.component';
+import { round2 } from '../../../core/format/decimals';
 
 type TargetKey = keyof BodyTargets;
 
@@ -42,7 +43,7 @@ const TARGET_FIELDS: readonly {
     unit: '%',
     max: 60,
     step: 0.5,
-    decimals: 1,
+    decimals: 2,
   },
   {
     key: 'visceralFat',
@@ -60,7 +61,7 @@ const TARGET_FIELDS: readonly {
     unit: 'kg',
     max: 150,
     step: 0.5,
-    decimals: 1,
+    decimals: 2,
   },
   {
     key: 'weightKg',
@@ -69,7 +70,7 @@ const TARGET_FIELDS: readonly {
     unit: 'kg',
     max: 300,
     step: 0.5,
-    decimals: 1,
+    decimals: 2,
   },
 ];
 
@@ -172,7 +173,7 @@ export class ForecastCardComponent {
 
   protected value(n: number | null, unit: string): string {
     if (n === null) return '—';
-    const shown = Math.round(n * 10) / 10;
+    const shown = round2(n);
     return unit ? `${shown} ${unit}` : String(shown);
   }
 

@@ -25,22 +25,22 @@ public class ProteinFood {
     private String name;
 
     /** Protein, in grams. */
-    @Column(name = "grams", nullable = false, precision = 6, scale = 1)
+    @Column(name = "grams", nullable = false, precision = 7, scale = 2)
     private java.math.BigDecimal grams = java.math.BigDecimal.ZERO;
 
     @Column(name = "kcal", nullable = false)
     private int kcal;
 
-    @Column(name = "fat_g", nullable = false, precision = 6, scale = 1)
+    @Column(name = "fat_g", nullable = false, precision = 7, scale = 2)
     private java.math.BigDecimal fatG = java.math.BigDecimal.ZERO;
 
-    @Column(name = "carbs_g", nullable = false, precision = 6, scale = 1)
+    @Column(name = "carbs_g", nullable = false, precision = 7, scale = 2)
     private java.math.BigDecimal carbsG = java.math.BigDecimal.ZERO;
 
-    @Column(name = "fiber_g", nullable = false, precision = 6, scale = 1)
+    @Column(name = "fiber_g", nullable = false, precision = 7, scale = 2)
     private java.math.BigDecimal fiberG = java.math.BigDecimal.ZERO;
 
-    @Column(name = "sugar_g", nullable = false, precision = 6, scale = 1)
+    @Column(name = "sugar_g", nullable = false, precision = 7, scale = 2)
     private java.math.BigDecimal sugarG = java.math.BigDecimal.ZERO;
 
     @Column(name = "sort_order", nullable = false)
@@ -148,8 +148,8 @@ public class ProteinFood {
         this.source = source;
     }
 
-    /** Grams keep one decimal (owner request): 9.4 g stays 9.4 g. */
+    /** Grams keep two decimals (owner request): 9.45 g stays 9.45 g. */
     static java.math.BigDecimal oneDecimal(double v) {
-        return java.math.BigDecimal.valueOf(v).setScale(1, java.math.RoundingMode.HALF_UP);
+        return java.math.BigDecimal.valueOf(v).setScale(2, java.math.RoundingMode.HALF_UP);
     }
 }

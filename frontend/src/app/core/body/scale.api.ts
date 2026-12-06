@@ -54,7 +54,7 @@ export const SCALE_FIELDS: readonly {
     min: 2,
     max: 75,
     step: 0.1,
-    decimals: 1,
+    decimals: 2,
     better: 'down',
   },
   {
@@ -74,7 +74,7 @@ export const SCALE_FIELDS: readonly {
     min: 5,
     max: 95,
     step: 0.1,
-    decimals: 1,
+    decimals: 2,
     better: 'up',
   },
   {
@@ -84,7 +84,7 @@ export const SCALE_FIELDS: readonly {
     min: 20,
     max: 85,
     step: 0.1,
-    decimals: 1,
+    decimals: 2,
     better: null,
   },
   {
@@ -114,7 +114,7 @@ export const SCALE_FIELDS: readonly {
     min: 3,
     max: 40,
     step: 0.1,
-    decimals: 1,
+    decimals: 2,
     better: null,
   },
   {
@@ -134,7 +134,7 @@ export const SCALE_FIELDS: readonly {
     min: 1,
     max: 70,
     step: 0.1,
-    decimals: 1,
+    decimals: 2,
     better: 'down',
   },
   {

@@ -15,6 +15,7 @@ import {
 } from 'lucide-angular';
 
 import { Badge, BadgeMetric } from '../../core/milestone/badge.types';
+import { fmt2 } from '../../core/format/decimals';
 
 /**
  * The icon each badge row names. Kept as a lookup rather than sent from the server:
@@ -102,7 +103,7 @@ export function badgeProgressLabel(badge: Badge): string {
 
 function km(metres: number): string {
   const value = metres / 1000;
-  return value >= 100 ? String(Math.round(value)) : value.toFixed(1).replace(/\.0$/, '');
+  return value >= 100 ? String(Math.round(value)) : fmt2(value);
 }
 
 function unitFor(metric: BadgeMetric, count: number): string {

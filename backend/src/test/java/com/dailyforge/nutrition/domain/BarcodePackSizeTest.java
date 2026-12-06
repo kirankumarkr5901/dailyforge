@@ -20,7 +20,7 @@ class BarcodePackSizeTest {
         assertThat(pack("{\"product_quantity\":75,\"product_quantity_unit\":\"g\"}")).isEqualTo(75.0);
         assertThat(pack("{\"product_quantity\":\"124\",\"product_quantity_unit\":\"g\"}")).isEqualTo(124.0);
         assertThat(pack("{\"product_quantity\":250,\"product_quantity_unit\":\"ml\"}")).isEqualTo(250.0);
-        assertThat(pack("{\"product_quantity\":37.25}")).isEqualTo(37.3);
+        assertThat(pack("{\"product_quantity\":37.254}")).isEqualTo(37.25);
     }
 
     @Test
