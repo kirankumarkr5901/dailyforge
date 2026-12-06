@@ -1,5 +1,6 @@
 import {
   Award,
+  BellRing,
   Beef,
   PersonStanding,
   StretchHorizontal,
@@ -74,6 +75,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     primary: false,
     ready: true,
     feature: 'JOBS',
+  },
+  {
+    path: '/reminders',
+    labelKey: 'nav.reminders',
+    icon: BellRing,
+    primary: false,
+    ready: true,
+    feature: 'REMINDERS',
   },
   { path: '/body', labelKey: 'nav.body', icon: Scale, primary: false, ready: true },
   {

@@ -62,7 +62,7 @@ public class UserSettings {
 
     /** The features that can be switched off. Home, Workout and Settings always stay. */
     public static final java.util.Set<String> FEATURES =
-            java.util.Set.of("NUTRITION", "GOALS", "FORGE", "JOBS", "SKILLS", "MOBILITY", "JOURNAL", "ASSISTANT");
+            java.util.Set.of("NUTRITION", "GOALS", "FORGE", "JOBS", "SKILLS", "MOBILITY", "JOURNAL", "ASSISTANT", "REMINDERS");
 
     /** "Enable edit": structural changes are refused while this is false (V27). */
     @Column(name = "editing_enabled", nullable = false)

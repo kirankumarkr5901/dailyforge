@@ -4,7 +4,15 @@
  * comes back when switched on. Home, Workout and Settings are never switchable.
  */
 export type FeatureCode =
-  'NUTRITION' | 'GOALS' | 'FORGE' | 'JOBS' | 'SKILLS' | 'MOBILITY' | 'JOURNAL' | 'ASSISTANT';
+  | 'NUTRITION'
+  | 'GOALS'
+  | 'FORGE'
+  | 'JOBS'
+  | 'SKILLS'
+  | 'MOBILITY'
+  | 'JOURNAL'
+  | 'ASSISTANT'
+  | 'REMINDERS';
 
 export const FEATURES: readonly { code: FeatureCode; label: string; hint: string }[] = [
   {
@@ -16,6 +24,11 @@ export const FEATURES: readonly { code: FeatureCode; label: string; hint: string
   { code: 'FORGE', label: 'Forge 66', hint: 'The 66-day program.' },
   { code: 'JOBS', label: 'Jobs', hint: 'The job application tracker.' },
   { code: 'SKILLS', label: 'Skills', hint: 'Handstand, crow + L-sit, flips and AI skill plans.' },
+  {
+    code: 'REMINDERS',
+    label: 'Reminders',
+    hint: 'Things to do now and then, with a notification at their time.',
+  },
   { code: 'MOBILITY', label: 'Mobility', hint: 'Guided flows and the Warm-up button.' },
   {
     code: 'JOURNAL',

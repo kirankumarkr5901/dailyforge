@@ -1,0 +1,135 @@
+<df-sheet [(open)]="open" [heading]="isEditing() ? 'Edit reminder' : 'New reminder'">
+  <div class="rform">
+    <df-input
+      label="Remind me to"
+      placeholder="e.g. Change the bedsheets"
+      [ngModel]="title()"
+      (ngModelChange)="title.set($event)"
+    />
+
+    <df-select
+      label="Repeats"
+      [options]="patternOptions"
+      [ngModel]="pattern()"
+      (ngModelChange)="setPattern($event)"
+    />
+
+    @switch (pattern()) {
+      @case ('WEEKLY') {
+        <div class="rform__field">
+          <span class="rform__label">On</span>
+          <div class="rform__days">
+            @for (label of weekdayLabels; track $index) {
+              <button
+                type="button"
+                class="rform__day"
+                [class.rform__day--on]="isDayOn($index)"
+                [attr.aria-pressed]="isDayOn($index)"
+                [attr.aria-label]="weekdayNames[$index]"
+                (click)="toggleDay($index)"
+              >
+                {{ label }}
+              </button>
+            }
+          </div>
+        </div>
+        <df-select
+          label="How often"
+          [options]="everyWeeksOptions"
+          [ngModel]="everyWeeks()"
+          (ngModelChange)="everyWeeks.set($event)"
+        />
+        @if (everyWeeks() !== '1') {
+          <df-input
+            label="Starting the week of"
+            type="date"
+            hint="Counts every other (or every 3rd, 4th) week from this one."
+            [ngModel]="startDate()"
+            (ngModelChange)="startDate.set($event)"
+          />
+        }
+      }
+      @case ('MONTH_NTH') {
+        <div class="rform__pair">
+          <df-select
+            label="Which"
+            [options]="nthOptions"
+            [ngModel]="nth()"
+            (ngModelChange)="nth.set($event)"
+          />
+          <df-select
+            label="Day"
+            [options]="weekdayOptions"
+            [ngModel]="weekday()"
+            (ngModelChange)="weekday.set($event)"
+          />
+        </div>
+        @if (weekday() === '0') {
+          <p class="rform__hint">Due on that Saturday, and still on time on the Sunday after it.</p>
+        }
+      }
+      @case ('MONTH_DATE') {
+        <df-select
+          label="Day of the month"
+          [options]="monthDayOptions"
+          [ngModel]="monthDay()"
+          (ngModelChange)="monthDay.set($event)"
+        />
+      }
+      @case ('YEARLY') {
+        <df-input
+          label="Date"
+          type="date"
+          hint="Repeats on this day and month every year."
+          [ngModel]="date()"
+          (ngModelChange)="date.set($event)"
+        />
+      }
+      @case ('ONCE') {
+        <df-input label="Date" type="date" [ngModel]="date()" (ngModelChange)="date.set($event)" />
+      }
+    }
+
+    <df-input
+      label="Time"
+      type="time"
+      hint="A notification comes at this time on each day it's due."
+      [ngModel]="remindAt()"
+      (ngModelChange)="remindAt.set($event)"
+    />
+
+    <df-input
+      label="Notes (optional)"
+      placeholder="Shown in the notification"
+      [ngModel]="notes()"
+      (ngModelChange)="notes.set($event)"
+    />
+
+    @if (error(); as message) {
+      <p class="rform__error" role="alert">{{ message }}</p>
+    }
+
+    <button
+      dfButton
+      type="button"
+      variant="primary"
+      size="lg"
+      [disabled]="saving()"
+      (click)="save()"
+    >
+      {{ saving() ? 'Saving…' : isEditing() ? 'Save changes' : 'Add reminder' }}
+    </button>
+
+    @if (isEditing()) {
+      @if (armedDelete()) {
+        <button dfButton type="button" variant="danger" [disabled]="saving()" (click)="remove()">
+          Delete this reminder?
+        </button>
+      } @else {
+        <button dfButton type="button" variant="ghost" (click)="armedDelete.set(true)">
+          Delete reminder
+        </button>
+      }
+    }
+  </div>
+</df-sheet>

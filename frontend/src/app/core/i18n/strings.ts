@@ -62,6 +62,7 @@ export const STRINGS = {
   'nav.body': 'Body',
   'nav.nutrition': 'Nutrition',
   'nav.skills': 'Skills',
+  'nav.reminders': 'Reminders',
   'nav.mobility': 'Mobility',
   'nav.rewards': 'Rewards',
   'nav.journal': 'Journal',
