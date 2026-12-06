@@ -109,6 +109,15 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'reminders',
+        canActivate: [featureGuard('REMINDERS')],
+        title: 'Reminders — DailyForge',
+        loadComponent: () =>
+          import('./features/reminders/reminders-page/reminders-page.component').then(
+            (m) => m.RemindersPageComponent,
+          ),
+      },
+      {
         path: 'skills',
         canActivate: [featureGuard('SKILLS')],
         title: 'Skills — DailyForge',

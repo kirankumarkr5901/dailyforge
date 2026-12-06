@@ -17,6 +17,7 @@ import { HomeApi } from '../../../core/home/home.api';
 import { HabitsApi } from '../../../core/habits/habits.api';
 import { ProteinApi } from '../../../core/nutrition/protein.api';
 import { PointsStore } from '../../../core/points/points.store';
+import { RemindersApi, reminderStatus } from '../../../core/reminders/reminders.api';
 import { SkillsApi } from '../../../core/skills/skills.api';
 import { LogicalDate } from '../../../core/time/logical-date';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
@@ -32,6 +33,8 @@ interface Item {
   done: boolean;
   /** Tickable on Home: the habit to log or unlog. */
   habitId?: string;
+  /** Tickable on Home: the reminder to mark done or take back. */
+  reminderId?: string;
   /** Otherwise: the screen where it is done. */
   link?: string;
 }
@@ -54,6 +57,7 @@ export class TodayChecklistComponent {
   private readonly challengesApi = inject(ChallengesApi);
   private readonly skills = inject(SkillsApi);
   private readonly protein = inject(ProteinApi);
+  private readonly remindersApi = inject(RemindersApi);
   private readonly home = inject(HomeApi);
   private readonly points = inject(PointsStore);
   private readonly toasts = inject(ToastService);
@@ -78,14 +82,31 @@ export class TodayChecklistComponent {
   }
 
   private async load(date: LogicalDate): Promise<void> {
-    const [board, challenges, skills, protein, heat] = await Promise.allSettled([
+    const [board, challenges, skills, protein, heat, reminders] = await Promise.allSettled([
       firstValueFrom(this.habits.board(date)),
       firstValueFrom(this.challengesApi.list()),
       firstValueFrom(this.skills.board(date)),
       firstValueFrom(this.protein.day(date)),
       firstValueFrom(this.home.heatmap(date, date)),
+      this.session.featureEnabled('REMINDERS')
+        ? firstValueFrom(this.remindersApi.list())
+        : Promise.resolve(null),
     ]);
     const items: Item[] = [];
+
+    // Reminders due (including missed ones still waiting) and the ones done today.
+    if (reminders.status === 'fulfilled' && reminders.value?.date === date) {
+      for (const r of reminders.value.reminders) {
+        if (!r.dueOn && !r.doneToday) continue;
+        items.push({
+          key: 'r-' + r.id,
+          label: r.title,
+          detail: r.dueOn ? reminderStatus(r, date) : 'Reminder · done',
+          done: !r.dueOn,
+          reminderId: r.id,
+        });
+      }
+    }
 
     const running: Challenge[] =
       challenges.status === 'fulfilled'
@@ -159,14 +180,20 @@ export class TodayChecklistComponent {
   }
 
   protected async toggle(item: Item): Promise<void> {
-    if (!item.habitId || this.busy()) return;
+    if ((!item.habitId && !item.reminderId) || this.busy()) return;
     this.busy.set(item.key);
     try {
-      const result = await firstValueFrom(
-        item.done
-          ? this.habits.unlog(item.habitId, this.date())
-          : this.habits.log(item.habitId, this.date()),
-      );
+      const result = item.reminderId
+        ? await firstValueFrom(
+            item.done
+              ? this.remindersApi.undo(item.reminderId)
+              : this.remindersApi.done(item.reminderId),
+          )
+        : await firstValueFrom(
+            item.done
+              ? this.habits.unlog(item.habitId!, this.date())
+              : this.habits.log(item.habitId!, this.date()),
+          );
       this.points.applyEnvelope(result.points);
       const delta = result.points.delta;
       if (delta !== 0) {

@@ -30,12 +30,15 @@ public class PushController {
     private final PushSender sender;
     private final RestPushScheduler rest;
     private final DailyReminderService reminders;
+    private final com.dailyforge.reminder.domain.ReminderPushService reminderPushes;
     private final CurrentUser currentUser;
 
     public PushController(
             PushSender sender, RestPushScheduler rest, DailyReminderService reminders, CurrentUser currentUser,
-            com.dailyforge.identity.domain.IdentityService identity) {
+            com.dailyforge.identity.domain.IdentityService identity,
+            com.dailyforge.reminder.domain.ReminderPushService reminderPushes) {
         this.identity = identity;
+        this.reminderPushes = reminderPushes;
         this.sender = sender;
         this.rest = rest;
         this.reminders = reminders;
@@ -76,6 +79,7 @@ public class PushController {
         }
         sender.subscribe(userId, new PushSender.Subscription(request.endpoint(), request.keys().p256dh(), request.keys().auth()));
         reminders.refresh(userId);
+        reminderPushes.refresh(userId);
     }
 
     @DeleteMapping("/subscriptions")
@@ -84,6 +88,7 @@ public class PushController {
         UUID userId = currentUser.require();
         sender.unsubscribe(userId, request.endpoint());
         reminders.refresh(userId);
+        reminderPushes.refresh(userId);
     }
 
     @PutMapping("/reminder")

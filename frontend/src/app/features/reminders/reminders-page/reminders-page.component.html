@@ -1,0 +1,111 @@
+<div class="rem__header">
+  <div>
+    <h1 class="rem__title">Reminders</h1>
+    <p class="rem__lede">
+      Things to do now and then. Each one sends a notification at its time and stays here until it's
+      done. Done on its day: +3 pts.
+    </p>
+  </div>
+  @if (session.isAuthenticated()) {
+    <button dfButton type="button" variant="primary" (click)="add()">
+      <lucide-icon [img]="addIcon" [size]="16" aria-hidden="true" />
+      New
+    </button>
+  }
+</div>
+
+@if (!session.isResolved() || (session.isAuthenticated() && loading() && !reminders())) {
+  <df-card><df-skeleton height="8rem" /></df-card>
+} @else if (!session.isAuthenticated()) {
+  <df-empty-state
+    [icon]="icon"
+    title="You are browsing as a guest"
+    body="Sign in to set reminders."
+  >
+    <button dfButton type="button" variant="primary" (click)="signIn()">Sign in</button>
+  </df-empty-state>
+} @else {
+  @if (error(); as message) {
+    <p class="rem__error" role="alert">{{ message }}</p>
+  }
+  @if (noPush()) {
+    <p class="rem__note" role="note">
+      Notifications are off on all your devices, so reminders only show here and on Home.
+      <a routerLink="/settings">Turn them on in Settings</a>.
+    </p>
+  }
+
+  @if (reminders(); as list) {
+    @if (list.length === 0) {
+      <df-empty-state
+        [icon]="icon"
+        title="No reminders yet"
+        body="Every weekday, every other Sunday, the 2nd weekend of the month, or one date: add what you need to remember."
+      >
+        <button dfButton type="button" variant="primary" (click)="add()">Add a reminder</button>
+      </df-empty-state>
+    } @else {
+      @if (due().length) {
+        <h2 class="rem__section">Due</h2>
+        <div class="rem__list">
+          @for (r of due(); track r.id) {
+            <df-card class="rem-card" [class.rem-card--overdue]="r.overdue">
+              <button type="button" class="rem-card__main" (click)="edit(r)">
+                <span class="rem-card__name">{{ r.title }}</span>
+                <span class="rem-card__rule">{{ r.repeats }} · {{ r.remindAt.slice(0, 5) }}</span>
+                <span class="rem-card__status">{{ status(r) }}</span>
+                @if (r.notes) {
+                  <span class="rem-card__notes">{{ r.notes }}</span>
+                }
+              </button>
+              <div class="rem-card__actions">
+                <button
+                  dfButton
+                  type="button"
+                  variant="primary"
+                  [disabled]="busy() === r.id"
+                  (click)="done(r)"
+                >
+                  Done
+                </button>
+                <button
+                  dfButton
+                  type="button"
+                  variant="ghost"
+                  [disabled]="busy() === r.id"
+                  (click)="skip(r)"
+                >
+                  Skip this time
+                </button>
+              </div>
+            </df-card>
+          }
+        </div>
+      }
+
+      @if (later().length) {
+        <h2 class="rem__section">Coming up</h2>
+        <div class="rem__list">
+          @for (r of later(); track r.id) {
+            <df-card class="rem-card">
+              <button type="button" class="rem-card__main" (click)="edit(r)">
+                <span class="rem-card__name">{{ r.title }}</span>
+                <span class="rem-card__rule">{{ r.repeats }} · {{ r.remindAt.slice(0, 5) }}</span>
+                <span class="rem-card__status">{{ status(r) }}</span>
+              </button>
+            </df-card>
+          }
+        </div>
+      }
+    }
+  }
+}
+
+@if (today()) {
+  <df-reminder-form-sheet
+    [(open)]="formOpen"
+    [reminder]="editing()"
+    [today]="today()"
+    (saved)="show($event)"
+  />
+}
