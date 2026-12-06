@@ -5,9 +5,7 @@
         <lucide-icon [img]="icon" [size]="18" aria-hidden="true" />
         Reminders
       </h2>
-      <a class="hrem__all" routerLink="/reminders">
-        {{ openCount() ? openCount() + ' due' : 'All done' }}
-      </a>
+      <a class="hrem__all" routerLink="/reminders"> {{ openCount() }} due </a>
     </div>
     <ul class="hrem__list">
       @for (r of items(); track r.id) {
