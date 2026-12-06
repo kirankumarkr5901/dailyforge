@@ -74,9 +74,12 @@ public class SkillService {
     public static final int MIN_LEVELS = 3;
     public static final int MAX_LEVELS = 8;
 
-    /** The built-in skills, then this user's own. */
+    /** The built-in skills this user hasn't removed, then their own. */
     public List<SkillCatalog.Skill> skillsFor(UUID userId) {
-        List<SkillCatalog.Skill> all = new java.util.ArrayList<>(SkillCatalog.SKILLS);
+        List<String> removed = jdbc.queryForList(
+                "SELECT code FROM removed_builtin WHERE user_id = ? AND kind = 'SKILL'", String.class, userId);
+        List<SkillCatalog.Skill> all = new java.util.ArrayList<>(
+                SkillCatalog.SKILLS.stream().filter(s -> !removed.contains(s.code())).toList());
         all.addAll(customSkills(userId));
         return all;
     }
@@ -121,12 +124,21 @@ public class SkillService {
         return code;
     }
 
-    /** Removes a custom skill and its level; days already done keep their points. */
+    /**
+     * Removes a skill for good, built-in or the user's own (owner request): its level,
+     * ticked milestones and days done go with it. Points already paid stay.
+     */
     @Transactional
-    public Board deleteCustom(UUID userId, String code) {
-        if (jdbc.update("DELETE FROM custom_skill WHERE user_id = ? AND code = ?", userId, code) == 0) {
-            throw ApiException.notFound("That skill");
+    public Board delete(UUID userId, String code) {
+        requireSkill(userId, code);
+        if (SkillCatalog.find(code).isPresent()) {
+            jdbc.update(
+                    "INSERT INTO removed_builtin (user_id, kind, code, removed_at) VALUES (?, 'SKILL', ?, ?)",
+                    userId, code, Timestamp.from(Instant.now()));
+        } else {
+            jdbc.update("DELETE FROM custom_skill WHERE user_id = ? AND code = ?", userId, code);
         }
+        jdbc.update("DELETE FROM skill_log WHERE user_id = ? AND skill_code = ?", userId, code);
         jdbc.update("DELETE FROM skill_progress WHERE user_id = ? AND skill_code = ?", userId, code);
         jdbc.update("DELETE FROM skill_milestone_done WHERE user_id = ? AND skill_code = ?", userId, code);
         return board(userId, today(userId));

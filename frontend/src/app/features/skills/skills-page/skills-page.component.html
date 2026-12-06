@@ -168,22 +168,20 @@
               >{{ skill.daysDone }} {{ skill.daysDone === 1 ? 'day' : 'days' }} done</span
             >
           </div>
-          @if (skill.custom) {
-            @if (armedRemove() === skill.code) {
-              <button
-                dfButton
-                type="button"
-                variant="danger"
-                [disabled]="busy() === skill.code"
-                (click)="removeCustom(skill)"
-              >
-                Remove this skill?
-              </button>
-            } @else {
-              <button dfButton type="button" variant="ghost" (click)="armedRemove.set(skill.code)">
-                Remove skill
-              </button>
-            }
+          @if (armedRemove() === skill.code) {
+            <button
+              dfButton
+              type="button"
+              variant="danger"
+              [disabled]="busy() === skill.code"
+              (click)="remove(skill)"
+            >
+              Remove for good, with its days done?
+            </button>
+          } @else {
+            <button dfButton type="button" variant="ghost" (click)="armedRemove.set(skill.code)">
+              Remove skill
+            </button>
           }
 
           <button

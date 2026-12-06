@@ -161,14 +161,14 @@ export class SkillsPageComponent {
     });
   }
 
-  /** A custom skill waiting for the second tap to remove it. */
+  /** A skill waiting for the second tap to remove it (any skill, owner request). */
   protected readonly armedRemove = signal<string | null>(null);
 
-  protected async removeCustom(skill: Skill): Promise<void> {
+  protected async remove(skill: Skill): Promise<void> {
     if (this.busy()) return;
     this.busy.set(skill.code);
     try {
-      this.board.set(await firstValueFrom(this.api.removeCustom(skill.code)));
+      this.board.set(await firstValueFrom(this.api.remove(skill.code)));
       this.armedRemove.set(null);
     } catch {
       this.toasts.show('That did not save. Check your connection and try again.', {

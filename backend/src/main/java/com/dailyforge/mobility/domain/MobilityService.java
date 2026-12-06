@@ -69,9 +69,11 @@ public class MobilityService {
                 userId);
         List<String> doneToday = jdbc.queryForList(
                 "SELECT flow_code FROM mobility_log WHERE user_id = ? AND occurred_on = ?", String.class, userId, today);
+        List<String> removed = removed(userId);
         return new Board(
                 today,
                 MobilityCatalog.FLOWS.stream()
+                        .filter(f -> !removed.contains(f.code()))
                         .map(f -> new FlowState(f, doneToday.contains(f.code()), totals.getOrDefault(f.code(), 0)))
                         .toList());
     }
@@ -79,7 +81,9 @@ public class MobilityService {
     /** Records a finished flow for today. Finishing the same flow twice in a day pays once. */
     @Transactional
     public Completion complete(UUID userId, String code) {
-        MobilityCatalog.Flow flow = MobilityCatalog.find(code).orElseThrow(() -> ApiException.notFound("That flow"));
+        MobilityCatalog.Flow flow = MobilityCatalog.find(code)
+                .filter(f -> !removed(userId).contains(f.code()))
+                .orElseThrow(() -> ApiException.notFound("That flow"));
         LocalDate today = today(userId);
         boolean already = !jdbc.queryForList(
                         "SELECT id FROM mobility_log WHERE user_id = ? AND flow_code = ? AND occurred_on = ?",
@@ -115,6 +119,27 @@ public class MobilityService {
                         "Mobility: " + flow.name(),
                         "mobility-log:" + logId));
         return new Completion(board(userId), paid);
+    }
+
+    /**
+     * Removes a flow for good (owner request): it leaves the board, and its finished
+     * days go with it. Points it already paid stay, like any other earned points.
+     */
+    @Transactional
+    public Board remove(UUID userId, String code) {
+        if (MobilityCatalog.find(code).isEmpty() || removed(userId).contains(code)) {
+            throw ApiException.notFound("That flow");
+        }
+        jdbc.update(
+                "INSERT INTO removed_builtin (user_id, kind, code, removed_at) VALUES (?, 'MOBILITY', ?, ?)",
+                userId, code, Timestamp.from(Instant.now()));
+        jdbc.update("DELETE FROM mobility_log WHERE user_id = ? AND flow_code = ?", userId, code);
+        return board(userId);
+    }
+
+    private List<String> removed(UUID userId) {
+        return jdbc.queryForList(
+                "SELECT code FROM removed_builtin WHERE user_id = ? AND kind = 'MOBILITY'", String.class, userId);
     }
 
     private LocalDate today(UUID userId) {

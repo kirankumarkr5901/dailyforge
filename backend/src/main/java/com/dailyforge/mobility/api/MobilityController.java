@@ -6,6 +6,7 @@ import com.dailyforge.mobility.domain.MobilityService;
 import com.dailyforge.points.api.PointsDtos.PointsEnvelope;
 import java.time.LocalDate;
 import java.util.List;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -60,5 +61,11 @@ public class MobilityController {
     public CompletionResponse complete(@PathVariable String code) {
         var result = mobility.complete(currentUser.require(), code);
         return new CompletionResponse(BoardResponse.of(result.board()), PointsEnvelope.of(result.points()));
+    }
+
+    /** Removes a flow for good, with its finished days. */
+    @DeleteMapping("/{code}")
+    public BoardResponse remove(@PathVariable String code) {
+        return BoardResponse.of(mobility.remove(currentUser.require(), code));
     }
 }

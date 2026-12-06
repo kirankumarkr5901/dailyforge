@@ -32,16 +32,27 @@
         </div>
       }
     } @else if (move(); as m) {
+      @if (switching()) {
+        <p class="player__ready">Get ready</p>
+      }
       <h2 class="player__move" id="player-move">{{ m.name }}</h2>
       <p class="player__cue">{{ m.cue }}</p>
-      <p class="player__count" aria-live="off">{{ secondsLeft() }}</p>
+      <p class="player__count" [class.player__count--switch]="switching()" aria-live="off">
+        {{ secondsLeft() }}
+      </p>
       <p class="player__step">
         Move {{ index() + 1 }} of {{ f.moves.length }}{{ paused() ? ' · paused' : '' }}
       </p>
       <div class="player__bar" aria-hidden="true">
         <span [style.transform]="'scaleX(' + progress() / 100 + ')'"></span>
       </div>
-      <p class="player__next">{{ next() ? 'Next: ' + next()!.name : 'Last move' }}</p>
+      <p class="player__next">
+        @if (switching()) {
+          Starts in {{ secondsLeft() }}s · Skip to start now
+        } @else {
+          {{ next() ? 'Next: ' + next()!.name : 'Last move' }}
+        }
+      </p>
 
       <div class="player__controls">
         <button dfButton type="button" variant="ghost" [disabled]="index() === 0" (click)="back()">

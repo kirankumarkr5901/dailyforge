@@ -32,7 +32,7 @@ export interface Skill {
   /** Every day this skill's block was ever done. */
   daysDone: number;
   levels: SkillLevel[];
-  /** Written by the AI, not one of the built-in three; can be removed. */
+  /** Written by the AI, not one of the built-in three. */
   custom: boolean;
 }
 
@@ -70,8 +70,8 @@ export class SkillsApi {
     );
   }
 
-  /** Removes a skill the AI wrote; days already done keep their points. */
-  removeCustom(code: string): Observable<SkillBoard> {
+  /** Removes any skill for good, with its level and days done; points already paid stay. */
+  remove(code: string): Observable<SkillBoard> {
     return this.http.delete<SkillBoard>(`${this.base}/skills/${code}`);
   }
 
