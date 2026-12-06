@@ -281,7 +281,7 @@ export class NutritionHistoryComponent {
 
   protected format(v: number, unit: string): string {
     if (unit === 'ml')
-      return `${(v / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 })} L`;
+      return `${(v / 1000).toLocaleString(undefined, { maximumFractionDigits: 2 })} L`;
     if (unit === 'g') return `${Math.round(v).toLocaleString()} g`;
     if (unit === 'steps') return `${Math.round(v).toLocaleString()} steps`;
     return `${Math.round(v).toLocaleString()} kcal`;

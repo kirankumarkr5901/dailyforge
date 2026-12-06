@@ -214,7 +214,12 @@ public class DailyReminderService {
             }
             int waterLeft = day.waterTargetMl() - day.waterMl();
             if (waterLeft > 0) {
-                parts.add(String.format(java.util.Locale.ROOT, "%.1f L water", waterLeft / 1000.0));
+                // Up to two decimals, no trailing zeros: 1.75 L, 0.5 L, 2 L.
+                parts.add(java.math.BigDecimal.valueOf(waterLeft)
+                        .movePointLeft(3)
+                        .setScale(2, java.math.RoundingMode.HALF_UP)
+                        .stripTrailingZeros()
+                        .toPlainString() + " L water");
             }
         }
         return parts.isEmpty() ? null : "Still to do: " + String.join(", ", parts);
