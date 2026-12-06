@@ -144,6 +144,26 @@ class ReminderIntegrationTest {
     }
 
     @Test
+    void aReminderPaysItsOwnPointsAndDefaultsToThree() throws Exception {
+        JsonNode list = call(post("/api/v1/reminders").content("""
+                {"title":"Tax filing","kind":"ONCE","onDate":"%s","startDate":"%s","remindAt":"09:00","points":10}
+                """.formatted(TODAY, TODAY))).get("reminders");
+        assertThat(list.get(0).get("points").asInt()).isEqualTo(10);
+        String id = list.get(0).get("id").asString();
+        assertThat(call(post("/api/v1/reminders/" + id + "/done")).get("points").get("delta").asInt()).isEqualTo(10);
+
+        assertThat(createDaily(TODAY).findValues("points").stream().map(JsonNode::asInt).toList()).contains(3);
+
+        mockMvc.perform(post("/api/v1/reminders")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"X","kind":"ONCE","onDate":"%s","startDate":"%s","remindAt":"09:00","points":21}
+                                """.formatted(TODAY, TODAY)))
+                .andExpect(status().is4xxClientError());
+    }
+
+    @Test
     void aRuleWithoutDaysIsRefused() throws Exception {
         mockMvc.perform(post("/api/v1/reminders")
                         .header("Authorization", "Bearer " + token)

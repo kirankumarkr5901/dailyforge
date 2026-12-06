@@ -16,6 +16,7 @@ const base: Reminder = {
   onDate: null,
   startDate: '2026-11-01',
   remindAt: '09:00:00',
+  points: 3,
   repeats: 'Every month on the 1st',
   dueOn: null,
   dueSince: null,
