@@ -1,4 +1,5 @@
 import { MealItem, MealPhotoDish } from '../../../core/nutrition/protein.types';
+import { round2 } from '../../../core/format/decimals';
 
 /**
  * A dish's estimate scaled to the portion the user set, as an entry to log: grams to
@@ -7,7 +8,7 @@ import { MealItem, MealPhotoDish } from '../../../core/nutrition/protein.types';
 export function scaleDish(estimate: MealPhotoDish, name: string, portionG: number): MealItem {
   const k = estimate.portionG > 0 ? portionG / estimate.portionG : 1;
   // Grams keep one decimal; calories are whole.
-  const n = (v: number, max: number) => Math.max(0, Math.min(max, Math.round(v * k * 10) / 10));
+  const n = (v: number, max: number) => Math.max(0, Math.min(max, round2(v * k)));
   return {
     foodName: name.trim().slice(0, 60),
     grams: n(estimate.proteinG, 200),

@@ -30,7 +30,7 @@
         [hint]="kind() === 'HABIT_ADHERENCE' ? 'Consecutive days, not just days logged anywhere in the goal period.' : null"
         [min]="1"
         [max]="1000"
-        [decimals]="kind() === 'HABIT_ADHERENCE' ? 0 : 1"
+        [decimals]="kind() === 'HABIT_ADHERENCE' ? 0 : 2"
         [step]="kind() === 'HABIT_ADHERENCE' ? 1 : 0.5"
         [ngModel]="targetValue()"
         (ngModelChange)="targetValue.set($event)"

@@ -174,6 +174,6 @@ public class NutritionHistoryService {
     }
 
     private static double round(double v) {
-        return Math.round(v * 10) / 10.0;
+        return Math.round(v * 100) / 100.0;
     }
 }

@@ -23,6 +23,7 @@ import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 import { SessionStore } from '../../../core/auth/session.store';
 import { DfDisclosureComponent } from '../../../shared/ui/df-disclosure/df-disclosure.component';
+import { litres } from '../../../core/nutrition/litres';
 
 /** One line of the checklist: either tickable here, or a link to where it is done. */
 interface Item {
@@ -149,7 +150,7 @@ export class TodayChecklistComponent {
       items.push({
         key: 'water',
         label: 'Water',
-        detail: `${Math.round(p.waterMl / 100) / 10} / ${Math.round(p.waterTargetMl / 100) / 10} L`,
+        detail: `${litres(p.waterMl)} / ${litres(p.waterTargetMl)} L`,
         done: p.waterMl >= p.waterTargetMl,
         link: '/nutrition',
       });

@@ -145,7 +145,7 @@ public class FutureYouService {
             double perWeek = slopePerDay(weighIns.stream().map(m -> new double[] {
                         m.getOccurredOn().toEpochDay(), m.getWeightKg().doubleValue()}).toList()) * 7;
             double latest = weighIns.get(weighIns.size() - 1).getWeightKg().doubleValue();
-            f.append(String.format(Locale.ROOT, "- Weight: %.1f kg now, changing %+.2f kg per week (%d weigh-ins)%n",
+            f.append(String.format(Locale.ROOT, "- Weight: %.2f kg now, changing %+.2f kg per week (%d weigh-ins)%n",
                     latest, perWeek, weighIns.size()));
         } else {
             f.append("- Weight: not enough weigh-ins\n");
@@ -170,7 +170,7 @@ public class FutureYouService {
                     double best = points.stream().mapToDouble(p -> p[1]).max().orElse(0);
                     double perMonth = points.size() >= 4 ? slopePerDay(points) * 30 : 0;
                     f.append(String.format(Locale.ROOT,
-                            "- %s: estimated 1-rep max %.1f kg, changing %+.1f kg per month (%d sets)%n",
+                            "- %s: estimated 1-rep max %.2f kg, changing %+.2f kg per month (%d sets)%n",
                             lifts.get(e.getKey()).getName(), best, perMonth, e.getValue().size()));
                 });
 
@@ -184,7 +184,7 @@ public class FutureYouService {
             double bestPace = paces.stream().mapToDouble(p -> p[1]).min().orElse(0);
             double paceChangePerMonth = paces.size() >= 3 ? slopePerDay(paces) * 30 : 0;
             f.append(String.format(Locale.ROOT,
-                    "- Running: %d runs, %.1f km per week, best pace %s per km, pace changing %+.0f s/km per month%n",
+                    "- Running: %d runs, %.2f km per week, best pace %s per km, pace changing %+.0f s/km per month%n",
                     recent.size(), km / (WINDOW_DAYS / 7.0), minSec(bestPace), paceChangePerMonth));
         } else {
             f.append("- Running: no runs\n");

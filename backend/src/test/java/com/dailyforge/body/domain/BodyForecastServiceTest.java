@@ -63,7 +63,7 @@ class BodyForecastServiceTest {
     void suggestedTargets() {
         assertThat(BodyForecastService.suggestedBodyFat(BodyInsightService.Sex.MALE)).isEqualTo(15.0);
         assertThat(BodyForecastService.suggestedBodyFat(BodyInsightService.Sex.FEMALE)).isEqualTo(24.0);
-        assertThat(BodyForecastService.suggestedWeight(new BigDecimal("171"))).isEqualTo(64.3);
+        assertThat(BodyForecastService.suggestedWeight(new BigDecimal("171"))).isEqualTo(64.33);
         assertThat(BodyForecastService.suggestedWeight(null)).isNull();
         // Anchored to the first reading, so it stays put while the readings move.
         assertThat(BodyForecastService.suggestedMuscle(BodyInsightService.Goal.BUILD_MUSCLE, weekly(39.2, 39.6, 40.0)))

@@ -24,6 +24,7 @@ import { DfInputComponent } from '../../../shared/ui/df-input/df-input.component
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
 import { DfStepperInputComponent } from '../../../shared/ui/df-stepper-input/df-stepper-input.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
+import { round2 } from '../../../core/format/decimals';
 
 /** A product from Open Food Facts, values per 100 g. */
 interface Product {
@@ -99,7 +100,7 @@ export class BarcodeScannerComponent {
     const p = this.product();
     if (!p) return null;
     const f = this.servingG() / 100;
-    const r = (v: number) => Math.round(v * f * 10) / 10;
+    const r = (v: number) => round2(v * f);
     return {
       grams: r(p.per100.grams),
       kcal: r(p.per100.kcal),
@@ -268,7 +269,7 @@ export class BarcodeScannerComponent {
         packG: p.packG ?? null,
       });
       // Owner request: start at the whole pack (75 g pack, 75 g), else one serving, else 100 g.
-      this.servingG.set(Math.round((p.packG ?? p.servingG ?? 100) * 10) / 10 || 100);
+      this.servingG.set(round2(p.packG ?? p.servingG ?? 100) || 100);
       this.status.set('found');
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 404) {

@@ -17,6 +17,7 @@ import { AiStatusService } from '../../../core/ai/ai-status.service';
 import { LogicalDate } from '../../../core/time/logical-date';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
 import { SessionStore } from '../../../core/auth/session.store';
+import { round2 } from '../../../core/format/decimals';
 
 function utcDay(date: LogicalDate): Date {
   const [y, m, d] = date.split('-').map(Number);
@@ -110,7 +111,7 @@ export class WeekReviewComponent {
 
   protected weight(r: WeekReview): string {
     if (r.weightChangeKg === null) return '—';
-    const v = Math.round(r.weightChangeKg * 10) / 10;
+    const v = round2(r.weightChangeKg);
     return `${v > 0 ? '+' : ''}${v} kg`;
   }
 }

@@ -48,7 +48,7 @@ class BodyMetricServiceTest {
     void bmiIsWeightOverHeightSquaredInMetres() {
         // 80 kg at 180 cm -> 80 / 1.8^2 = 24.7
         BigDecimal bmi = metrics.bmiOf(new BigDecimal("80"), new BigDecimal("180"));
-        assertThat(bmi).isEqualByComparingTo("24.7");
+        assertThat(bmi).isEqualByComparingTo("24.69");
     }
 
     @Test

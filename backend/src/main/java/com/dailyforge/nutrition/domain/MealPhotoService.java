@@ -57,7 +57,7 @@ public class MealPhotoService {
             recipe for where it seems to come from. The portion in grams is the dish as served, \
             including that fat. For each dish give protein, calories (kcal), fat, carbohydrates, \
             fiber and sugar for that portion. Give short, plain dish names with the count where \
-            there is one, such as "Chicken biryani" or "2 chapati". Grams to one decimal; calories whole. \
+            there is one, such as "Chicken biryani" or "2 chapati". Grams to two decimals; calories whole. \
             For each dish also write a note of one or two short sentences, under 200 characters, \
             saying what you saw and what you assumed to reach these numbers, for example the size \
             or weight of each piece and the cooking fat, so the user can spot a wrong guess.""";
@@ -133,13 +133,13 @@ public class MealPhotoService {
             }
             dishes.add(new Dish(
                     name.length() > 60 ? name.substring(0, 60).strip() : name,
-                    clamp1(d.path("portionG"), 5000),
-                    clamp1(d.path("proteinG"), ProteinService.MAX_FOOD_G),
+                    clamp2(d.path("portionG"), 5000),
+                    clamp2(d.path("proteinG"), ProteinService.MAX_FOOD_G),
                     clamp(d.path("kcal"), ProteinService.MAX_KCAL),
-                    clamp1(d.path("fatG"), ProteinService.MAX_FAT_G),
-                    clamp1(d.path("carbsG"), 500),
-                    clamp1(d.path("fiberG"), 100),
-                    clamp1(d.path("sugarG"), 300),
+                    clamp2(d.path("fatG"), ProteinService.MAX_FAT_G),
+                    clamp2(d.path("carbsG"), 500),
+                    clamp2(d.path("fiberG"), 100),
+                    clamp2(d.path("sugarG"), 300),
                     note(d.path("note").asString(""))));
             if (dishes.size() == MAX_DISHES) {
                 break;
@@ -154,9 +154,9 @@ public class MealPhotoService {
         return n.length() > MAX_NOTE ? n.substring(0, MAX_NOTE).strip() + "…" : n;
     }
 
-    /** One decimal, inside 0..max. */
-    static double clamp1(JsonNode value, int max) {
-        double v = Math.round(value.asDouble(0) * 10) / 10.0;
+    /** Two decimals, inside 0..max. */
+    static double clamp2(JsonNode value, int max) {
+        double v = Math.round(value.asDouble(0) * 100) / 100.0;
         return Math.max(0, Math.min(max, v));
     }
 

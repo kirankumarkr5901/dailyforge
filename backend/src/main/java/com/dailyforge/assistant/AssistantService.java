@@ -217,14 +217,14 @@ public class AssistantService {
         try {
             ProteinService.Day d = protein.day(userId, today);
             s.append(String.format(Locale.ROOT,
-                    "NUTRITION TODAY: protein %.1f/%d g, calories %d/%d kcal, fat %.1f/%d g, carbs %.1f/%d g, fiber %.1f/%d g, sugar %.1f (limit %d) g, water %d/%d ml%n",
+                    "NUTRITION TODAY: protein %.2f/%d g, calories %d/%d kcal, fat %.2f/%d g, carbs %.2f/%d g, fiber %.2f/%d g, sugar %.2f (limit %d) g, water %d/%d ml%n",
                     d.totalG(), d.targetG(), d.totalKcal(), d.calorieBudget(), d.totalFatG(), d.fatTargetG(), d.totalCarbsG(),
                     d.carbsTargetG(), d.totalFiberG(), d.fiberTargetG(), d.totalSugarG(), d.sugarLimitG(), d.waterMl(), d.waterTargetMl()));
             s.append("Eaten today: ").append(d.logs().stream().map(ProteinLog::getFoodName).collect(Collectors.joining(", "))).append('\n');
             for (int i = 1; i <= 6; i++) {
                 ProteinService.Day p = protein.day(userId, today.minusDays(i));
                 if (!p.logs().isEmpty()) {
-                    s.append(String.format(Locale.ROOT, "- %s: protein %.1f g, %d kcal, fiber %.1f g, water %d ml%n",
+                    s.append(String.format(Locale.ROOT, "- %s: protein %.2f g, %d kcal, fiber %.2f g, water %d ml%n",
                             p.date(), p.totalG(), p.totalKcal(), p.totalFiberG(), p.waterMl()));
                 }
             }
@@ -257,7 +257,7 @@ public class AssistantService {
         List<Run> runList = runs.list(userId, today.minusDays(60), today);
         s.append("RUNS (last 60 days): ");
         s.append(runList.isEmpty() ? "none" : runList.stream()
-                .map(r -> String.format(Locale.ROOT, "%s %.1f km in %d min", r.getOccurredOn(), r.getDistanceMeters() / 1000.0,
+                .map(r -> String.format(Locale.ROOT, "%s %.2f km in %d min", r.getOccurredOn(), r.getDistanceMeters() / 1000.0,
                         Math.round(r.getDurationSeconds() / 60.0)))
                 .collect(Collectors.joining("; ")));
         s.append('\n');
@@ -303,8 +303,8 @@ public class AssistantService {
                     throw ApiException.outOfRange("name", "Which food?");
                 }
                 protein.log(userId, today, name, new ProteinService.Amounts(
-                        clamp1(a.proteinG(), ProteinService.MAX_FOOD_G), clamp(a.kcal(), ProteinService.MAX_KCAL),
-                        clamp1(a.fatG(), ProteinService.MAX_FAT_G), clamp1(a.carbsG(), 500), clamp1(a.fiberG(), 100), clamp1(a.sugarG(), 300)));
+                        clamp2(a.proteinG(), ProteinService.MAX_FOOD_G), clamp(a.kcal(), ProteinService.MAX_KCAL),
+                        clamp2(a.fatG(), ProteinService.MAX_FAT_G), clamp2(a.carbsG(), 500), clamp2(a.fiberG(), 100), clamp2(a.sugarG(), 300)));
                 return "Logged " + name + ".";
             }
             case ADD_WATER -> {
@@ -339,7 +339,7 @@ public class AssistantService {
                 }
                 int meters = (int) Math.round(a.distanceKm() * 1000);
                 runs.log(userId, today, meters, a.minutes() * 60, meters >= 10000 ? null : RunType.TEMPO, null, null);
-                return String.format(Locale.ROOT, "Logged a %.1f km run.", a.distanceKm());
+                return String.format(Locale.ROOT, "Logged a %.2f km run.", a.distanceKm());
             }
             case LOG_WEIGHT -> {
                 if (a.weightKg() < 20 || a.weightKg() > 400) {
@@ -397,8 +397,8 @@ public class AssistantService {
         throw ApiException.outOfRange("name", "I couldn't find one " + what + " called \"" + wanted + "\".");
     }
 
-    private static double clamp1(double v, int max) {
-        return Math.max(0, Math.min(max, Math.round(v * 10) / 10.0));
+    private static double clamp2(double v, int max) {
+        return Math.max(0, Math.min(max, Math.round(v * 100) / 100.0));
     }
 
     private static int clamp(int v, int max) {

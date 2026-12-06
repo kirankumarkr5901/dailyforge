@@ -96,7 +96,7 @@ public class WeekReviewService {
         int trainingDays = sets.findTrainingDays(userId, start, to).size();
         int setCount = sets.findAllForUserBetween(userId, start, to).size();
         int runCount = runs.list(userId, start, to).size();
-        double km = Math.round(runs.totalDistanceMeters(userId, start, to) / 100.0) / 10.0;
+        double km = Math.round(runs.totalDistanceMeters(userId, start, to) / 10.0) / 100.0;
         long ticks = habitLogs.countDoneBetweenForUser(userId, start, to);
 
         NutritionSettings targets = nutritionSettings.findById(userId).orElse(null);

@@ -262,7 +262,7 @@ public class GoalPlannerService {
                 title.isEmpty() ? trim(request, 80) : title,
                 trim(g.path("description").asString(""), 300),
                 kind,
-                kind == GoalKind.CUSTOM ? null : BigDecimal.valueOf(Math.round(value * 10) / 10.0),
+                kind == GoalKind.CUSTOM ? null : BigDecimal.valueOf(Math.round(value * 100) / 100.0),
                 kind == GoalKind.EXERCISE_TARGET ? library.get(exerciseName.toLowerCase(Locale.ROOT)).getName() : null,
                 targetDate);
 

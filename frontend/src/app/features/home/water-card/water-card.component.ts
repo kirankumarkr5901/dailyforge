@@ -7,6 +7,7 @@ import { LogicalDate } from '../../../core/time/logical-date';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
+import { litres } from '../../../core/nutrition/litres';
 
 /**
  * The water meter on Home (owner request: just above the calendar). Loads today's water
@@ -53,7 +54,7 @@ export class WaterCardComponent {
   }
 
   protected litres(ml: number): string {
-    return (Math.round(ml / 100) / 10).toString();
+    return litres(ml);
   }
 
   protected async add(deltaMl: number): Promise<void> {

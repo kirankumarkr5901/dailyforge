@@ -51,15 +51,15 @@ public class ScaleReadingService {
 
     static final List<Field> FIELDS = List.of(
             new Field("weightKg", "weight_kg", 20, 400, 2, Reading::weightKg),
-            new Field("bodyFatPct", "body_fat_pct", 2, 75, 1, Reading::bodyFatPct),
+            new Field("bodyFatPct", "body_fat_pct", 2, 75, 2, Reading::bodyFatPct),
             new Field("muscleMassKg", "muscle_mass_kg", 5, 200, 2, Reading::muscleMassKg),
-            new Field("muscleRatePct", "muscle_rate_pct", 5, 95, 1, Reading::muscleRatePct),
-            new Field("bodyWaterPct", "body_water_pct", 20, 85, 1, Reading::bodyWaterPct),
+            new Field("muscleRatePct", "muscle_rate_pct", 5, 95, 2, Reading::muscleRatePct),
+            new Field("bodyWaterPct", "body_water_pct", 20, 85, 2, Reading::bodyWaterPct),
             new Field("boneMassKg", "bone_mass_kg", 0.5, 10, 2, Reading::boneMassKg),
             new Field("bmrKcal", "bmr_kcal", 500, 5000, 0, Reading::bmrKcal),
-            new Field("proteinPct", "protein_pct", 3, 40, 1, Reading::proteinPct),
+            new Field("proteinPct", "protein_pct", 3, 40, 2, Reading::proteinPct),
             new Field("visceralFat", "visceral_fat", 1, 60, 0, Reading::visceralFat),
-            new Field("subcutaneousFatPct", "subcutaneous_fat_pct", 1, 70, 1, Reading::subcutaneousFatPct),
+            new Field("subcutaneousFatPct", "subcutaneous_fat_pct", 1, 70, 2, Reading::subcutaneousFatPct),
             new Field("bodyAge", "body_age", 10, 120, 0, Reading::bodyAge));
 
     private static final String COLUMNS = String.join(", ", FIELDS.stream().map(Field::column).toList());

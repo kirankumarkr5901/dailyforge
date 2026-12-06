@@ -81,7 +81,7 @@ public class ProteinService {
     public static final int MAX_FAT_G = 300;
 
     /** What one entry adds. At least one of protein, calories and fat must be above zero. */
-    /** Grams keep one decimal; calories are whole. */
+    /** Grams keep two decimals; calories are whole. */
     public record Amounts(double proteinG, int kcal, double fatG, double carbsG, double fiberG, double sugarG) {
         public Amounts(double proteinG, int kcal, double fatG) {
             this(proteinG, kcal, fatG, 0, 0, 0);
@@ -189,18 +189,18 @@ public class ProteinService {
         return new Day(
                 date,
                 settings.getProteinTargetG(),
-                round1(dayLogs.stream().mapToDouble(ProteinLog::getGrams).sum()),
+                round2(dayLogs.stream().mapToDouble(ProteinLog::getGrams).sum()),
                 // A diet break's day shows maintenance as its budget.
                 dietBreaks.budgetFor(userId, date, settings.getCalorieBudget()),
                 dayLogs.stream().mapToInt(ProteinLog::getKcal).sum(),
                 settings.getFatTargetG(),
-                round1(dayLogs.stream().mapToDouble(ProteinLog::getFatG).sum()),
+                round2(dayLogs.stream().mapToDouble(ProteinLog::getFatG).sum()),
                 settings.getCarbsTargetG(),
-                round1(dayLogs.stream().mapToDouble(ProteinLog::getCarbsG).sum()),
+                round2(dayLogs.stream().mapToDouble(ProteinLog::getCarbsG).sum()),
                 settings.getFiberTargetG(),
-                round1(dayLogs.stream().mapToDouble(ProteinLog::getFiberG).sum()),
+                round2(dayLogs.stream().mapToDouble(ProteinLog::getFiberG).sum()),
                 settings.getSugarLimitG(),
-                round1(dayLogs.stream().mapToDouble(ProteinLog::getSugarG).sum()),
+                round2(dayLogs.stream().mapToDouble(ProteinLog::getSugarG).sum()),
                 settings.getWaterTargetMl(),
                 waterMl(userId, date),
                 dayLogs,
@@ -439,8 +439,8 @@ public class ProteinService {
         }
     }
 
-    /** A sum of one-decimal values, without floating-point crumbs (0.1 + 0.2 = 0.3). */
-    public static double round1(double v) {
-        return Math.round(v * 10) / 10.0;
+    /** A sum of two-decimal values, without floating-point crumbs (0.1 + 0.2 = 0.3). */
+    public static double round2(double v) {
+        return Math.round(v * 100) / 100.0;
     }
 }

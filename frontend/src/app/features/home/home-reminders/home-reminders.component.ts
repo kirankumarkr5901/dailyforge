@@ -26,8 +26,8 @@ import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 
 /**
  * Reminders due today or still waiting, at the top of Home (owner request), always open.
- * Tick to mark one done, or skip it this time; ones done today stay, ticked, until
- * tomorrow. The card isn't shown at all when nothing is due.
+ * Tick to mark one done, or skip it this time; ones done today stay, ticked, while
+ * others are still due. Once every due one is done or skipped, the card goes away.
  */
 @Component({
   selector: 'df-home-reminders',
@@ -56,6 +56,8 @@ export class HomeRemindersComponent {
   /** Due (or overdue) first, then the ones done today. */
   protected readonly items = computed(() => {
     if (this.today() !== this.date()) return [];
+    // Once nothing is left to do or skip, the card goes away (owner request).
+    if (!this.all().some((r) => r.dueOn)) return [];
     const list = this.all().filter((r) => r.dueOn || r.doneToday);
     return [...list.filter((r) => r.overdue), ...list.filter((r) => !r.overdue)];
   });

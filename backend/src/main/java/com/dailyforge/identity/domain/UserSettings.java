@@ -46,7 +46,7 @@ public class UserSettings {
     @Column(name = "commitment_bonus", nullable = false)
     private int commitmentBonus = 0;
 
-    @Column(name = "height_cm", precision = 5, scale = 1)
+    @Column(name = "height_cm", precision = 6, scale = 2)
     private BigDecimal heightCm;
 
     @Column(name = "reminder_time")

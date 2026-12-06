@@ -102,7 +102,7 @@
           @if (body.weeklyAverageKg !== null) {
             <div>
               <span class="body-page__delta-label">7-day average</span>
-              <span class="body-page__delta-value">{{ body.weeklyAverageKg.toFixed(1) }} kg</span>
+              <span class="body-page__delta-value">{{ fmt2(body.weeklyAverageKg) }} kg</span>
             </div>
             <div>
               <span class="body-page__delta-label">Average, last 2 weeks</span>

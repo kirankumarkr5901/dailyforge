@@ -87,7 +87,7 @@ public class RunReconciliationCalculator implements ReconciliationCalculator<Rec
                                 reached.points(),
                                 SOURCE_TYPE,
                                 run.getId(),
-                                reached.metres() / 1000.0 + " km milestone"));
+                                km(reached.metres()) + " km milestone"));
 
                 if (reached.metres() > furthestMilestoneSoFar && firstConfig.enabled()) {
                     desired.add(
@@ -98,7 +98,7 @@ public class RunReconciliationCalculator implements ReconciliationCalculator<Rec
                                     (int) Math.round(reached.points() * firstMultiplier),
                                     SOURCE_TYPE,
                                     run.getId(),
-                                    "First time reaching " + reached.metres() / 1000.0 + " km"));
+                                    "First time reaching " + km(reached.metres()) + " km"));
                 }
                 furthestMilestoneSoFar = Math.max(furthestMilestoneSoFar, reached.metres());
             }
@@ -108,7 +108,16 @@ public class RunReconciliationCalculator implements ReconciliationCalculator<Rec
     }
 
     private String describeRun(Run run) {
-        return run.getDistanceMeters() / 1000.0 + " km run";
+        return km(run.getDistanceMeters()) + " km run";
+    }
+
+    /** Metres as km to at most two decimals: 5250 -> "5.25", 5000 -> "5". */
+    static String km(int metres) {
+        return java.math.BigDecimal.valueOf(metres)
+                .movePointLeft(3)
+                .setScale(2, java.math.RoundingMode.HALF_UP)
+                .stripTrailingZeros()
+                .toPlainString();
     }
 
     /** Highest configured threshold this run's own distance reaches, or null. */

@@ -32,6 +32,7 @@ import { DfScorePillComponent } from '../../../shared/ui/df-score-pill/df-score-
 import { DfSkeletonComponent } from '../../../shared/ui/df-skeleton/df-skeleton.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 import { RunFormSheetComponent } from '../run-form-sheet/run-form-sheet.component';
+import { fmt2 } from '../../../core/format/decimals';
 
 const BRACKET_LABELS: Record<Bracket, string> = {
   D5K: '5 K',
@@ -268,7 +269,7 @@ export class RunsPageComponent {
   }
 
   protected distanceLabel(distanceMeters: number): string {
-    return `${(distanceMeters / 1000).toFixed(distanceMeters % 1000 === 0 ? 0 : 1)} km`;
+    return `${fmt2(distanceMeters / 1000)} km`;
   }
 
   private heatStepFor(amount: number): 1 | 2 | 3 | 4 {

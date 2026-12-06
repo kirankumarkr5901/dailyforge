@@ -161,7 +161,7 @@ public class BodyMetricService {
             return null;
         }
         BigDecimal heightM = heightCm.divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
-        return weightKg.divide(heightM.multiply(heightM), 1, RoundingMode.HALF_UP);
+        return weightKg.divide(heightM.multiply(heightM), 2, RoundingMode.HALF_UP);
     }
 
     public BmiBand bandOf(BigDecimal bmi) {

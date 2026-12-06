@@ -51,6 +51,7 @@ import { DfEmptyStateComponent } from '../../../shared/ui/df-empty-state/df-empt
 import { DfIconButtonComponent } from '../../../shared/ui/df-icon-button/df-icon-button.component';
 import { DfSkeletonComponent } from '../../../shared/ui/df-skeleton/df-skeleton.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
+import { fmt2, round2 } from '../../../core/format/decimals';
 
 const CATEGORY_LABELS: Record<PointsCategory, string> = {
   WORKOUT: 'Workout',
@@ -365,11 +366,11 @@ export class MilestonesPageComponent {
     ];
     // Weight: the change across the period, never judged (a gain is not a failure).
     if (h.weightStartKg !== null && h.weightEndKg !== null) {
-      const change = Math.round((h.weightEndKg - h.weightStartKg) * 10) / 10;
+      const change = round2(h.weightEndKg - h.weightStartKg);
       tiles.push({
         key: 'weight',
         icon: Scale,
-        value: `${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change).toFixed(1)} kg`,
+        value: `${change > 0 ? '+' : change < 0 ? '−' : ''}${fmt2(Math.abs(change))} kg`,
         label: `weight · now ${h.weightEndKg} kg`,
         delta: null,
       });
@@ -541,6 +542,6 @@ export class MilestonesPageComponent {
   }
 
   protected distanceLabel(distanceMeters: number): string {
-    return `${(distanceMeters / 1000).toFixed(distanceMeters % 1000 === 0 ? 0 : 1)} km`;
+    return `${fmt2(distanceMeters / 1000)} km`;
   }
 }

@@ -6,7 +6,7 @@
       [min]="20"
       [max]="300"
       [step]="0.1"
-      [decimals]="1"
+      [decimals]="2"
       [ngModel]="weightKg()"
       (ngModelChange)="weightKg.set($event)"
     />
@@ -17,7 +17,7 @@
       hint="Leave at 0 to use the height in Settings."
       [min]="0"
       [max]="250"
-      [decimals]="1"
+      [decimals]="2"
       [ngModel]="heightCm()"
       (ngModelChange)="heightCm.set($event)"
     />
@@ -28,7 +28,7 @@
       [min]="0"
       [max]="60"
       [step]="0.5"
-      [decimals]="1"
+      [decimals]="2"
       [ngModel]="bodyFatPct()"
       (ngModelChange)="bodyFatPct.set($event)"
     />
@@ -58,7 +58,7 @@
                 [min]="0"
                 [max]="m.max"
                 [step]="0.5"
-                [decimals]="1"
+                [decimals]="2"
                 [ngModel]="tape()[m.key]"
                 (ngModelChange)="setTape(m.key, $event)"
               />

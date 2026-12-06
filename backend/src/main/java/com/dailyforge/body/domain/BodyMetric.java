@@ -29,53 +29,53 @@ public class BodyMetric {
     @Column(name = "weight_kg", nullable = false, precision = 5, scale = 2)
     private BigDecimal weightKg;
 
-    @Column(name = "height_cm", precision = 5, scale = 1)
+    @Column(name = "height_cm", precision = 6, scale = 2)
     private BigDecimal heightCm;
 
-    @Column(name = "body_fat_pct", precision = 4, scale = 1)
+    @Column(name = "body_fat_pct", precision = 5, scale = 2)
     private BigDecimal bodyFatPct;
 
     @Column(name = "note", length = 280)
     private String note;
 
     // Tape measurements, centimetres, all optional (V37, V51; both sides for limbs, V57).
-    @Column(name = "neck_cm", precision = 5, scale = 1)
+    @Column(name = "neck_cm", precision = 6, scale = 2)
     private BigDecimal neckCm;
 
-    @Column(name = "shoulders_cm", precision = 5, scale = 1)
+    @Column(name = "shoulders_cm", precision = 6, scale = 2)
     private BigDecimal shouldersCm;
 
-    @Column(name = "chest_cm", precision = 5, scale = 1)
+    @Column(name = "chest_cm", precision = 6, scale = 2)
     private BigDecimal chestCm;
 
-    @Column(name = "waist_cm", precision = 5, scale = 1)
+    @Column(name = "waist_cm", precision = 6, scale = 2)
     private BigDecimal waistCm;
 
-    @Column(name = "hips_cm", precision = 5, scale = 1)
+    @Column(name = "hips_cm", precision = 6, scale = 2)
     private BigDecimal hipsCm;
 
-    @Column(name = "biceps_left_cm", precision = 5, scale = 1)
+    @Column(name = "biceps_left_cm", precision = 6, scale = 2)
     private BigDecimal bicepsLeftCm;
 
-    @Column(name = "biceps_right_cm", precision = 5, scale = 1)
+    @Column(name = "biceps_right_cm", precision = 6, scale = 2)
     private BigDecimal bicepsRightCm;
 
-    @Column(name = "forearm_left_cm", precision = 5, scale = 1)
+    @Column(name = "forearm_left_cm", precision = 6, scale = 2)
     private BigDecimal forearmLeftCm;
 
-    @Column(name = "forearm_right_cm", precision = 5, scale = 1)
+    @Column(name = "forearm_right_cm", precision = 6, scale = 2)
     private BigDecimal forearmRightCm;
 
-    @Column(name = "thigh_left_cm", precision = 5, scale = 1)
+    @Column(name = "thigh_left_cm", precision = 6, scale = 2)
     private BigDecimal thighLeftCm;
 
-    @Column(name = "thigh_right_cm", precision = 5, scale = 1)
+    @Column(name = "thigh_right_cm", precision = 6, scale = 2)
     private BigDecimal thighRightCm;
 
-    @Column(name = "calf_left_cm", precision = 5, scale = 1)
+    @Column(name = "calf_left_cm", precision = 6, scale = 2)
     private BigDecimal calfLeftCm;
 
-    @Column(name = "calf_right_cm", precision = 5, scale = 1)
+    @Column(name = "calf_right_cm", precision = 6, scale = 2)
     private BigDecimal calfRightCm;
 
     /**

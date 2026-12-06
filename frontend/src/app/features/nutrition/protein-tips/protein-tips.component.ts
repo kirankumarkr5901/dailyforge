@@ -19,6 +19,7 @@ import {
 import { LogicalDate } from '../../../core/time/logical-date';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
+import { round2 } from '../../../core/format/decimals';
 
 /**
  * Under the protein meter, two AI helpers: "What to eat for protein?" (two or three
@@ -61,9 +62,9 @@ export class ProteinTipsComponent {
       { proteinG: 0, kcal: 0, fiberG: 0 },
     );
     return {
-      proteinG: Math.round(t.proteinG * 10) / 10,
+      proteinG: round2(t.proteinG),
       kcal: Math.round(t.kcal),
-      fiberG: Math.round(t.fiberG * 10) / 10,
+      fiberG: round2(t.fiberG),
     };
   });
   protected readonly hasEstimates = computed(() =>
