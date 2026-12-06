@@ -10,7 +10,7 @@
         <ul class="today__list">
           @for (item of list; track item.key) {
             <li>
-              @if (item.habitId || item.reminderId) {
+              @if (item.habitId) {
                 <button
                   type="button"
                   class="today__row"

@@ -29,6 +29,8 @@ export interface ReminderPayload extends ReminderRule {
   notes: string | null;
   /** 'HH:mm'. */
   remindAt: string;
+  /** Paid when it's done on time: 0 to 20, 3 unless set. */
+  points: number;
 }
 
 /** Mirrors the backend's ReminderResponse. */

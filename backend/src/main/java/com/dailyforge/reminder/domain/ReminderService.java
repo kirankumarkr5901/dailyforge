@@ -64,7 +64,11 @@ public class ReminderService {
     /** Published after a change, so the push schedule can reload this user's reminders. */
     public record Changed(UUID userId) {}
 
-    public record Reminder(UUID id, UUID userId, String title, String notes, Recurrence rule, LocalTime remindAt) {}
+    /** {@code points}: paid when it's done on time (0 to 20; 3 unless set). */
+    public record Reminder(UUID id, UUID userId, String title, String notes, Recurrence rule, LocalTime remindAt, int points) {}
+
+    public static final int DEFAULT_POINTS = 3;
+    public static final int MAX_POINTS = 20;
 
     /**
      * A reminder as screens show it on {@code today}. {@code dueOn}: the latest due date not
@@ -86,7 +90,8 @@ public class ReminderService {
 
     public record Write(Board board, PointsResult points) {}
 
-    public record Draft(String title, String notes, Recurrence rule, LocalTime remindAt) {}
+    /** {@code points} null means the default, 3. */
+    public record Draft(String title, String notes, Recurrence rule, LocalTime remindAt, Integer points) {}
 
     public LocalDate today(UUID userId) {
         return dayService.today(zoneOf(userId));
@@ -163,7 +168,8 @@ public class ReminderService {
                 rs.getString("title"),
                 rs.getString("notes"),
                 rule,
-                rs.getTime("remind_at").toLocalTime());
+                rs.getTime("remind_at").toLocalTime(),
+                rs.getInt("points"));
     }
 
     // ------------------------------------------------------------------ write
@@ -173,11 +179,11 @@ public class ReminderService {
         Draft d = clean(draft);
         jdbc.update(
                 "INSERT INTO reminder (id, user_id, title, notes, kind, days_mask, every_weeks, month_day, nth, weekday, "
-                        + "year_month, on_date, start_date, remind_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        + "year_month, on_date, start_date, remind_at, points, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 UUID.randomUUID(), userId, d.title(), d.notes(), d.rule().kind().name(), d.rule().daysMask(),
                 d.rule().everyWeeks(), d.rule().monthDay(), d.rule().nth(), d.rule().weekday(), d.rule().yearMonth(),
                 d.rule().onDate() == null ? null : Date.valueOf(d.rule().onDate()), Date.valueOf(d.rule().start()),
-                Time.valueOf(d.remindAt()), Timestamp.from(Instant.now()));
+                Time.valueOf(d.remindAt()), d.points(), Timestamp.from(Instant.now()));
         events.publishEvent(new Changed(userId));
         return list(userId);
     }
@@ -192,11 +198,12 @@ public class ReminderService {
         Draft d = clean(draft);
         jdbc.update(
                 "UPDATE reminder SET title = ?, notes = ?, kind = ?, days_mask = ?, every_weeks = ?, month_day = ?, nth = ?, "
-                        + "weekday = ?, year_month = ?, on_date = ?, start_date = ?, remind_at = ? WHERE id = ? AND user_id = ?",
+                        + "weekday = ?, year_month = ?, on_date = ?, start_date = ?, remind_at = ?, points = ? "
+                        + "WHERE id = ? AND user_id = ?",
                 d.title(), d.notes(), d.rule().kind().name(), d.rule().daysMask(), d.rule().everyWeeks(),
                 d.rule().monthDay(), d.rule().nth(), d.rule().weekday(), d.rule().yearMonth(),
                 d.rule().onDate() == null ? null : Date.valueOf(d.rule().onDate()), Date.valueOf(d.rule().start()),
-                Time.valueOf(d.remindAt()), id, userId);
+                Time.valueOf(d.remindAt()), d.points(), id, userId);
         events.publishEvent(new Changed(userId));
         return list(userId);
     }
@@ -233,8 +240,8 @@ public class ReminderService {
         jdbc.update(
                 "INSERT INTO reminder_done (id, reminder_id, user_id, due_on, done_on, skipped, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
                 rowId, id, userId, Date.valueOf(v.dueOn()), Date.valueOf(today), skipped, Timestamp.from(Instant.now()));
-        var config = ruleConfigs.getSystemDefault(RULE_CODE);
-        int amount = config.enabled() ? config.getInt("points") : 0;
+        // The reminder's own points; switching the rule off still stops every payout.
+        int amount = ruleConfigs.getSystemDefault(RULE_CODE).enabled() ? r.points() : 0;
         PointsResult paid = skipped || amount <= 0 || !r.rule().onTime(v.dueOn(), today)
                 ? zeroResult(userId)
                 : points.award(new AwardCommand(
@@ -305,7 +312,11 @@ public class ReminderService {
             case ONCE -> new Recurrence(rule.kind(), null, null, null, null, null, null, rule.onDate(),
                     rule.start().isAfter(rule.onDate()) ? rule.onDate() : rule.start());
         };
-        return new Draft(title, notes, kept, d.remindAt().withSecond(0).withNano(0));
+        int points = d.points() == null ? DEFAULT_POINTS : d.points();
+        if (points < 0 || points > MAX_POINTS) {
+            throw ApiException.outOfRange("points", "Points go from 0 to " + MAX_POINTS + ".");
+        }
+        return new Draft(title, notes, kept, d.remindAt().withSecond(0).withNano(0), points);
     }
 
     private PointsResult zeroResult(UUID userId) {

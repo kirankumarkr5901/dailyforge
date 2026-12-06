@@ -27,6 +27,7 @@ import {
   DfSelectOption,
 } from '../../../shared/ui/df-select/df-select.component';
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
+import { DfStepperInputComponent } from '../../../shared/ui/df-stepper-input/df-stepper-input.component';
 
 /** What the "Repeats" picker offers; each maps onto one backend kind. */
 type Pattern = 'DAILY' | 'WEEKDAYS' | 'WEEKLY' | 'MONTH_NTH' | 'MONTH_DATE' | 'YEARLY' | 'ONCE';
@@ -57,7 +58,14 @@ function weekdayBit(date: LogicalDate): number {
  */
 @Component({
   selector: 'df-reminder-form-sheet',
-  imports: [FormsModule, DfButtonComponent, DfInputComponent, DfSelectComponent, DfSheetComponent],
+  imports: [
+    FormsModule,
+    DfButtonComponent,
+    DfInputComponent,
+    DfSelectComponent,
+    DfSheetComponent,
+    DfStepperInputComponent,
+  ],
   templateUrl: './reminder-form-sheet.component.html',
   styleUrl: './reminder-form-sheet.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -121,6 +129,8 @@ export class ReminderFormSheetComponent {
   protected readonly date = signal<LogicalDate>('');
   protected readonly startDate = signal<LogicalDate>('');
   protected readonly remindAt = signal('09:00');
+  /** Paid when done on time; 3 unless changed. */
+  protected readonly points = signal(3);
 
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -143,6 +153,7 @@ export class ReminderFormSheetComponent {
     this.title.set(r?.title ?? '');
     this.notes.set(r?.notes ?? '');
     this.remindAt.set(r?.remindAt?.slice(0, 5) ?? '09:00');
+    this.points.set(r?.points ?? 3);
     this.startDate.set(r?.startDate ?? today);
     this.daysMask.set(r?.daysMask ?? 1 << weekdayBit(today));
     this.everyWeeks.set(String(r?.everyWeeks ?? 1));
@@ -195,6 +206,7 @@ export class ReminderFormSheetComponent {
       title,
       notes: this.notes().trim() || null,
       remindAt: this.remindAt().slice(0, 5),
+      points: Math.max(0, Math.min(20, Math.round(Number(this.points()) || 0))),
       kind: 'DAYS',
       daysMask: null,
       everyWeeks: null,

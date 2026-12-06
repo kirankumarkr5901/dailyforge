@@ -46,13 +46,15 @@ public class ReminderController {
             Integer yearMonth,
             LocalDate onDate,
             @NotNull LocalDate startDate,
-            @NotNull LocalTime remindAt) {
+            @NotNull LocalTime remindAt,
+            @jakarta.validation.constraints.Min(0) @jakarta.validation.constraints.Max(20) Integer points) {
 
         ReminderService.Draft draft() {
             return new ReminderService.Draft(
                     title, notes,
                     new Recurrence(kind, daysMask, everyWeeks, monthDay, nth, weekday, yearMonth, onDate, startDate),
-                    remindAt);
+                    remindAt,
+                    points);
         }
     }
 
@@ -70,6 +72,7 @@ public class ReminderController {
             LocalDate onDate,
             LocalDate startDate,
             LocalTime remindAt,
+            int points,
             String repeats,
             LocalDate dueOn,
             LocalDate dueSince,
@@ -83,7 +86,7 @@ public class ReminderController {
             return new ReminderResponse(
                     r.id(), r.title(), r.notes(), rule.kind(), rule.daysMask(), rule.everyWeeks(), rule.monthDay(),
                     rule.nth(), rule.weekday(), rule.yearMonth(), rule.onDate(), rule.start(), r.remindAt(),
-                    v.repeats(), v.dueOn(), v.dueSince(), v.overdue(), v.doneToday(), v.nextOn());
+                    r.points(), v.repeats(), v.dueOn(), v.dueSince(), v.overdue(), v.doneToday(), v.nextOn());
         }
 
         static List<ReminderResponse> of(List<ReminderService.View> views) {

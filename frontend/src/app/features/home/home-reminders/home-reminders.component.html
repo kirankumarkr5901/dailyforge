@@ -1,0 +1,51 @@
+@if (items().length) {
+  <df-card class="hrem">
+    <div class="hrem__head">
+      <h2 class="hrem__title">
+        <lucide-icon [img]="icon" [size]="18" aria-hidden="true" />
+        Reminders
+      </h2>
+      <a class="hrem__all" routerLink="/reminders">
+        {{ openCount() ? openCount() + ' due' : 'All done' }}
+      </a>
+    </div>
+    <ul class="hrem__list">
+      @for (r of items(); track r.id) {
+        <li class="hrem__item">
+          <button
+            type="button"
+            class="hrem__row"
+            [class.hrem__row--done]="!r.dueOn"
+            [attr.aria-pressed]="!r.dueOn"
+            [disabled]="busy() === r.id"
+            (click)="toggle(r)"
+          >
+            <lucide-icon
+              class="hrem__mark"
+              [img]="r.dueOn ? openIcon : doneIcon"
+              [size]="22"
+              aria-hidden="true"
+            />
+            <span class="hrem__text">
+              <span class="hrem__label">{{ r.title }}</span>
+              <span class="hrem__detail" [class.hrem__detail--late]="r.overdue">
+                {{ status(r) }}
+              </span>
+            </span>
+          </button>
+          @if (r.dueOn) {
+            <button
+              type="button"
+              class="hrem__skip"
+              [disabled]="busy() === r.id"
+              [attr.aria-label]="'Skip ' + r.title + ' this time'"
+              (click)="skip(r)"
+            >
+              Skip
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  </df-card>
+}

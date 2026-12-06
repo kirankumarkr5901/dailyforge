@@ -3,7 +3,7 @@
     <h1 class="rem__title">Reminders</h1>
     <p class="rem__lede">
       Things to do now and then. Each one sends a notification at its time and stays here until it's
-      done. Done on its day: +3 pts.
+      done. Done on its day, it pays its points (3 unless you change them).
     </p>
   </div>
   @if (session.isAuthenticated()) {
@@ -52,7 +52,10 @@
             <df-card class="rem-card" [class.rem-card--overdue]="r.overdue">
               <button type="button" class="rem-card__main" (click)="edit(r)">
                 <span class="rem-card__name">{{ r.title }}</span>
-                <span class="rem-card__rule">{{ r.repeats }} · {{ r.remindAt.slice(0, 5) }}</span>
+                <span class="rem-card__rule"
+                  >{{ r.repeats }} · {{ r.remindAt.slice(0, 5)
+                  }}{{ r.points ? ' · +' + r.points + ' pts' : '' }}</span
+                >
                 <span class="rem-card__status">{{ status(r) }}</span>
                 @if (r.notes) {
                   <span class="rem-card__notes">{{ r.notes }}</span>
@@ -90,7 +93,10 @@
             <df-card class="rem-card">
               <button type="button" class="rem-card__main" (click)="edit(r)">
                 <span class="rem-card__name">{{ r.title }}</span>
-                <span class="rem-card__rule">{{ r.repeats }} · {{ r.remindAt.slice(0, 5) }}</span>
+                <span class="rem-card__rule"
+                  >{{ r.repeats }} · {{ r.remindAt.slice(0, 5)
+                  }}{{ r.points ? ' · +' + r.points + ' pts' : '' }}</span
+                >
                 <span class="rem-card__status">{{ status(r) }}</span>
               </button>
             </df-card>
