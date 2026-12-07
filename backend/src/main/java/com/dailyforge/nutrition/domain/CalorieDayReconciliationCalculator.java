@@ -38,6 +38,7 @@ public class CalorieDayReconciliationCalculator implements ReconciliationCalcula
     private final DayService dayService;
     private final IdentityService identity;
     private final DietBreakBudget dietBreaks;
+    private final TargetHistoryService targetHistory;
 
     public CalorieDayReconciliationCalculator(
             ProteinLogRepository logs,
@@ -45,7 +46,9 @@ public class CalorieDayReconciliationCalculator implements ReconciliationCalcula
             PointsRuleConfigService ruleConfigs,
             DayService dayService,
             IdentityService identity,
-            DietBreakBudget dietBreaks) {
+            DietBreakBudget dietBreaks,
+            TargetHistoryService targetHistory) {
+        this.targetHistory = targetHistory;
         this.dietBreaks = dietBreaks;
         this.logs = logs;
         this.settings = settings;
@@ -80,9 +83,12 @@ public class CalorieDayReconciliationCalculator implements ReconciliationCalcula
         if (dayLogs.isEmpty()) {
             return List.of();
         }
-        int budget = dietBreaks.budgetFor(scope.userId(), scope.date(), settings.findById(scope.userId())
-                .map(NutritionSettings::getCalorieBudget)
-                .orElse(NutritionSettings.DEFAULT_CALORIE_BUDGET));
+        // The budget the day had then (maintenance on a diet break), not today's.
+        int budget = dietBreaks.budgetFor(scope.userId(), scope.date(), targetHistory.targetOn(
+                scope.userId(), NutritionHistoryService.Metric.CALORIES, scope.date(),
+                settings.findById(scope.userId())
+                        .map(NutritionSettings::getCalorieBudget)
+                        .orElse(NutritionSettings.DEFAULT_CALORIE_BUDGET)));
         int total = dayLogs.stream().mapToInt(ProteinLog::getKcal).sum();
         if (total > budget) {
             return List.of();

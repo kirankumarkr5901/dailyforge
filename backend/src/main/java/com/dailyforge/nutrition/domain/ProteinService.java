@@ -119,6 +119,8 @@ public class ProteinService {
     private final org.springframework.jdbc.core.JdbcTemplate jdbc;
     private final DietBreakBudget dietBreaks;
 
+    private final TargetHistoryService targetHistory;
+
     public ProteinService(
             NutritionSettingsRepository settingsRepo,
             ProteinFoodRepository foods,
@@ -128,8 +130,10 @@ public class ProteinService {
             DayService dayService,
             IdentityService identity,
             org.springframework.jdbc.core.JdbcTemplate jdbc,
-            DietBreakBudget dietBreaks) {
+            DietBreakBudget dietBreaks,
+            TargetHistoryService targetHistory) {
         this.dietBreaks = dietBreaks;
+        this.targetHistory = targetHistory;
         this.settingsRepo = settingsRepo;
         this.foods = foods;
         this.logs = logs;
@@ -186,12 +190,14 @@ public class ProteinService {
     public Day day(UUID userId, LocalDate date) {
         NutritionSettings settings = settings(userId);
         List<ProteinLog> dayLogs = logs.findAllByUserIdAndOccurredOnOrderByCreatedAtAsc(userId, date);
+        // A past day shows the targets it had then (owner request).
         return new Day(
                 date,
-                settings.getProteinTargetG(),
+                targetHistory.targetOn(userId, NutritionHistoryService.Metric.PROTEIN, date, settings.getProteinTargetG()),
                 round2(dayLogs.stream().mapToDouble(ProteinLog::getGrams).sum()),
                 // A diet break's day shows maintenance as its budget.
-                dietBreaks.budgetFor(userId, date, settings.getCalorieBudget()),
+                dietBreaks.budgetFor(userId, date, targetHistory.targetOn(
+                        userId, NutritionHistoryService.Metric.CALORIES, date, settings.getCalorieBudget())),
                 dayLogs.stream().mapToInt(ProteinLog::getKcal).sum(),
                 settings.getFatTargetG(),
                 round2(dayLogs.stream().mapToDouble(ProteinLog::getFatG).sum()),
@@ -201,7 +207,7 @@ public class ProteinService {
                 round2(dayLogs.stream().mapToDouble(ProteinLog::getFiberG).sum()),
                 settings.getSugarLimitG(),
                 round2(dayLogs.stream().mapToDouble(ProteinLog::getSugarG).sum()),
-                settings.getWaterTargetMl(),
+                targetHistory.targetOn(userId, NutritionHistoryService.Metric.WATER, date, settings.getWaterTargetMl()),
                 waterMl(userId, date),
                 dayLogs,
                 foods.findAllByUserIdOrderBySortOrderAscNameAsc(userId));
@@ -327,6 +333,16 @@ public class ProteinService {
             throw ApiException.outOfRange("fatTargetG", "Pick a fat target between 10 and 300 g.");
         }
         NutritionSettings settings = settings(userId);
+        // Kept by date, so the history shows each day against its own target.
+        if (targetG != null) {
+            targetHistory.record(userId, NutritionHistoryService.Metric.PROTEIN, settings.getProteinTargetG(), targetG);
+        }
+        if (calorieBudget != null) {
+            targetHistory.record(userId, NutritionHistoryService.Metric.CALORIES, settings.getCalorieBudget(), calorieBudget);
+        }
+        if (waterTargetMl != null) {
+            targetHistory.record(userId, NutritionHistoryService.Metric.WATER, settings.getWaterTargetMl(), waterTargetMl);
+        }
         if (targetG != null) settings.setProteinTargetG(targetG);
         if (calorieBudget != null) settings.setCalorieBudget(calorieBudget);
         if (fatTargetG != null) settings.setFatTargetG(fatTargetG);

@@ -3,6 +3,7 @@ package com.dailyforge.export;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -41,6 +42,7 @@ class ExportAndDietBreakIntegrationTest {
     @Autowired private UserRepository users;
     @Autowired private RefreshTokenRepository refreshTokens;
     @Autowired private RunClockTestConfig.MutableClock clock;
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     @BeforeEach
     @AfterEach
@@ -119,5 +121,64 @@ class ExportAndDietBreakIntegrationTest {
                         .andExpect(jsonPath("$.points").isArray());
             }
         }
+    }
+
+    @Test
+    void eachDayIsShownAgainstTheTargetItHadThen() throws Exception {
+        String access = signUp("targets@example.com"); // 12 March; the protein target starts at 140 g
+        setProtein(access, 150);
+        setProtein(access, 155); // a second change the same day replaces the first
+        clock.set(LocalDate.of(2026, 3, 15).atStartOfDay(ZoneOffset.UTC).toInstant().plusSeconds(3600 * 12));
+        setProtein(access, 170);
+
+        String body = mockMvc.perform(get("/api/v1/nutrition/history").param("metric", "PROTEIN").param("period", "DAY")
+                        .header("Authorization", "Bearer " + access))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        Map<String, Double> byDay = new HashMap<>();
+        json.readTree(body).get("points").forEach(p -> byDay.put(p.get("start").asString(), p.get("dailyTarget").asDouble()));
+
+        assertThat(byDay.get("2026-03-11")).isEqualTo(140.0);
+        assertThat(byDay.get("2026-03-12")).isEqualTo(155.0);
+        assertThat(byDay.get("2026-03-14")).isEqualTo(155.0);
+        assertThat(byDay.get("2026-03-15")).isEqualTo(170.0);
+    }
+
+    @Test
+    void aPastDaysPointsAndViewKeepTheTargetItHadThen() throws Exception {
+        String access = signUp("points@example.com"); // 12 March
+        setProtein(access, 150);
+        logProtein(access, "2026-03-12", 150.0); // reaches 150 g: paid
+
+        clock.set(LocalDate.of(2026, 3, 15).atStartOfDay(ZoneOffset.UTC).toInstant().plusSeconds(3600 * 12));
+        setProtein(access, 200);
+        // Editing the 12th now: 151 g still reaches that day's 150 g, so nothing is taken back.
+        logProtein(access, "2026-03-12", 1.0);
+        assertThat(jdbc.queryForObject(
+                        "SELECT COALESCE(SUM(amount), 0) FROM points_entry WHERE rule_code = 'PROTEIN_TARGET'", Integer.class))
+                .isEqualTo(10);
+
+        String day = mockMvc.perform(get("/api/v1/protein/day").param("date", "2026-03-12")
+                        .header("Authorization", "Bearer " + access))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(json.readTree(day).get("targetG").asInt()).isEqualTo(150);
+    }
+
+    private String logProtein(String access, String date, double grams) throws Exception {
+        return mockMvc.perform(post("/api/v1/protein/logs")
+                        .header("Authorization", "Bearer " + access)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"date\":\"" + date + "\",\"foodName\":\"Whey\",\"grams\":" + grams + "}"))
+                .andExpect(status().is2xxSuccessful())
+                .andReturn().getResponse().getContentAsString();
+    }
+
+    private void setProtein(String access, int grams) throws Exception {
+        mockMvc.perform(put("/api/v1/protein/target")
+                        .header("Authorization", "Bearer " + access)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"targetG\":" + grams + "}"))
+                .andExpect(status().isOk());
     }
 }
