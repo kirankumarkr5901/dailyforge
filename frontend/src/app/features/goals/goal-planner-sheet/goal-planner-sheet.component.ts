@@ -14,7 +14,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
 import { GoalPlanDraft, GoalPlannerApi } from '../../../core/goal/goal-planner.api';
-import { LogicalDate } from '../../../core/time/logical-date';
+import { LogicalDate, plusDays } from '../../../core/time/logical-date';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfInputComponent } from '../../../shared/ui/df-input/df-input.component';
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
@@ -38,6 +38,8 @@ export class GoalPlannerSheetComponent {
   private readonly toasts = inject(ToastService);
 
   readonly open = input.required<boolean>();
+  /** The server's today: dates are counted from the app's day, never the phone's clock. */
+  readonly today = input<LogicalDate | null>(null);
   readonly closed = output<void>();
   /** A plan was added: the page reloads goals and plans. */
   readonly created = output<void>();
@@ -51,17 +53,21 @@ export class GoalPlannerSheetComponent {
   protected readonly keepHabits = signal<boolean[]>([]);
   protected readonly keepAdds = signal<boolean[]>([]);
 
-  protected readonly minDate = computed(() => isoDaysFromNow(7));
+  protected readonly minDate = computed(() => {
+    const today = this.today();
+    return today ? plusDays(today, 7) : '';
+  });
   protected readonly canDraft = computed(
-    () => this.request().trim().length > 3 && this.targetDate() >= this.minDate(),
+    () => !!this.today() && this.request().trim().length > 3 && this.targetDate() >= this.minDate(),
   );
 
   constructor() {
     effect(() => {
+      const today = this.today();
       if (this.open()) {
         untracked(() => {
           this.draft.set(null);
-          if (!this.targetDate()) this.targetDate.set(isoDaysFromNow(90));
+          if (!this.targetDate() && today) this.targetDate.set(plusDays(today, 90));
         });
       }
     });
@@ -141,12 +147,6 @@ export class GoalPlannerSheetComponent {
   protected days(n: number): string {
     return n >= 7 ? 'every day' : `${n} day${n === 1 ? '' : 's'} a week`;
   }
-}
-
-function isoDaysFromNow(days: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + days);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 function errorMessage(e: unknown): string | null {

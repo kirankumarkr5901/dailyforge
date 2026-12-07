@@ -114,6 +114,17 @@ public record Recurrence(
         return !date.isAfter(due.plusDays(windowDays() - 1L));
     }
 
+    /**
+     * The due date a push on {@code date} is for: {@code date} itself when it falls due
+     * then, the Saturday when {@code date} is the Sunday of a weekend reminder (a second
+     * nudge if Saturday's is still open, owner request), else null.
+     */
+    public LocalDate pushDueOn(LocalDate date) {
+        if (occursOn(date)) return date;
+        LocalDate before = date.minusDays(1);
+        return windowDays() == 2 && occursOn(before) ? before : null;
+    }
+
     /** Every due date after {@code after} (exclusive, may be null) up to {@code today}, oldest first. */
     public List<LocalDate> dueBetween(LocalDate after, LocalDate today) {
         LocalDate from = today.minusDays(LOOK_BACK_DAYS);

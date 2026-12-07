@@ -26,7 +26,8 @@ import org.springframework.transaction.event.TransactionalEventListener;
  * nudge: the reminders are held in memory and reloaded hourly and after every change,
  * and the minute tick only touches the database when one is actually due. A push missed
  * while the server slept still goes out within three hours, and is dropped after that.
- * A reminder already done (or skipped) isn't pushed.
+ * A reminder already done (or skipped) isn't pushed. A weekend reminder still open on
+ * Sunday gets a second push then, at the same time.
  */
 @Service
 public class ReminderPushService {
@@ -104,7 +105,8 @@ public class ReminderPushService {
             if (today.equals(handled.get(r.id()))) {
                 continue;
             }
-            if (!r.rule().occursOn(today)) {
+            LocalDate dueOn = r.rule().pushDueOn(today);
+            if (dueOn == null) {
                 handled.put(r.id(), today);
                 continue;
             }
@@ -117,21 +119,28 @@ public class ReminderPushService {
                 continue;
             }
             try {
-                send(r, today);
+                send(r, today, dueOn);
             } catch (Exception ex) {
                 log.warn("Reminder push {} failed: {}", r.id(), ex.toString());
             }
         }
     }
 
-    /** Sends once per reminder per day, unless it's switched off, already done, or skipped. */
-    boolean send(ReminderService.Reminder r, LocalDate today) {
+    /**
+     * Sends once per reminder per day, unless it's switched off, or the occurrence due on
+     * {@code dueOn} is already done or skipped. On a weekend reminder's Sunday, {@code dueOn}
+     * is the Saturday before, and the push says it's the last day.
+     */
+    boolean send(ReminderService.Reminder r, LocalDate today, LocalDate dueOn) {
         if (!identity.requireSettings(r.userId()).isFeatureEnabled("REMINDERS")
-                || reminders.handled(r.id(), today)
+                || reminders.handled(r.id(), dueOn)
                 || !reminders.claimPush(r.id(), today)) {
             return false;
         }
         String body = r.notes() == null ? r.rule().describe() : r.notes();
+        if (!dueOn.equals(today)) {
+            body = "Last day this weekend. " + body;
+        }
         return sender.send(
                         r.userId(),
                         new PushSender.Message(r.title(), body, "dailyforge-reminder-" + r.id(), "/reminders"),

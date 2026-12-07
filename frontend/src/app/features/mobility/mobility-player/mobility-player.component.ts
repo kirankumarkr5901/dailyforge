@@ -20,7 +20,7 @@ import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.compon
 import { spokenName } from './spoken-name';
 
 const VOICE_KEY = 'df.mobility.voice';
-/** Seconds between moves to switch sides or get into position (owner request). */
+/** Seconds before the first move and between moves, to get into position (owner request). */
 const SWITCH_SECONDS = 5;
 
 /**
@@ -77,13 +77,25 @@ export class MobilityPlayerComponent {
   private timer: ReturnType<typeof setInterval> | null = null;
   private audio: AudioContext | null = null;
   private lastFocus: HTMLElement | null = null;
+  /** Keeps the screen on while a flow plays, so the phone doesn't lock mid-stretch. */
+  private wakeLock: WakeLockSentinel | null = null;
 
   constructor() {
     effect(() => {
       const flow = this.flow();
       untracked(() => (flow ? this.start() : this.stop()));
     });
-    inject(DestroyRef).onDestroy(() => this.stop());
+    // The browser drops the wake lock whenever the page is hidden; take it back on return.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && this.flow() && !this.finished()) {
+        void this.keepAwake();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    inject(DestroyRef).onDestroy(() => {
+      document.removeEventListener('visibilitychange', onVisible);
+      this.stop();
+    });
   }
 
   private start(): void {
@@ -91,8 +103,10 @@ export class MobilityPlayerComponent {
     this.finished.set(false);
     this.saveFailed.set(false);
     this.paused.set(false);
-    this.load(0);
-    this.beep(660, 0.15);
+    // A "Get ready" countdown before the first move too, to get into position (owner
+    // request); its end beeps and starts the move, like every switch.
+    this.loadSwitch(0);
+    void this.keepAwake();
     this.announce(0);
     this.stopTimer();
     this.timer = setInterval(() => this.tick(), 250);
@@ -101,6 +115,7 @@ export class MobilityPlayerComponent {
 
   private stop(): void {
     this.stopTimer();
+    this.letSleep();
     this.silence();
     this.lastFocus?.focus?.();
     this.lastFocus = null;
@@ -161,6 +176,7 @@ export class MobilityPlayerComponent {
   private async finish(): Promise<void> {
     this.finished.set(true);
     this.stopTimer();
+    this.letSleep();
     this.beep(990, 0.35);
     this.say('Flow done. Nice work.', 400);
     try {
@@ -244,6 +260,30 @@ export class MobilityPlayerComponent {
 
   protected close(): void {
     if (this.flow()) this.closed.emit();
+  }
+
+  private async keepAwake(): Promise<void> {
+    if (this.wakeLock || !('wakeLock' in navigator)) return;
+    try {
+      const lock = await navigator.wakeLock.request('screen');
+      // The flow may have closed while the request was pending.
+      if (!this.flow() || this.finished()) {
+        void lock.release();
+        return;
+      }
+      this.wakeLock = lock;
+      lock.addEventListener('release', () => {
+        if (this.wakeLock === lock) this.wakeLock = null;
+      });
+    } catch {
+      // Refused (battery saver, or not allowed): the flow still plays; the screen may lock.
+    }
+  }
+
+  private letSleep(): void {
+    const lock = this.wakeLock;
+    this.wakeLock = null;
+    lock?.release().catch(() => undefined);
   }
 
   private beep(freq: number, seconds: number): void {

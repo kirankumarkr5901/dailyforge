@@ -53,6 +53,21 @@ class RecurrenceTest {
     }
 
     @Test
+    void aWeekendReminderIsPushedOnSaturdayAndAgainOnSundayForSaturday() {
+        Recurrence r = nth(2, Recurrence.WEEKEND);
+        LocalDate sat = LocalDate.of(2026, 12, 12);
+
+        assertThat(r.pushDueOn(sat)).isEqualTo(sat);
+        assertThat(r.pushDueOn(sat.plusDays(1))).isEqualTo(sat);
+        assertThat(r.pushDueOn(sat.plusDays(2))).isNull();
+        assertThat(r.pushDueOn(sat.minusDays(1))).isNull();
+        // Any other kind is pushed only on its own day.
+        Recurrence sunday = days(0b100_0000, 1);
+        assertThat(sunday.pushDueOn(SUN)).isEqualTo(SUN);
+        assertThat(sunday.pushDueOn(SUN.plusDays(1))).isNull();
+    }
+
+    @Test
     void theLastFridayIsTheFridayWithNoneAfterIt() {
         Recurrence r = nth(Recurrence.LAST, 5);
         assertThat(r.occursOn(LocalDate.of(2026, 12, 25))).isTrue();
