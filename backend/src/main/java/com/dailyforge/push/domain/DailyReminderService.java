@@ -25,7 +25,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -167,9 +166,9 @@ public class DailyReminderService {
     /** Claims the day (so a restart never sends twice), then sends only if something is open. */
     @Transactional
     public boolean sendIfOpen(UUID userId, LocalDate today) {
-        try {
-            jdbc.update("INSERT INTO reminder_sent (user_id, sent_on) VALUES (?, ?)", userId, Date.valueOf(today));
-        } catch (DuplicateKeyException already) {
+        // ON CONFLICT, not a caught error: on PostgreSQL a failed INSERT aborts the transaction.
+        if (jdbc.update("INSERT INTO reminder_sent (user_id, sent_on) VALUES (?, ?) ON CONFLICT DO NOTHING",
+                userId, Date.valueOf(today)) == 0) {
             return false;
         }
         String body = openItems(userId, today);
