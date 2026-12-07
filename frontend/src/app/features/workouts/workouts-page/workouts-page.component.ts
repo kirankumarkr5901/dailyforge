@@ -9,14 +9,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import {
-  LucideAngularModule,
-  Plus,
-  Settings2,
-  Target,
-  TimerReset,
-  StretchHorizontal,
-} from 'lucide-angular';
+import { LucideAngularModule, Plus, Settings2, Target, TimerReset } from 'lucide-angular';
 import { WorkoutCoachComponent } from '../workout-coach/workout-coach.component';
 import { muscleLabel } from '../muscle-groups';
 import { ExerciseMeasure } from '../../../core/workouts/measure';
@@ -32,8 +25,6 @@ import { Celebration, PointsCategory } from '../../../core/points/points.types';
 import { monthsAgoStart } from '../../../core/time/calendar-grid';
 import { LogicalDate } from '../../../core/time/logical-date';
 import { WorkoutsApi } from '../../../core/workouts/workouts.api';
-import { MobilityApi, MobilityCompletion, MobilityFlow } from '../../../core/mobility/mobility.api';
-import { MobilityPlayerComponent } from '../../mobility/mobility-player/mobility-player.component';
 import {
   Equipment,
   ExerciseBoardEntry,
@@ -148,7 +139,6 @@ function workSeconds(e: ExerciseBoardEntry): number {
     LogSetSheetComponent,
     PlanManagerSheetComponent,
     ExerciseTargetsSheetComponent,
-    MobilityPlayerComponent,
     DfSwitchComponent,
     RestTimerComponent,
   ],
@@ -208,10 +198,6 @@ export class WorkoutsPageComponent {
         : `No signal. ${count} sets saved on this phone; they send when you are back online.`,
     );
   }
-  private readonly mobility = inject(MobilityApi);
-  protected readonly warmupFlow = signal<MobilityFlow | null>(null);
-  protected readonly warmupLoading = signal(false);
-  protected readonly warmupIcon = StretchHorizontal;
   protected readonly todayDate = signal<LogicalDate | null>(null);
   protected readonly viewedDate = signal<LogicalDate | null>(null);
   protected readonly selectedPlanId = signal<string | null>(null);
@@ -662,29 +648,6 @@ export class WorkoutsPageComponent {
   protected async completeExercise(entry: ExerciseBoardEntry): Promise<void> {
     this.restTimer.start();
     await this.setCompletion(entry, new Date().toISOString());
-  }
-
-  /** Plays the Daily Warm-up flow over the board. */
-  protected async playWarmup(): Promise<void> {
-    this.warmupLoading.set(true);
-    try {
-      const board = await firstValueFrom(this.mobility.board());
-      this.warmupFlow.set(board.flows.find((f) => f.code === 'WARMUP') ?? null);
-    } catch {
-      this.toasts.show('Could not load the warm-up. Check your connection.', { tone: 'penalty' });
-    } finally {
-      this.warmupLoading.set(false);
-    }
-  }
-
-  protected onWarmupDone(result: MobilityCompletion): void {
-    this.points.applyEnvelope(result.points);
-    if (result.points.delta > 0) {
-      this.toasts.show(`Warm-up done! +${result.points.delta} pts`, {
-        tone: 'earned',
-        heatStep: 1,
-      });
-    }
   }
 
   protected openTargets(entry: ExerciseBoardEntry): void {

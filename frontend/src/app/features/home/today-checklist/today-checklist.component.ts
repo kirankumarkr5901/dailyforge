@@ -127,12 +127,20 @@ export class TodayChecklistComponent {
       });
     }
 
-    if (skills.status === 'fulfilled' && this.session.featureEnabled('SKILLS')) {
+    // No row once every skill has been removed: nothing could tick it.
+    if (
+      skills.status === 'fulfilled' &&
+      this.session.featureEnabled('SKILLS') &&
+      skills.value.skills.length > 0
+    ) {
       const doneSkills = skills.value.skills.filter((s) => s.doneOnDate).length;
       items.push({
         key: 'skills',
         label: 'Skill block',
-        detail: doneSkills > 0 ? `${doneSkills} done today` : 'Handstand, crow + L-sit or flips',
+        detail:
+          doneSkills > 0
+            ? `${doneSkills} done today`
+            : skillNames(skills.value.skills.map((s) => s.name)),
         done: doneSkills > 0,
         link: '/skills',
       });
@@ -185,4 +193,10 @@ export class TodayChecklistComponent {
       this.busy.set(null);
     }
   }
+}
+
+/** "Handstand", "Handstand or Flip prep", "Handstand, Crow + L-sit or Flip prep". */
+function skillNames(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? '';
+  return `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`;
 }
