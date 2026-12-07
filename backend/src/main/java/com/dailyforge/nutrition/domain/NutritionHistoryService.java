@@ -50,8 +50,15 @@ public class NutritionHistoryService {
     private final DayService dayService;
     private final IdentityService identity;
     private final ProteinService protein;
+    private final TargetHistoryService targetHistory;
 
-    public NutritionHistoryService(JdbcTemplate jdbc, DayService dayService, IdentityService identity, ProteinService protein) {
+    public NutritionHistoryService(
+            JdbcTemplate jdbc,
+            DayService dayService,
+            IdentityService identity,
+            ProteinService protein,
+            TargetHistoryService targetHistory) {
+        this.targetHistory = targetHistory;
         this.jdbc = jdbc;
         this.dayService = dayService;
         this.identity = identity;
@@ -142,9 +149,12 @@ public class NutritionHistoryService {
             case WATER -> settings.getWaterTargetMl();
             case STEPS -> identity.requireSettings(userId).getStepsTarget();
         };
+        // Each day gets the target it had then; before any recorded change, the current one.
+        java.util.NavigableMap<LocalDate, Integer> changes = targetHistory.changes(userId, metric);
         Map<LocalDate, Double> out = new HashMap<>();
         for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
-            out.put(d, base);
+            Map.Entry<LocalDate, Integer> then = changes.floorEntry(d);
+            out.put(d, then == null ? base : then.getValue());
         }
         if (metric == Metric.CALORIES) {
             // Diet-break days are judged against maintenance.

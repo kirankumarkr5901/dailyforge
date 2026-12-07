@@ -3,6 +3,7 @@ package com.dailyforge.export;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -119,5 +120,34 @@ class ExportAndDietBreakIntegrationTest {
                         .andExpect(jsonPath("$.points").isArray());
             }
         }
+    }
+
+    @Test
+    void eachDayIsShownAgainstTheTargetItHadThen() throws Exception {
+        String access = signUp("targets@example.com"); // 12 March; the protein target starts at 140 g
+        setProtein(access, 150);
+        setProtein(access, 155); // a second change the same day replaces the first
+        clock.set(LocalDate.of(2026, 3, 15).atStartOfDay(ZoneOffset.UTC).toInstant().plusSeconds(3600 * 12));
+        setProtein(access, 170);
+
+        String body = mockMvc.perform(get("/api/v1/nutrition/history").param("metric", "PROTEIN").param("period", "DAY")
+                        .header("Authorization", "Bearer " + access))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        Map<String, Double> byDay = new HashMap<>();
+        json.readTree(body).get("points").forEach(p -> byDay.put(p.get("start").asString(), p.get("dailyTarget").asDouble()));
+
+        assertThat(byDay.get("2026-03-11")).isEqualTo(140.0);
+        assertThat(byDay.get("2026-03-12")).isEqualTo(155.0);
+        assertThat(byDay.get("2026-03-14")).isEqualTo(155.0);
+        assertThat(byDay.get("2026-03-15")).isEqualTo(170.0);
+    }
+
+    private void setProtein(String access, int grams) throws Exception {
+        mockMvc.perform(put("/api/v1/protein/target")
+                        .header("Authorization", "Bearer " + access)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"targetG\":" + grams + "}"))
+                .andExpect(status().isOk());
     }
 }

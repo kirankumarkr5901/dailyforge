@@ -119,6 +119,8 @@ public class ProteinService {
     private final org.springframework.jdbc.core.JdbcTemplate jdbc;
     private final DietBreakBudget dietBreaks;
 
+    private final TargetHistoryService targetHistory;
+
     public ProteinService(
             NutritionSettingsRepository settingsRepo,
             ProteinFoodRepository foods,
@@ -128,8 +130,10 @@ public class ProteinService {
             DayService dayService,
             IdentityService identity,
             org.springframework.jdbc.core.JdbcTemplate jdbc,
-            DietBreakBudget dietBreaks) {
+            DietBreakBudget dietBreaks,
+            TargetHistoryService targetHistory) {
         this.dietBreaks = dietBreaks;
+        this.targetHistory = targetHistory;
         this.settingsRepo = settingsRepo;
         this.foods = foods;
         this.logs = logs;
@@ -327,6 +331,16 @@ public class ProteinService {
             throw ApiException.outOfRange("fatTargetG", "Pick a fat target between 10 and 300 g.");
         }
         NutritionSettings settings = settings(userId);
+        // Kept by date, so the history shows each day against its own target.
+        if (targetG != null) {
+            targetHistory.record(userId, NutritionHistoryService.Metric.PROTEIN, settings.getProteinTargetG(), targetG);
+        }
+        if (calorieBudget != null) {
+            targetHistory.record(userId, NutritionHistoryService.Metric.CALORIES, settings.getCalorieBudget(), calorieBudget);
+        }
+        if (waterTargetMl != null) {
+            targetHistory.record(userId, NutritionHistoryService.Metric.WATER, settings.getWaterTargetMl(), waterTargetMl);
+        }
         if (targetG != null) settings.setProteinTargetG(targetG);
         if (calorieBudget != null) settings.setCalorieBudget(calorieBudget);
         if (fatTargetG != null) settings.setFatTargetG(fatTargetG);

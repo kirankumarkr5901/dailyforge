@@ -35,11 +35,15 @@ public class MeController {
     private final CurrentUser currentUser;
     private final DayService dayService;
 
+    private final com.dailyforge.nutrition.domain.TargetHistoryService targetHistory;
+
     public MeController(
             IdentityService identity,
             UserSettingsRepository settingsRepository,
             CurrentUser currentUser,
-            DayService dayService) {
+            DayService dayService,
+            com.dailyforge.nutrition.domain.TargetHistoryService targetHistory) {
+        this.targetHistory = targetHistory;
         this.identity = identity;
         this.settingsRepository = settingsRepository;
         this.currentUser = currentUser;
@@ -117,6 +121,11 @@ public class MeController {
             if (request.stepsTarget() < 1000 || request.stepsTarget() > 50_000) {
                 throw ApiException.outOfRange("stepsTarget", "Pick a steps target between 1,000 and 50,000.");
             }
+            targetHistory.record(
+                    settings.getUserId(),
+                    com.dailyforge.nutrition.domain.NutritionHistoryService.Metric.STEPS,
+                    settings.getStepsTarget(),
+                    request.stepsTarget());
             settings.setStepsTarget(request.stepsTarget());
         }
 
