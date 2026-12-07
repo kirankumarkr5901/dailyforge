@@ -51,6 +51,12 @@ public class TargetHistoryService {
         }
     }
 
+    /** The target {@code metric} had on {@code date}: {@code current} if it never changed. */
+    public int targetOn(UUID userId, Metric metric, LocalDate date, int current) {
+        var then = changes(userId, metric).floorEntry(date);
+        return then == null ? current : then.getValue();
+    }
+
     /** The target from each change on, oldest first; empty if it never changed. */
     public NavigableMap<LocalDate, Integer> changes(UUID userId, Metric metric) {
         NavigableMap<LocalDate, Integer> out = new TreeMap<>();

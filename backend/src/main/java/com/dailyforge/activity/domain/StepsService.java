@@ -47,12 +47,16 @@ public class StepsService {
     private final DayService days;
     private final IdentityService identity;
 
+    private final com.dailyforge.nutrition.domain.TargetHistoryService targetHistory;
+
     public StepsService(
             JdbcTemplate jdbc,
             PointsService points,
             PointsRuleConfigService ruleConfigs,
             DayService days,
-            IdentityService identity) {
+            IdentityService identity,
+            com.dailyforge.nutrition.domain.TargetHistoryService targetHistory) {
+        this.targetHistory = targetHistory;
         this.jdbc = jdbc;
         this.points = points;
         this.ruleConfigs = ruleConfigs;
@@ -64,14 +68,15 @@ public class StepsService {
         return days.today(days.zoneOf(identity.requireSettings(userId).getTimeZone()));
     }
 
-    /** The person's own target (Settings), 8,000 unless changed. */
-    int target(UUID userId) {
-        return identity.requireSettings(userId).getStepsTarget();
+    /** The person's own target (Settings), 8,000 unless changed, as it was on {@code date}. */
+    int target(UUID userId, LocalDate date) {
+        return targetHistory.targetOn(userId, com.dailyforge.nutrition.domain.NutritionHistoryService.Metric.STEPS, date,
+                identity.requireSettings(userId).getStepsTarget());
     }
 
     @Transactional(readOnly = true)
     public Day get(UUID userId, LocalDate date) {
-        return new Day(date, steps(userId, date), target(userId), inWindow(date, today(userId)));
+        return new Day(date, steps(userId, date), target(userId, date), inWindow(date, today(userId)));
     }
 
     /** Today and yesterday can earn the target's points (owner decision); older days can't. */
@@ -107,7 +112,7 @@ public class StepsService {
             throw ApiException.outOfRange("steps", "Steps go from 0 to 100,000.");
         }
         Timestamp now = Timestamp.from(Instant.now());
-        int target = target(userId);
+        int target = target(userId, date);
         boolean reached = steps >= target;
         // reached_on: the first day the count was at the target; cleared when it drops below.
         String update = "UPDATE daily_steps SET steps = ?, updated_at = ?, "
@@ -134,8 +139,13 @@ public class StepsService {
 
         private final JdbcTemplate jdbc;
         private final PointsRuleConfigService ruleConfigs;
+        private final com.dailyforge.nutrition.domain.TargetHistoryService targetHistory;
 
-        public StepsDayCalculator(JdbcTemplate jdbc, PointsRuleConfigService ruleConfigs) {
+        public StepsDayCalculator(
+                JdbcTemplate jdbc,
+                PointsRuleConfigService ruleConfigs,
+                com.dailyforge.nutrition.domain.TargetHistoryService targetHistory) {
+            this.targetHistory = targetHistory;
             this.jdbc = jdbc;
             this.ruleConfigs = ruleConfigs;
         }
@@ -160,7 +170,10 @@ public class StepsService {
             int amount = config.enabled() ? config.getInt("points") : 0;
             List<Integer> own = jdbc.queryForList(
                     "SELECT steps_target FROM user_settings WHERE user_id = ?", Integer.class, scope.userId());
-            int target = own.isEmpty() ? DEFAULT_TARGET : own.get(0);
+            // The target the day had then, not today's.
+            int target = targetHistory.targetOn(scope.userId(),
+                    com.dailyforge.nutrition.domain.NutritionHistoryService.Metric.STEPS, scope.date(),
+                    own.isEmpty() ? DEFAULT_TARGET : own.get(0));
             if (amount <= 0) {
                 return List.of();
             }

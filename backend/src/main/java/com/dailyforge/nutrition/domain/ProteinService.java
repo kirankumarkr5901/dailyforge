@@ -190,12 +190,14 @@ public class ProteinService {
     public Day day(UUID userId, LocalDate date) {
         NutritionSettings settings = settings(userId);
         List<ProteinLog> dayLogs = logs.findAllByUserIdAndOccurredOnOrderByCreatedAtAsc(userId, date);
+        // A past day shows the targets it had then (owner request).
         return new Day(
                 date,
-                settings.getProteinTargetG(),
+                targetHistory.targetOn(userId, NutritionHistoryService.Metric.PROTEIN, date, settings.getProteinTargetG()),
                 round2(dayLogs.stream().mapToDouble(ProteinLog::getGrams).sum()),
                 // A diet break's day shows maintenance as its budget.
-                dietBreaks.budgetFor(userId, date, settings.getCalorieBudget()),
+                dietBreaks.budgetFor(userId, date, targetHistory.targetOn(
+                        userId, NutritionHistoryService.Metric.CALORIES, date, settings.getCalorieBudget())),
                 dayLogs.stream().mapToInt(ProteinLog::getKcal).sum(),
                 settings.getFatTargetG(),
                 round2(dayLogs.stream().mapToDouble(ProteinLog::getFatG).sum()),
@@ -205,7 +207,7 @@ public class ProteinService {
                 round2(dayLogs.stream().mapToDouble(ProteinLog::getFiberG).sum()),
                 settings.getSugarLimitG(),
                 round2(dayLogs.stream().mapToDouble(ProteinLog::getSugarG).sum()),
-                settings.getWaterTargetMl(),
+                targetHistory.targetOn(userId, NutritionHistoryService.Metric.WATER, date, settings.getWaterTargetMl()),
                 waterMl(userId, date),
                 dayLogs,
                 foods.findAllByUserIdOrderBySortOrderAscNameAsc(userId));

@@ -24,9 +24,14 @@ public class WaterDayReconciliationCalculator implements ReconciliationCalculato
     private final JdbcTemplate jdbc;
     private final NutritionSettingsRepository settings;
     private final PointsRuleConfigService ruleConfigs;
+    private final TargetHistoryService targetHistory;
 
     public WaterDayReconciliationCalculator(
-            JdbcTemplate jdbc, NutritionSettingsRepository settings, PointsRuleConfigService ruleConfigs) {
+            JdbcTemplate jdbc,
+            NutritionSettingsRepository settings,
+            PointsRuleConfigService ruleConfigs,
+            TargetHistoryService targetHistory) {
+        this.targetHistory = targetHistory;
         this.jdbc = jdbc;
         this.settings = settings;
         this.ruleConfigs = ruleConfigs;
@@ -53,9 +58,11 @@ public class WaterDayReconciliationCalculator implements ReconciliationCalculato
         if (amount <= 0) {
             return List.of();
         }
-        int target = settings.findById(scope.userId())
-                .map(NutritionSettings::getWaterTargetMl)
-                .orElse(NutritionSettings.DEFAULT_WATER_TARGET_ML);
+        // The target the day had then, not today's.
+        int target = targetHistory.targetOn(scope.userId(), NutritionHistoryService.Metric.WATER, scope.date(),
+                settings.findById(scope.userId())
+                        .map(NutritionSettings::getWaterTargetMl)
+                        .orElse(NutritionSettings.DEFAULT_WATER_TARGET_ML));
         List<Integer> ml = jdbc.queryForList(
                 "SELECT ml FROM water_log WHERE user_id = ? AND occurred_on = ?", Integer.class, scope.userId(), scope.date());
         if (ml.isEmpty() || ml.get(0) < target) {

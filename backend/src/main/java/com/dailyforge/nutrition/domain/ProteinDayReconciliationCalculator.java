@@ -27,9 +27,14 @@ public class ProteinDayReconciliationCalculator implements ReconciliationCalcula
     private final ProteinLogRepository logs;
     private final NutritionSettingsRepository settings;
     private final PointsRuleConfigService ruleConfigs;
+    private final TargetHistoryService targetHistory;
 
     public ProteinDayReconciliationCalculator(
-            ProteinLogRepository logs, NutritionSettingsRepository settings, PointsRuleConfigService ruleConfigs) {
+            ProteinLogRepository logs,
+            NutritionSettingsRepository settings,
+            PointsRuleConfigService ruleConfigs,
+            TargetHistoryService targetHistory) {
+        this.targetHistory = targetHistory;
         this.logs = logs;
         this.settings = settings;
         this.ruleConfigs = ruleConfigs;
@@ -56,9 +61,11 @@ public class ProteinDayReconciliationCalculator implements ReconciliationCalcula
         if (!config.enabled()) {
             return List.of();
         }
-        int target = settings.findById(scope.userId())
-                .map(NutritionSettings::getProteinTargetG)
-                .orElse(NutritionSettings.DEFAULT_TARGET_G);
+        // The target the day had then, not today's.
+        int target = targetHistory.targetOn(scope.userId(), NutritionHistoryService.Metric.PROTEIN, scope.date(),
+                settings.findById(scope.userId())
+                        .map(NutritionSettings::getProteinTargetG)
+                        .orElse(NutritionSettings.DEFAULT_TARGET_G));
         double total = logs.findAllByUserIdAndOccurredOnOrderByCreatedAtAsc(scope.userId(), scope.date()).stream()
                 .mapToDouble(ProteinLog::getGrams)
                 .sum();

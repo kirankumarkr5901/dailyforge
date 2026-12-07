@@ -41,6 +41,8 @@ public class WeekReviewService {
 
     private final com.dailyforge.nutrition.domain.DietBreakBudget dietBreaks;
 
+    private final com.dailyforge.nutrition.domain.TargetHistoryService targetHistory;
+
     public WeekReviewService(
             WorkoutSetRepository sets,
             RunService runs,
@@ -51,7 +53,9 @@ public class WeekReviewService {
             DailySummaryService summaries,
             DayService dayService,
             IdentityService identity,
-            com.dailyforge.nutrition.domain.DietBreakBudget dietBreaks) {
+            com.dailyforge.nutrition.domain.DietBreakBudget dietBreaks,
+            com.dailyforge.nutrition.domain.TargetHistoryService targetHistory) {
+        this.targetHistory = targetHistory;
         this.dietBreaks = dietBreaks;
         this.sets = sets;
         this.runs = runs;
@@ -107,9 +111,16 @@ public class WeekReviewService {
         if (targets != null) {
             for (var dayEntry : byDay.entrySet()) {
                 List<ProteinLog> day = dayEntry.getValue();
-                int budget = dietBreaks.budgetFor(userId, dayEntry.getKey(), targets.getCalorieBudget());
+                // Each day against the targets it had then.
+                LocalDate date = dayEntry.getKey();
+                int budget = dietBreaks.budgetFor(userId, date, targetHistory.targetOn(
+                        userId, com.dailyforge.nutrition.domain.NutritionHistoryService.Metric.CALORIES, date,
+                        targets.getCalorieBudget()));
+                int proteinTarget = targetHistory.targetOn(
+                        userId, com.dailyforge.nutrition.domain.NutritionHistoryService.Metric.PROTEIN, date,
+                        targets.getProteinTargetG());
                 if (day.stream().mapToInt(ProteinLog::getKcal).sum() <= budget) within++;
-                if (day.stream().mapToDouble(ProteinLog::getGrams).sum() >= targets.getProteinTargetG()) proteinHit++;
+                if (day.stream().mapToDouble(ProteinLog::getGrams).sum() >= proteinTarget) proteinHit++;
             }
         }
 
