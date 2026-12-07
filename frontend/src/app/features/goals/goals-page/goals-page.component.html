@@ -113,7 +113,7 @@
               </button>
             }
             @if (planFor(goal.id); as plan) {
-              <df-goal-milestones [plan]="plan" (changed)="goalPlans.set($event)" />
+              <df-goal-milestones [plan]="plan" [today]="todayDate()" (changed)="goalPlans.set($event)" />
             }
           </df-card>
         }
@@ -156,7 +156,7 @@
   }
 }
 
-<df-goal-planner-sheet [open]="plannerOpen()" (closed)="plannerOpen.set(false)" (created)="onPlanned()" />
+<df-goal-planner-sheet [open]="plannerOpen()" [today]="todayDate()" (closed)="plannerOpen.set(false)" (created)="onPlanned()" />
 
 <df-goal-form-sheet
   [open]="formOpen()"

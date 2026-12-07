@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input, output, signal } fro
 import { firstValueFrom } from 'rxjs';
 
 import { GoalPlan, GoalPlannerApi } from '../../../core/goal/goal-planner.api';
+import { LogicalDate } from '../../../core/time/logical-date';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 
@@ -21,6 +22,8 @@ export class GoalMilestonesComponent {
   private readonly toasts = inject(ToastService);
 
   readonly plan = input.required<GoalPlan>();
+  /** The server's today; overdue is judged by the app's day, never the phone's clock. */
+  readonly today = input<LogicalDate | null>(null);
   /** Every plan, as the server now has them. */
   readonly changed = output<GoalPlan[]>();
 
@@ -55,8 +58,7 @@ export class GoalMilestonesComponent {
   }
 
   protected overdue(date: string, doneOn: string | null): boolean {
-    const today = new Date();
-    const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-    return !doneOn && date < iso;
+    const today = this.today();
+    return !doneOn && !!today && date < today;
   }
 }
