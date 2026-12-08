@@ -70,6 +70,19 @@ class WorkoutCompletionTest {
         session = setService.getOrCreateSession(user, TODAY, plan.getId(), 1);
     }
 
+    @Autowired private com.dailyforge.workout.repo.WorkoutExerciseCompletionRepository completionRows;
+
+    /** A second tap racing the first: skipped, not an error that would abort PostgreSQL's transaction. */
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void aSecondMarkOfTheSameExerciseIsSkippedNotAnError() {
+        var now = java.time.Instant.now();
+        assertThat(completionRows.insertIfAbsent(UUID.randomUUID(), session.getId(), exerciseId, now)).isEqualTo(1);
+        assertThat(completionRows.insertIfAbsent(UUID.randomUUID(), session.getId(), exerciseId, now)).isZero();
+        completions.markComplete(session.getId(), exerciseId, user);
+        assertThat(completionRows.findAllBySessionId(session.getId())).hasSize(1);
+    }
+
     private WorkoutBoardService.BoardExercise entry() {
         return board.board(user, session).stream()
                 .filter(be -> be.exercise().getId().equals(exerciseId))

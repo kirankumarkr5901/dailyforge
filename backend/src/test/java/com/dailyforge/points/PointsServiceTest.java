@@ -45,6 +45,26 @@ class PointsServiceTest {
                 userId, LocalDate.of(2026, 3, 12), PointsCategory.HABIT, "HABIT_BASE", amount, "Read", key);
     }
 
+    /** Two writes racing on one key: the second is skipped, not an error that would abort PostgreSQL's transaction. */
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void aSecondWriteOfTheSameKeyOrCacheIsSkippedNotAnError() {
+        UUID user = TestUsers.create(users, settings);
+        var first = com.dailyforge.points.domain.PointsEntry.create(
+                user, LocalDate.of(2026, 3, 12), PointsCategory.HABIT, "HABIT_BASE", 12, null, null, null, "Read", "race");
+        var second = com.dailyforge.points.domain.PointsEntry.create(
+                user, LocalDate.of(2026, 3, 12), PointsCategory.HABIT, "HABIT_BASE", 12, null, null, null, "Read", "race");
+        assertThat(entries.insertIfAbsent(first)).isEqualTo(1);
+        assertThat(entries.insertIfAbsent(second)).isZero();
+        assertThat(caches.createIfAbsent(user, java.time.Instant.now())).isEqualTo(1);
+        assertThat(caches.createIfAbsent(user, java.time.Instant.now())).isZero();
+
+        // The award that lost the race replays the winner's entry.
+        points.award(habitAward(user, 12, "race"));
+        assertThat(entries.countForUser(user)).isEqualTo(1);
+        assertThat(entries.sumAmountForUser(user)).isEqualTo(12);
+    }
+
     @Test
     void awardingWritesOneEntryAndUpdatesTheCacheInStep() {
         UUID user = TestUsers.create(users, settings);

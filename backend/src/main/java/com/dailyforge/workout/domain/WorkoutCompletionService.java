@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,12 +65,9 @@ public class WorkoutCompletionService {
     public PointsResult markComplete(UUID sessionId, UUID exerciseId, UUID userId) {
         WorkoutSession session = requireOwnedSession(sessionId, userId);
         if (completions.findBySessionIdAndExerciseId(sessionId, exerciseId).isEmpty()) {
-            try {
-                completions.saveAndFlush(WorkoutExerciseCompletion.create(sessionId, exerciseId, Instant.now()));
-            } catch (DataIntegrityViolationException raced) {
-                // Two taps arrived together; the loser here is the winner of an idempotent
-                // retry, exactly as in the points engine's own award path.
-            }
+            // Two taps can arrive together: the second insert is skipped, not an error, which
+            // on PostgreSQL would abort the transaction and fail the request.
+            completions.insertIfAbsent(UUID.randomUUID(), sessionId, exerciseId, Instant.now());
         }
         return checkSessionComplete(session);
     }
