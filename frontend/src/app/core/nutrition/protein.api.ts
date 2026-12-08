@@ -6,10 +6,8 @@ import { LogicalDate } from '../time/logical-date';
 import {
   BarcodeProduct,
   Meal,
-  MealIdea,
   MealItem,
   MealPhotoDish,
-  ProteinSuggestion,
   NutritionAmounts,
   ProteinDay,
   ProteinDayWrite,
@@ -43,23 +41,6 @@ export class ProteinApi {
   /** Whether "Snap a meal" is set up on the server (it needs a Gemini key). */
   mealPhotoStatus(): Observable<{ enabled: boolean }> {
     return this.http.get<{ enabled: boolean }>(`${this.base}/protein/meal-photo`);
-  }
-
-  /** Two or three options that fit what's left of the day's protein and calories. */
-  /** `exclude`: what was already shown, so asking again brings new ideas. */
-  suggestions(
-    date: LogicalDate,
-    exclude: string[] = [],
-  ): Observable<{ suggestions: ProteinSuggestion[] }> {
-    return this.http.post<{ suggestions: ProteinSuggestion[] }>(
-      `${this.base}/protein/suggestions`,
-      { date, exclude },
-    );
-  }
-
-  /** "Fill my day": one meal that closes today's protein, fiber and calorie gaps. */
-  fillDay(date: LogicalDate, exclude: string[] = []): Observable<MealIdea> {
-    return this.http.post<MealIdea>(`${this.base}/protein/fill-day`, { date, exclude });
   }
 
   /** What the user ate, in their own words; the answer is estimates, nothing is logged. */

@@ -47,9 +47,6 @@
           ></span>
         </div>
         <p class="nutrition__message" aria-live="polite">{{ message() }}</p>
-        @if (mealPhotoEnabled()) {
-          <df-protein-tips [date]="d.date" [reached]="reached()" (logged)="onScanned($event)" />
-        }
       </div>
 
       @if (calories(); as c) {

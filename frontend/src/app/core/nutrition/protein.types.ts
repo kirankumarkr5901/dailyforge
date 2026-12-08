@@ -43,26 +43,6 @@ export interface MealPhotoDish {
   note?: string;
 }
 
-/** "What should I eat to hit protein?": `foodId` is set when it's one of the user's foods. */
-export interface ProteinSuggestion {
-  name: string;
-  foodId: string | null;
-  why: string;
-  proteinG: number;
-  kcal: number;
-  fatG: number;
-  carbsG: number;
-  fiberG: number;
-  sugarG: number;
-}
-
-/** "Fill my day": one meal of 1-4 items that closes today's gaps together. */
-export interface MealIdea {
-  title: string;
-  why: string;
-  items: ProteinSuggestion[];
-}
-
 export interface NutritionAmounts {
   grams: number;
   kcal: number;
