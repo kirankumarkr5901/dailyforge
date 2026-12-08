@@ -78,7 +78,7 @@ import { litres } from '../../../core/nutrition/litres';
 })
 export class NutritionPageComponent {
   private readonly api = inject(ProteinApi);
-  private readonly ai = inject(AiStatusService);
+  protected readonly ai = inject(AiStatusService);
   private readonly toasts = inject(ToastService);
   private readonly points = inject(PointsStore);
   private readonly sync = inject(SyncStore);
