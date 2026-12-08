@@ -26,7 +26,6 @@ import {
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
 import { BarcodeScannerComponent } from '../barcode-scanner/barcode-scanner.component';
 import { FoodListComponent } from '../food-list/food-list.component';
-import { ProteinTipsComponent } from '../protein-tips/protein-tips.component';
 import { CalorieSuggestionComponent } from '../calorie-suggestion/calorie-suggestion.component';
 import { DietBreakComponent } from '../diet-break/diet-break.component';
 import { NutritionHistoryComponent } from '../nutrition-history/nutrition-history.component';
@@ -67,7 +66,6 @@ import { litres } from '../../../core/nutrition/litres';
     BarcodeScannerComponent,
     MealPhotoComponent,
     FoodListComponent,
-    ProteinTipsComponent,
     CalorieSuggestionComponent,
     DietBreakComponent,
     NutritionHistoryComponent,
@@ -96,7 +94,7 @@ export class NutritionPageComponent {
 
   protected readonly meals = signal<Meal[]>([]);
   protected readonly scannerOpen = signal(false);
-  /** The AI features (Log a meal, protein tips) show only when the server has a Gemini key. */
+  /** Photo and describe in Log a meal need the server's Gemini key; pasting works without it. */
   protected readonly mealPhotoEnabled = signal(false);
   protected readonly mealPhotoOpen = signal(false);
 

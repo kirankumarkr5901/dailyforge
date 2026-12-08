@@ -39,41 +39,18 @@ public class ProteinController {
     private final com.dailyforge.nutrition.domain.MealService meals;
     private final com.dailyforge.nutrition.domain.BarcodeLookupService barcodes;
     private final com.dailyforge.nutrition.domain.MealPhotoService mealPhotos;
-    private final com.dailyforge.nutrition.domain.ProteinSuggestionService suggestions;
 
     public ProteinController(
             ProteinService protein,
             CurrentUser currentUser,
             com.dailyforge.nutrition.domain.MealService meals,
             com.dailyforge.nutrition.domain.BarcodeLookupService barcodes,
-            com.dailyforge.nutrition.domain.MealPhotoService mealPhotos,
-            com.dailyforge.nutrition.domain.ProteinSuggestionService suggestions) {
+            com.dailyforge.nutrition.domain.MealPhotoService mealPhotos) {
         this.protein = protein;
         this.currentUser = currentUser;
         this.meals = meals;
         this.barcodes = barcodes;
         this.mealPhotos = mealPhotos;
-        this.suggestions = suggestions;
-    }
-
-    /** {@code exclude}: what was already shown, so asking again gives new ideas. */
-    public record SuggestionsRequest(
-            @jakarta.validation.constraints.NotNull LocalDate date,
-            @jakarta.validation.constraints.Size(max = 40) java.util.List<String> exclude) {}
-
-    public record SuggestionsResponse(java.util.List<com.dailyforge.nutrition.domain.ProteinSuggestionService.Suggestion> suggestions) {}
-
-    /** "Fill my day": one meal that closes today's protein, fiber and calorie gaps together. */
-    @PostMapping("/fill-day")
-    public com.dailyforge.nutrition.domain.ProteinSuggestionService.MealIdea fillDay(
-            @Valid @RequestBody SuggestionsRequest request) {
-        return suggestions.fillDay(currentUser.require(), request.date(), request.exclude());
-    }
-
-    /** "What should I eat to hit protein?": two or three options that fit what's left today. */
-    @PostMapping("/suggestions")
-    public SuggestionsResponse suggestions(@Valid @RequestBody SuggestionsRequest request) {
-        return new SuggestionsResponse(suggestions.suggest(currentUser.require(), request.date(), request.exclude()));
     }
 
     // ------------------------------------------------------------------ meal photos
