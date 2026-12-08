@@ -52,6 +52,21 @@ class StepsTest {
     }
 
     @Test
+    void aSecondInsertForTheSameDayIsSkippedNotAnError() {
+        // The lost side of two saves at once: it must see 0 rows, not a duplicate-key error,
+        // which on PostgreSQL would abort the transaction and fail the save.
+        UUID user = TestUsers.create(users, settings);
+        LocalDate today = steps.today(user);
+        steps.set(user, today, 4000);
+        int inserted = jdbc.update(
+                "INSERT INTO daily_steps (user_id, occurred_on, steps, reached_on, updated_at) "
+                        + "VALUES (?, ?, ?, NULL, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING",
+                user, today, 6000);
+        assertThat(inserted).isZero();
+        assertThat(steps.set(user, today, 6000).day().steps()).isEqualTo(6000);
+    }
+
+    @Test
     void futureDaysAndImpossibleCountsAreRefused() {
         UUID user = TestUsers.create(users, settings);
         LocalDate today = LocalDate.now(ZoneOffset.UTC);

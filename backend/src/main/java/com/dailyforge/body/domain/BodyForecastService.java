@@ -325,12 +325,13 @@ public class BodyForecastService {
                         + "WHERE user_id = ?",
                 t.bodyFatPct(), t.weightKg(), t.muscleMassKg(), t.visceralFat(), now, userId);
         if (updated == 0) {
-            try {
-                jdbc.update(
-                        "INSERT INTO body_target (user_id, body_fat_pct, weight_kg, muscle_mass_kg, visceral_fat, updated_at) "
-                                + "VALUES (?, ?, ?, ?, ?, ?)",
-                        userId, t.bodyFatPct(), t.weightKg(), t.muscleMassKg(), t.visceralFat(), now);
-            } catch (org.springframework.dao.DuplicateKeyException raced) {
+            // ON CONFLICT, not a caught error: on PostgreSQL a failed INSERT aborts the whole
+            // transaction, so the update after a lost race would fail too.
+            int inserted = jdbc.update(
+                    "INSERT INTO body_target (user_id, body_fat_pct, weight_kg, muscle_mass_kg, visceral_fat, updated_at) "
+                            + "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
+                    userId, t.bodyFatPct(), t.weightKg(), t.muscleMassKg(), t.visceralFat(), now);
+            if (inserted == 0) {
                 jdbc.update(
                         "UPDATE body_target SET body_fat_pct = ?, weight_kg = ?, muscle_mass_kg = ?, visceral_fat = ?, "
                                 + "updated_at = ? WHERE user_id = ?",

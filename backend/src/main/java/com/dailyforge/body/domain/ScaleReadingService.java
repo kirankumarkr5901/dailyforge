@@ -148,12 +148,13 @@ public class ScaleReadingService {
             args.addAll(values);
             args.add(now);
             args.add(now);
-            try {
-                jdbc.update(
-                        "INSERT INTO body_scale_reading (user_id, measured_on, " + COLUMNS + ", created_at, updated_at) VALUES ("
-                                + "?, ?, " + "?, ".repeat(FIELDS.size()) + "?, ?)",
-                        args.toArray());
-            } catch (org.springframework.dao.DuplicateKeyException raced) {
+            // ON CONFLICT, not a caught error: on PostgreSQL a failed INSERT aborts the whole
+            // transaction, so the update after a lost race would fail too.
+            int inserted = jdbc.update(
+                    "INSERT INTO body_scale_reading (user_id, measured_on, " + COLUMNS + ", created_at, updated_at) VALUES ("
+                            + "?, ?, " + "?, ".repeat(FIELDS.size()) + "?, ?) ON CONFLICT DO NOTHING",
+                    args.toArray());
+            if (inserted == 0) {
                 jdbc.update(update, updateArgs.toArray());
             }
         }

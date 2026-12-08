@@ -120,10 +120,13 @@ public class StepsService {
                 + "WHERE user_id = ? AND occurred_on = ?";
         Object[] updateArgs = {steps, now, reached, today, userId, date};
         if (jdbc.update(update, updateArgs) == 0) {
-            try {
-                jdbc.update("INSERT INTO daily_steps (user_id, occurred_on, steps, reached_on, updated_at) VALUES (?, ?, ?, ?, ?)",
-                        userId, date, steps, reached ? today : null, now);
-            } catch (org.springframework.dao.DuplicateKeyException raced) {
+            // ON CONFLICT, not a caught error: on PostgreSQL a failed INSERT aborts the whole
+            // transaction, so the update after a lost race would fail too.
+            int inserted = jdbc.update(
+                    "INSERT INTO daily_steps (user_id, occurred_on, steps, reached_on, updated_at) VALUES (?, ?, ?, ?, ?) "
+                            + "ON CONFLICT DO NOTHING",
+                    userId, date, steps, reached ? today : null, now);
+            if (inserted == 0) {
                 jdbc.update(update, updateArgs);
             }
         }

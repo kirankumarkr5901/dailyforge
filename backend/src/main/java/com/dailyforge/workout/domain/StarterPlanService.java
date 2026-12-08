@@ -11,7 +11,6 @@ import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -353,13 +352,9 @@ public class StarterPlanService {
         if (had != null && had > 0) {
             return false;
         }
-        try {
-            jdbc.update("INSERT INTO starter_plan_given (user_id, code, given_at) VALUES (?, ?, ?)",
-                    userId, code, Timestamp.from(Instant.now()));
-            return true;
-        } catch (DuplicateKeyException raced) {
-            return false;
-        }
+        // ON CONFLICT, not a caught error, so a lost race doesn't abort the transaction either.
+        return jdbc.update("INSERT INTO starter_plan_given (user_id, code, given_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
+                userId, code, Timestamp.from(Instant.now())) > 0;
     }
 
     /** The 5-day plan, made active. */
