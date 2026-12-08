@@ -26,14 +26,23 @@
         [ngModel]="search()"
         (ngModelChange)="search.set($event)"
       />
-      <div class="food-list__foods">
-        @for (food of visible(); track food.id) {
+      <div class="food-list__portion" role="group" aria-label="Portion for the next food">
+        <span class="food-list__portion-label">Portion</span>
+        @for (p of portions; track p.value) {
           <button
             type="button"
-            class="food-list__food"
-            [disabled]="busy()"
-            (click)="eat.emit(food)"
+            class="food-list__portion-chip"
+            [class.food-list__portion-chip--on]="portion() === p.value"
+            [attr.aria-pressed]="portion() === p.value"
+            (click)="portion.set(p.value)"
           >
+            {{ p.label }}×
+          </button>
+        }
+      </div>
+      <div class="food-list__foods">
+        @for (food of visible(); track food.id) {
+          <button type="button" class="food-list__food" [disabled]="busy()" (click)="tap(food)">
             {{ food.name }}
             <span class="food-list__grams">{{ food.grams }} g · {{ food.kcal }} kcal</span>
           </button>

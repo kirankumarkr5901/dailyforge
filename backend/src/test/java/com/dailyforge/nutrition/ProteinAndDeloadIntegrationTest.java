@@ -92,6 +92,34 @@ class ProteinAndDeloadIntegrationTest {
     }
 
     @Test
+    void anEntryCanBeCorrectedAndTheDaysPointsFollow() throws Exception {
+        JsonNode first = eat("Chicken 100 g", 100);
+        String id = first.get("day").get("entries").get(0).get("id").asString();
+
+        // It was 280 g, not 100 g: the corrected entry reaches 140 g and pays.
+        JsonNode fixed = call(patch("/api/v1/protein/logs/" + id)
+                .content("{\"foodName\":\"Chicken 280 g\",\"grams\":140,\"kcal\":460,\"fatG\":11.5}"));
+        assertThat(fixed.get("day").get("totalG").asInt()).isEqualTo(140);
+        assertThat(fixed.get("day").get("entries")).hasSize(1);
+        assertThat(fixed.get("day").get("entries").get(0).get("foodName").asString()).isEqualTo("Chicken 280 g");
+        assertThat(fixed.get("day").get("entries").get(0).get("fatG").asDouble()).isEqualTo(11.5);
+        assertThat(fixed.get("points").get("delta").asInt()).isEqualTo(10);
+
+        // An entry needs protein, calories or fat.
+        mockMvc.perform(auth(patch("/api/v1/protein/logs/" + id)).content("{\"foodName\":\"Nothing\"}"))
+                .andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    void yesterdaysForgottenMealCanStillBeAdded() throws Exception {
+        String yesterday = LocalDate.parse(TODAY).minusDays(1).toString();
+        JsonNode day = call(post("/api/v1/protein/logs")
+                .content("{\"date\":\"" + yesterday + "\",\"foodName\":\"Dal\",\"grams\":9}"));
+        assertThat(day.get("day").get("date").asString()).isEqualTo(yesterday);
+        assertThat(call(get("/api/v1/protein/day").param("date", yesterday)).get("totalG").asInt()).isEqualTo(9);
+    }
+
+    @Test
     void reachingTheTargetPays10PointsOnceAndAnUndoTakesThemBack() throws Exception {
         assertThat(eat("Chicken 100 g", 100).get("points").get("delta").asInt()).isZero();
 

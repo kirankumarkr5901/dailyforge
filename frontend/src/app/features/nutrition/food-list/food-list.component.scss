@@ -90,3 +90,42 @@
     transition: none;
   }
 }
+
+/* Portion for the next tap: ½ 1 1½ 2, back to 1 after each log. */
+.food-list__portion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.food-list__portion-label {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.food-list__portion-chip {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.food-list__portion-chip--on {
+  border-color: var(--heat-2);
+  background: var(--heat-2);
+  color: var(--ink-on-accent);
+}
+
+.food-list__portion-chip:focus-visible {
+  outline: 2px solid var(--heat-2);
+  outline-offset: 2px;
+}

@@ -58,6 +58,14 @@ export class ProteinApi {
     });
   }
 
+  /** A corrected entry: its name and amounts, on the same day. */
+  updateLog(id: string, foodName: string, amounts: NutritionAmounts): Observable<ProteinDayWrite> {
+    return this.http.patch<ProteinDayWrite>(`${this.base}/protein/logs/${id}`, {
+      foodName,
+      ...amounts,
+    });
+  }
+
   deleteLog(id: string): Observable<ProteinDayWrite> {
     return this.http.delete<ProteinDayWrite>(`${this.base}/protein/logs/${id}`);
   }

@@ -92,7 +92,8 @@ public class ProteinController {
 
     public record LogManyRequest(
             @jakarta.validation.constraints.NotNull LocalDate date,
-            @jakarta.validation.constraints.NotEmpty @jakarta.validation.constraints.Size(max = 12)
+            // Room for a whole day copied from yesterday (owner request).
+            @jakarta.validation.constraints.NotEmpty @jakarta.validation.constraints.Size(max = 40)
                     java.util.List<@Valid MealItemDto> items) {}
 
     /** Several entries in one write (the dishes from a photo): points reconciled once. */
@@ -128,6 +129,31 @@ public class ProteinController {
         return DayWriteResponse.of(protein.log(
                 currentUser.require(),
                 request.date(),
+                request.foodName(),
+                new ProteinService.Amounts(
+                        orZero(request.grams()),
+                        orZero(request.kcal()),
+                        orZero(request.fatG()),
+                        orZero(request.carbsG()),
+                        orZero(request.fiberG()),
+                        orZero(request.sugarG()))));
+    }
+
+    /** A corrected entry: its name and amounts, on the same day. */
+    public record UpdateLogRequest(
+            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 60) String foodName,
+            Double grams,
+            Integer kcal,
+            Double fatG,
+            Double carbsG,
+            Double fiberG,
+            Double sugarG) {}
+
+    @PatchMapping("/logs/{id}")
+    public DayWriteResponse updateLog(@PathVariable UUID id, @Valid @RequestBody UpdateLogRequest request) {
+        return DayWriteResponse.of(protein.updateLog(
+                currentUser.require(),
+                id,
                 request.foodName(),
                 new ProteinService.Amounts(
                         orZero(request.grams()),

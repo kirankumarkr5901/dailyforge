@@ -22,7 +22,17 @@
 
   @if (day(); as d) {
     <df-card class="nutrition__meter-card">
-      <h2 class="nutrition__section-title">Today</h2>
+      <!-- Owner request: a forgotten meal can go in up to 7 days later. -->
+      @if (today(); as t) {
+        <df-date-stepper
+          class="nutrition__day"
+          [value]="d.date"
+          (valueChange)="pickDay($event)"
+          [today]="t"
+          [max]="t"
+          [min]="oldest()"
+        />
+      }
 
       <div class="nutrition__row">
         <div class="nutrition__row-head">
@@ -75,18 +85,21 @@
             ></span>
           </div>
           <p class="nutrition__message" [class.nutrition__message--over]="c.over">
-            {{ c.label }}. A day that ends within budget earns points.
+            {{ c.label }}.{{ isToday() ? ' A day that ends within budget earns points.' : '' }}
           </p>
-          <df-diet-break
-            (activeChange)="dietBreakActive.set($event)"
-            (changed)="onDietBreakChanged()"
-          />
-          <!-- During a break the budget shown is maintenance on purpose: no suggestion to change it. -->
-          @if (!dietBreakActive()) {
-            <df-calorie-suggestion
-              [currentBudget]="d.calorieBudget"
-              (applied)="onBudgetApplied($event)"
+          <!-- About the budget from today on, so only on today. -->
+          @if (isToday()) {
+            <df-diet-break
+              (activeChange)="dietBreakActive.set($event)"
+              (changed)="onDietBreakChanged()"
             />
+            <!-- During a break the budget shown is maintenance on purpose: no suggestion to change it. -->
+            @if (!dietBreakActive()) {
+              <df-calorie-suggestion
+                [currentBudget]="d.calorieBudget"
+                (applied)="onBudgetApplied($event)"
+              />
+            }
           }
         </div>
       }
@@ -163,28 +176,24 @@
         <button dfButton type="button" variant="secondary" (click)="scannerOpen.set(true)">
           Scan barcode
         </button>
+        <button dfButton type="button" variant="secondary" [disabled]="busy()" (click)="openCopy()">
+          {{ copyLabel() }}
+        </button>
       </div>
       @if (d.foods.length === 0) {
         <p class="nutrition__muted">
           No foods yet. Add some in <a routerLink="/settings" fragment="nutrition">Settings</a>.
         </p>
       } @else {
+        <!-- One list (owner request): foods saved from a photo or a scan sit with the rest. -->
         <df-food-list
           heading="Your foods"
           storageKey="dailyforge.nutrition-foods-open"
-          [foods]="listFoods()"
+          [foods]="d.foods"
           [busy]="busy()"
           (eat)="eat($event)"
         />
       }
-      <df-food-list
-        heading="Saved foods"
-        storageKey="dailyforge.nutrition-saved-open"
-        emptyText="Foods you save from a meal photo or a barcode scan show up here."
-        [foods]="savedFoods()"
-        [busy]="busy()"
-        (eat)="eat($event)"
-      />
       <p class="nutrition__muted">
         Change your targets and your food list in
         <a routerLink="/settings" fragment="nutrition">Settings</a>.
@@ -194,7 +203,7 @@
     @if (d.entries.length > 0) {
       <df-disclosure
         class="nutrition__eaten"
-        heading="Eaten today"
+        [heading]="'Eaten ' + whenOf(d.date)"
         [summary]="
           d.entries.length +
           (d.entries.length === 1 ? ' item' : ' items') +
@@ -214,10 +223,17 @@
           <ul class="nutrition__entries">
             @for (entry of d.entries; track entry.id) {
               <li class="nutrition__entry">
-                <span class="nutrition__entry-main">
+                <!-- Tap to correct it: the name, the amounts, or ½× 1½× 2×. -->
+                <button
+                  type="button"
+                  class="nutrition__entry-main nutrition__entry-edit"
+                  [attr.aria-label]="'Edit ' + entry.foodName"
+                  [disabled]="busy()"
+                  (click)="openEdit(entry)"
+                >
                   <span>{{ entry.foodName }}</span>
                   <span class="nutrition__entry-grams">{{ foodLabel(entry) }}</span>
-                </span>
+                </button>
                 <span class="nutrition__entry-side">
                   <button
                     dfIconButton
@@ -291,3 +307,122 @@
     (foodSaved)="reload()"
   />
 }
+
+<df-sheet
+  [open]="!!editing()"
+  (openChange)="$event ? null : editing.set(null)"
+  heading="Edit entry"
+>
+  <div class="meal-form">
+    <df-input label="Name" [ngModel]="editName()" (ngModelChange)="editName.set($event)" />
+    <div class="nutrition__scale" role="group" aria-label="Scale every amount">
+      <span class="nutrition__muted">Scale</span>
+      <button dfButton type="button" variant="secondary" (click)="scaleEdit(0.5)">½×</button>
+      <button dfButton type="button" variant="secondary" (click)="scaleEdit(1.5)">1½×</button>
+      <button dfButton type="button" variant="secondary" (click)="scaleEdit(2)">2×</button>
+    </div>
+    @let a = editAmounts();
+    <df-stepper-input
+      label="Protein"
+      suffix="g"
+      [decimals]="2"
+      [min]="0"
+      [max]="200"
+      [ngModel]="a.grams"
+      (ngModelChange)="setEditAmount('grams', $event)"
+    />
+    <df-stepper-input
+      label="Calories"
+      suffix="kcal"
+      [min]="0"
+      [max]="3000"
+      [step]="10"
+      [ngModel]="a.kcal"
+      (ngModelChange)="setEditAmount('kcal', $event)"
+    />
+    <df-stepper-input
+      label="Fat"
+      suffix="g"
+      [decimals]="2"
+      [min]="0"
+      [max]="300"
+      [ngModel]="a.fatG"
+      (ngModelChange)="setEditAmount('fatG', $event)"
+    />
+    <df-stepper-input
+      label="Carbs"
+      suffix="g"
+      [decimals]="2"
+      [min]="0"
+      [max]="500"
+      [ngModel]="a.carbsG"
+      (ngModelChange)="setEditAmount('carbsG', $event)"
+    />
+    <df-stepper-input
+      label="Fiber"
+      suffix="g"
+      [decimals]="2"
+      [min]="0"
+      [max]="100"
+      [ngModel]="a.fiberG"
+      (ngModelChange)="setEditAmount('fiberG', $event)"
+    />
+    <df-stepper-input
+      label="Sugar"
+      suffix="g"
+      [decimals]="2"
+      [min]="0"
+      [max]="300"
+      [ngModel]="a.sugarG"
+      (ngModelChange)="setEditAmount('sugarG', $event)"
+    />
+    <button
+      dfButton
+      type="button"
+      variant="primary"
+      [fullWidth]="true"
+      [disabled]="busy()"
+      (click)="saveEdit()"
+    >
+      Save
+    </button>
+    <button dfButton type="button" variant="ghost" [disabled]="busy()" (click)="removeEditing()">
+      Remove it
+    </button>
+  </div>
+</df-sheet>
+
+<df-sheet [open]="copyOpen()" (openChange)="copyOpen.set($event)" [heading]="copyLabel()">
+  <div class="meal-form">
+    @if (copyFrom(); as from) {
+      <p class="nutrition__muted">From {{ nameOf(from.date) }}. Untick what you didn't have.</p>
+      <ul class="meal-form__items">
+        @for (entry of from.entries; track entry.id) {
+          <li>
+            <label class="meal-form__item">
+              <input
+                type="checkbox"
+                [checked]="copyPicks().has(entry.id)"
+                (change)="toggleCopyPick(entry.id)"
+              />
+              <span class="nutrition__entry-main">
+                <span>{{ entry.foodName }}</span>
+                <span class="nutrition__entry-grams">{{ foodLabel(entry) }}</span>
+              </span>
+            </label>
+          </li>
+        }
+      </ul>
+      <button
+        dfButton
+        type="button"
+        variant="primary"
+        [fullWidth]="true"
+        [disabled]="busy() || copyPicks().size === 0"
+        (click)="addCopy()"
+      >
+        Add {{ copyPicks().size }} to {{ nameOf(day()?.date) }}
+      </button>
+    }
+  </div>
+</df-sheet>

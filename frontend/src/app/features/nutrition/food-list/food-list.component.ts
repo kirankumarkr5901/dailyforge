@@ -5,10 +5,24 @@ import { ChevronDown, LucideAngularModule } from 'lucide-angular';
 import { ProteinFood } from '../../../core/nutrition/protein.types';
 import { DfInputComponent } from '../../../shared/ui/df-input/df-input.component';
 
+/** The portion a tap logs, and how its name reads in the day's log. */
+export const PORTIONS: { value: number; label: string }[] = [
+  { value: 0.5, label: '½' },
+  { value: 1, label: '1' },
+  { value: 1.5, label: '1½' },
+  { value: 2, label: '2' },
+];
+
+/** A tapped food and the portion chosen for it. */
+export interface FoodTap {
+  food: ProteinFood;
+  portion: number;
+}
+
 /**
- * A foldable, searchable list of one-tap foods on Nutrition ("Your foods", "Saved
- * foods"). Folded until opened the first time; the phone remembers the choice under
- * `storageKey`.
+ * A foldable, searchable list of one-tap foods on Nutrition. Folded until opened the
+ * first time; the phone remembers the choice under `storageKey`. A "Portion" row (owner
+ * request) logs ½, 1½ or 2 servings with the next tap, then goes back to 1.
  */
 @Component({
   selector: 'df-food-list',
@@ -24,8 +38,11 @@ export class FoodListComponent {
   /** Shown when the list has no foods at all. */
   readonly emptyText = input('No foods yet.');
   readonly busy = input(false);
-  /** A food was tapped: the page logs it. */
-  readonly eat = output<ProteinFood>();
+  /** A food was tapped: the page logs it at the chosen portion. */
+  readonly eat = output<FoodTap>();
+
+  protected readonly portions = PORTIONS;
+  protected readonly portion = signal(1);
 
   protected readonly chevronIcon = ChevronDown;
   protected readonly search = signal('');
@@ -40,6 +57,12 @@ export class FoodListComponent {
     const foods = this.foods();
     return q ? foods.filter((f) => f.name.toLowerCase().includes(q)) : foods;
   });
+
+  protected tap(food: ProteinFood): void {
+    this.eat.emit({ food, portion: this.portion() });
+    // One tap is one serving again: a 2× choice never sticks to the next food by surprise.
+    this.portion.set(1);
+  }
 
   protected toggle(): void {
     const open = !this.open();
