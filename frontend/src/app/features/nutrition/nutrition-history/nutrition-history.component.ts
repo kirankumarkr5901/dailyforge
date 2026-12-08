@@ -20,7 +20,7 @@ import { DfDisclosureComponent } from '../../../shared/ui/df-disclosure/df-discl
 import { DfSelectComponent } from '../../../shared/ui/df-select/df-select.component';
 import { fmt2 } from '../../../core/format/decimals';
 
-type Metric = 'CALORIES' | 'PROTEIN' | 'WATER' | 'STEPS';
+type Metric = 'CALORIES' | 'PROTEIN' | 'FAT' | 'CARBS' | 'FIBER' | 'SUGAR' | 'WATER' | 'STEPS';
 type Period = 'DAY' | 'WEEK' | 'MONTH';
 
 interface Point {
@@ -37,7 +37,7 @@ interface History {
   metric: Metric;
   period: Period;
   unit: string;
-  /** Calories: the target is a ceiling, so going over is the miss. */
+  /** Calories and sugar: the target is a ceiling, so going over is the miss. */
   targetIsLimit: boolean;
   points: Point[];
 }
@@ -45,6 +45,10 @@ interface History {
 const METRICS: { value: Metric; label: string }[] = [
   { value: 'CALORIES', label: 'Calories' },
   { value: 'PROTEIN', label: 'Protein' },
+  { value: 'CARBS', label: 'Carbs' },
+  { value: 'FAT', label: 'Fat' },
+  { value: 'FIBER', label: 'Fiber' },
+  { value: 'SUGAR', label: 'Sugar' },
   { value: 'WATER', label: 'Water' },
   { value: 'STEPS', label: 'Steps' },
 ];
@@ -64,7 +68,8 @@ const LABEL_H = 34;
 const PAD_X = 12;
 
 /**
- * Calories, protein, water and steps over time against their targets (owner request), by
+ * Calories, protein, carbs, fat, fiber, sugar, water and steps over time against their
+ * targets (owner request), by
  * day, week or month. Bars scroll sideways with the newest on the right, so every label
  * has room; the y-axis stays put. A week or month is the total of the days logged, and
  * its target is the daily target for each of those days (the server works it out).
@@ -174,7 +179,8 @@ export class NutritionHistoryComponent {
     const when = this.when(p, h.period);
     if (p.value === null) return `${when}: nothing logged.`;
     const logged = h.period === 'DAY' ? '' : ` · ${p.daysLogged} of ${p.days} days logged`;
-    return `${when}: ${this.format(p.value, h.unit)} · target ${this.format(this.targetOf(p) ?? 0, h.unit)}${logged}`;
+    const goal = h.metric === 'SUGAR' ? 'limit' : 'target';
+    return `${when}: ${this.format(p.value, h.unit)} · ${goal} ${this.format(this.targetOf(p) ?? 0, h.unit)}${logged}`;
   });
 
   /** Set when new data arrives: once it's drawn, bring the newest bar into view. */
@@ -283,7 +289,7 @@ export class NutritionHistoryComponent {
   protected format(v: number, unit: string): string {
     if (unit === 'ml')
       return `${(v / 1000).toLocaleString(undefined, { maximumFractionDigits: 2 })} L`;
-    if (unit === 'g') return `${Math.round(v).toLocaleString()} g`;
+    if (unit === 'g') return `${v.toLocaleString(undefined, { maximumFractionDigits: 2 })} g`;
     if (unit === 'steps') return `${Math.round(v).toLocaleString()} steps`;
     return `${Math.round(v).toLocaleString()} kcal`;
   }

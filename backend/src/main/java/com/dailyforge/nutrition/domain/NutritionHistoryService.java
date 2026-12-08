@@ -14,7 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Calories, protein, water and steps over time, with their targets (owner request): by
+ * Calories, protein, fat, carbs, fiber, sugar, water and steps over time, with their
+ * targets (owner request): by
  * day (90), week (26, Monday start) or month (12). A week or month is the total of the
  * days logged in it, and its target is the daily target for each of those days, so a day
  * with nothing logged is a gap, not a zero. A diet-break day's calorie target is its
@@ -23,7 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class NutritionHistoryService {
 
-    public enum Metric { CALORIES, PROTEIN, WATER, STEPS }
+    public enum Metric { CALORIES, PROTEIN, FAT, CARBS, FIBER, SUGAR, WATER, STEPS }
 
     public enum Period { DAY, WEEK, MONTH }
 
@@ -75,7 +76,7 @@ public class NutritionHistoryService {
         };
         Map<LocalDate, Double> values = dailyValues(userId, metric, from, today);
         Map<LocalDate, Double> targets = dailyTargets(userId, metric, from, today);
-        return new History(metric, period, unitOf(metric), metric == Metric.CALORIES, group(values, targets, period, from, today));
+        return new History(metric, period, unitOf(metric), isLimit(metric), group(values, targets, period, from, today));
     }
 
     /** Days with food logged, and how many of them kept to the calorie budget and reached the protein target. */
@@ -131,6 +132,10 @@ public class NutritionHistoryService {
         String sql = switch (metric) {
             case CALORIES -> "SELECT occurred_on, SUM(kcal) FROM protein_log WHERE user_id = ? AND occurred_on BETWEEN ? AND ? GROUP BY occurred_on";
             case PROTEIN -> "SELECT occurred_on, SUM(grams) FROM protein_log WHERE user_id = ? AND occurred_on BETWEEN ? AND ? GROUP BY occurred_on";
+            case FAT -> "SELECT occurred_on, SUM(fat_g) FROM protein_log WHERE user_id = ? AND occurred_on BETWEEN ? AND ? GROUP BY occurred_on";
+            case CARBS -> "SELECT occurred_on, SUM(carbs_g) FROM protein_log WHERE user_id = ? AND occurred_on BETWEEN ? AND ? GROUP BY occurred_on";
+            case FIBER -> "SELECT occurred_on, SUM(fiber_g) FROM protein_log WHERE user_id = ? AND occurred_on BETWEEN ? AND ? GROUP BY occurred_on";
+            case SUGAR -> "SELECT occurred_on, SUM(sugar_g) FROM protein_log WHERE user_id = ? AND occurred_on BETWEEN ? AND ? GROUP BY occurred_on";
             case WATER -> "SELECT occurred_on, ml FROM water_log WHERE user_id = ? AND occurred_on BETWEEN ? AND ? AND ml > 0";
             case STEPS -> "SELECT occurred_on, steps FROM daily_steps WHERE user_id = ? AND occurred_on BETWEEN ? AND ?";
         };
@@ -146,6 +151,10 @@ public class NutritionHistoryService {
         double base = switch (metric) {
             case CALORIES -> settings.getCalorieBudget();
             case PROTEIN -> settings.getProteinTargetG();
+            case FAT -> settings.getFatTargetG();
+            case CARBS -> settings.getCarbsTargetG();
+            case FIBER -> settings.getFiberTargetG();
+            case SUGAR -> settings.getSugarLimitG();
             case WATER -> settings.getWaterTargetMl();
             case STEPS -> identity.requireSettings(userId).getStepsTarget();
         };
@@ -170,10 +179,15 @@ public class NutritionHistoryService {
         return out;
     }
 
+    /** Calories and sugar are ceilings to stay under; the rest are targets to reach. */
+    static boolean isLimit(Metric metric) {
+        return metric == Metric.CALORIES || metric == Metric.SUGAR;
+    }
+
     static String unitOf(Metric metric) {
         return switch (metric) {
             case CALORIES -> "kcal";
-            case PROTEIN -> "g";
+            case PROTEIN, FAT, CARBS, FIBER, SUGAR -> "g";
             case WATER -> "ml";
             case STEPS -> "steps";
         };
