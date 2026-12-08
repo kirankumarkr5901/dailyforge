@@ -270,6 +270,20 @@ public class ProteinService {
     }
 
     @Transactional
+    public DayWrite updateLog(UUID userId, UUID logId, String foodName, Amounts amounts) {
+        ProteinLog log = logs.findByIdAndUserId(logId, userId).orElseThrow(() -> ApiException.notFound("That entry"));
+        requireEditableDate(userId, log.getOccurredOn());
+        String name = foodName == null ? "" : foodName.strip();
+        if (name.isEmpty() || name.length() > 60) {
+            throw ApiException.outOfRange("foodName", "Give it a name of up to 60 characters.");
+        }
+        requireAmounts(amounts);
+        log.update(name, amounts.proteinG(), amounts.kcal(), amounts.fatG(), amounts.carbsG(), amounts.fiberG(), amounts.sugarG());
+        logs.flush();
+        return new DayWrite(day(userId, log.getOccurredOn()), reconcile(userId, log.getOccurredOn()));
+    }
+
+    @Transactional
     public DayWrite deleteLog(UUID userId, UUID logId) {
         ProteinLog log = logs.findByIdAndUserId(logId, userId).orElseThrow(() -> ApiException.notFound("That entry"));
         requireEditableDate(userId, log.getOccurredOn());

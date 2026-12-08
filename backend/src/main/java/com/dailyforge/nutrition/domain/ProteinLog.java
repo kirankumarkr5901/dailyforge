@@ -77,6 +77,17 @@ public class ProteinLog {
         return log;
     }
 
+    /** A corrected entry (owner request): a new name, amounts or both, the same day. */
+    public void update(String foodName, double grams, int kcal, double fatG, double carbsG, double fiberG, double sugarG) {
+        this.foodName = foodName;
+        this.grams = oneDecimal(grams);
+        this.kcal = kcal;
+        this.fatG = oneDecimal(fatG);
+        this.carbsG = oneDecimal(carbsG);
+        this.fiberG = oneDecimal(fiberG);
+        this.sugarG = oneDecimal(sugarG);
+    }
+
     @PrePersist
     void onCreate() {
         this.createdAt = Instant.now();

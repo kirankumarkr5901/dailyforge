@@ -22,6 +22,8 @@ export class DfDateStepperComponent {
   readonly today = input.required<LogicalDate>();
   /** Optional bound; the next control disables at it. Habits may log into the future. */
   readonly max = input<LogicalDate | null>(null);
+  /** Optional bound; the previous control disables at it (Nutrition: the 7-day edit window). */
+  readonly min = input<LogicalDate | null>(null);
 
   protected readonly prevIcon = ChevronLeft;
   protected readonly nextIcon = ChevronRight;
@@ -48,6 +50,11 @@ export class DfDateStepperComponent {
   protected readonly atMax = computed(() => {
     const limit = this.max();
     return limit !== null && compare(this.value(), limit) >= 0;
+  });
+
+  protected readonly atMin = computed(() => {
+    const limit = this.min();
+    return limit !== null && compare(this.value(), limit) <= 0;
   });
 
   protected step(days: number): void {

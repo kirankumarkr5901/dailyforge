@@ -18,14 +18,18 @@ import { SessionStore } from '../../../core/auth/session.store';
 import { ProteinApi } from '../../../core/nutrition/protein.api';
 import {
   Meal,
+  NutritionAmounts,
   ProteinDay,
   ProteinDayWrite,
   ProteinEntry,
-  ProteinFood,
 } from '../../../core/nutrition/protein.types';
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
 import { BarcodeScannerComponent } from '../barcode-scanner/barcode-scanner.component';
-import { FoodListComponent } from '../food-list/food-list.component';
+import { FoodListComponent, FoodTap } from '../food-list/food-list.component';
+import { portionName, scaleAmounts } from '../scale-amounts';
+import { DfDateStepperComponent } from '../../../shared/ui/df-date-stepper/df-date-stepper.component';
+import { DfStepperInputComponent } from '../../../shared/ui/df-stepper-input/df-stepper-input.component';
+import { LogicalDate, formatLong, plusDays } from '../../../core/time/logical-date';
 import { CalorieSuggestionComponent } from '../calorie-suggestion/calorie-suggestion.component';
 import { DietBreakComponent } from '../diet-break/diet-break.component';
 import { NutritionHistoryComponent } from '../nutrition-history/nutrition-history.component';
@@ -43,6 +47,9 @@ import { DfDisclosureComponent } from '../../../shared/ui/df-disclosure/df-discl
 import { round2 } from '../../../core/format/decimals';
 import { litres } from '../../../core/nutrition/litres';
 
+/** How far back a day can be opened and changed: the server's edit window for food logs. */
+const DAYS_BACK = 7;
+
 /**
  * The nutrition meter: tap what you eat, and see protein climb toward its target,
  * calories against the day's budget, and fat against its target. Reaching the protein
@@ -53,6 +60,8 @@ import { litres } from '../../../core/nutrition/litres';
   selector: 'df-nutrition-page',
   imports: [
     DfDisclosureComponent,
+    DfDateStepperComponent,
+    DfStepperInputComponent,
     FormsModule,
     RouterLink,
     LucideAngularModule,
@@ -135,13 +144,37 @@ export class NutritionPageComponent {
   protected readonly mealName = signal('');
   protected readonly mealPicks = signal<ReadonlySet<string>>(new Set());
 
-  /** The list (starter foods and Settings) and the foods saved from a photo or a scan. */
-  protected readonly listFoods = computed(() =>
-    (this.day()?.foods ?? []).filter((f) => f.source !== 'PHOTO' && f.source !== 'BARCODE'),
-  );
-  protected readonly savedFoods = computed(() =>
-    (this.day()?.foods ?? []).filter((f) => f.source === 'PHOTO' || f.source === 'BARCODE'),
-  );
+  /** The user's today, from the server; the page opens on it. */
+  protected readonly today = signal<LogicalDate | null>(null);
+  /** The day being looked at (owner request: a forgotten meal can go in later); null is today. */
+  private readonly picked = signal<LogicalDate | null>(null);
+  protected readonly isToday = computed(() => {
+    const d = this.day();
+    return !d || d.date === this.today();
+  });
+  /** The oldest day that can still be changed. */
+  protected readonly oldest = computed(() => {
+    const t = this.today();
+    return t ? plusDays(t, -DAYS_BACK) : null;
+  });
+  /** "today", "yesterday" or "Mon 7 Dec", for headings and messages. */
+  protected nameOf(date: LogicalDate | undefined): string {
+    const t = this.today();
+    if (!date || !t || date === t) return 'today';
+    if (date === plusDays(t, -1)) return 'yesterday';
+    return formatLong(date);
+  }
+
+  /** The same, to follow a verb: "today", "yesterday" or "on Mon 7 Dec". */
+  protected whenOf(date: LogicalDate | undefined): string {
+    const name = this.nameOf(date);
+    return name === 'today' || name === 'yesterday' ? name : `on ${name}`;
+  }
+
+  protected pickDay(date: LogicalDate): void {
+    this.picked.set(date === this.today() ? null : date);
+    void this.load();
+  }
 
   /** Calories against the budget: what is left, or how far over. */
   protected readonly calories = computed(() => {
@@ -151,8 +184,14 @@ export class NutritionPageComponent {
     return {
       percent: d.calorieBudget > 0 ? Math.min(100, (d.totalKcal / d.calorieBudget) * 100) : 0,
       over: left < 0,
-      label:
-        left >= 0 ? `${left.toLocaleString()} kcal left` : `${(-left).toLocaleString()} kcal over`,
+      // A past day is over: under or over its budget, not "left".
+      label: this.isToday()
+        ? left >= 0
+          ? `${left.toLocaleString()} kcal left`
+          : `${(-left).toLocaleString()} kcal over`
+        : left >= 0
+          ? `Within budget, ${left.toLocaleString()} kcal under`
+          : `${(-left).toLocaleString()} kcal over budget`,
     };
   });
 
@@ -212,6 +251,11 @@ export class NutritionPageComponent {
     if (!d) return '';
     // One decimal, without floating-point crumbs (120 - 100.7 = 19.3, not 19.299999).
     const left = round2(d.targetG - d.totalG);
+    if (!this.isToday()) {
+      // A past day is over: say how it ended, not what to eat next.
+      if (d.totalG === 0) return `Nothing logged ${this.whenOf(d.date)}.`;
+      return left <= 0 ? 'Protein target hit.' : `${left} g short of the target.`;
+    }
     if (d.totalG === 0) return 'Nothing yet today. Eggs or curd at breakfast is an easy start.';
     if (left <= 0) return 'Target hit for today.';
     if (d.totalG < d.targetG / 2) return 'Good start. Make sure lunch has a solid protein source.';
@@ -239,11 +283,16 @@ export class NutritionPageComponent {
     this.loading.set(true);
     this.error.set(null);
     try {
-      this.day.set(await firstValueFrom(this.api.day()));
+      const date = this.picked();
+      const day = await firstValueFrom(this.api.day(date ?? undefined));
+      // A quick tap through the days: only the day still wanted is shown.
+      if (date !== this.picked()) return;
+      if (date === null) this.today.set(day.date);
+      this.day.set(day);
       void this.loadMeals();
       void this.loadMealPhotoStatus();
     } catch {
-      this.error.set('Could not load your protein for today. Check your connection and try again.');
+      this.error.set('Could not load this day. Check your connection and try again.');
     } finally {
       this.loading.set(false);
     }
@@ -327,17 +376,118 @@ export class NutritionPageComponent {
     }
   }
 
-  protected eat(food: ProteinFood): Promise<boolean> {
+  /** A food from the list, at the portion chosen above it (½, 1, 1½ or 2 servings). */
+  protected eat({ food, portion }: FoodTap): Promise<boolean> {
     return this.write(() =>
-      this.api.log(this.day()!.date, food.name, {
-        grams: food.grams,
-        kcal: food.kcal,
-        fatG: food.fatG,
-        carbsG: food.carbsG,
-        fiberG: food.fiberG,
-        sugarG: food.sugarG,
-      }),
+      this.api.log(this.day()!.date, portionName(food.name, portion), scaleAmounts(food, portion)),
     );
+  }
+
+  // ------------------------------------------------------------------ edit an entry
+
+  /** The entry being corrected (owner request): its name and every amount. */
+  protected readonly editing = signal<ProteinEntry | null>(null);
+  protected readonly editName = signal('');
+  protected readonly editAmounts = signal<NutritionAmounts>({
+    grams: 0,
+    kcal: 0,
+    fatG: 0,
+    carbsG: 0,
+    fiberG: 0,
+    sugarG: 0,
+  });
+
+  protected openEdit(entry: ProteinEntry): void {
+    this.editing.set(entry);
+    this.editName.set(entry.foodName);
+    this.editAmounts.set(scaleAmounts(entry, 1));
+  }
+
+  protected setEditAmount(key: keyof NutritionAmounts, value: number): void {
+    this.editAmounts.update((a) => ({ ...a, [key]: value ?? 0 }));
+  }
+
+  /** ½×, 1½× or 2×: every amount at once, from what's in the fields now. */
+  protected scaleEdit(factor: number): void {
+    this.editAmounts.update((a) => scaleAmounts(a, factor));
+  }
+
+  protected async saveEdit(): Promise<void> {
+    const entry = this.editing();
+    const name = this.editName().trim();
+    const a = this.editAmounts();
+    if (!entry) return;
+    if (!name) {
+      this.toasts.show('Give it a name.');
+      return;
+    }
+    if (a.grams + a.kcal + a.fatG === 0) {
+      this.toasts.show('Enter at least one of protein, calories or fat.');
+      return;
+    }
+    if (await this.write(() => this.api.updateLog(entry.id, name, a))) {
+      this.editing.set(null);
+    }
+  }
+
+  protected async removeEditing(): Promise<void> {
+    const entry = this.editing();
+    if (entry && (await this.remove(entry))) this.editing.set(null);
+  }
+
+  // ------------------------------------------------------------------ same as yesterday
+
+  /** The day before the one shown, its entries, and which of them to add (all, to start). */
+  protected readonly copyOpen = signal(false);
+  protected readonly copyFrom = signal<ProteinDay | null>(null);
+  protected readonly copyPicks = signal<ReadonlySet<string>>(new Set());
+  protected readonly copyLabel = computed(() =>
+    this.isToday() ? 'Same as yesterday' : 'Same as the day before',
+  );
+
+  protected async openCopy(): Promise<void> {
+    const d = this.day();
+    if (!d || this.busy()) return;
+    try {
+      const before = await firstValueFrom(this.api.day(plusDays(d.date, -1)));
+      if (before.entries.length === 0) {
+        this.toasts.show(`Nothing was logged on ${formatLong(before.date)}.`);
+        return;
+      }
+      this.copyFrom.set(before);
+      this.copyPicks.set(new Set(before.entries.map((e) => e.id)));
+      this.copyOpen.set(true);
+    } catch {
+      this.toasts.show('Could not load that day. Try again.', { tone: 'penalty' });
+    }
+  }
+
+  protected toggleCopyPick(id: string): void {
+    this.copyPicks.update((set) => {
+      const next = new Set(set);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  protected async addCopy(): Promise<void> {
+    const items = (this.copyFrom()?.entries ?? [])
+      .filter((e) => this.copyPicks().has(e.id))
+      .map((e) => ({
+        foodName: e.foodName,
+        grams: e.grams,
+        kcal: e.kcal,
+        fatG: e.fatG,
+        carbsG: e.carbsG,
+        fiberG: e.fiberG,
+        sugarG: e.sugarG,
+      }));
+    if (items.length === 0) return;
+    if (await this.write(() => this.api.logMany(this.day()!.date, items))) {
+      this.copyOpen.set(false);
+      this.toasts.show(items.length === 1 ? 'Added 1 item.' : `Added ${items.length} items.`);
+    }
   }
 
   protected remove(entry: ProteinEntry): Promise<boolean> {

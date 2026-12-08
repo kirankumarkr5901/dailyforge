@@ -2,6 +2,7 @@
   type="button"
   class="df-date-stepper__nudge"
   aria-label="Previous day"
+  [disabled]="atMin()"
   (click)="step(-1)"
 >
   <lucide-icon [img]="prevIcon" [size]="20" aria-hidden="true" />
