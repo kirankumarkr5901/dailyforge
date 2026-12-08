@@ -199,13 +199,13 @@ public class ProteinService {
                 dietBreaks.budgetFor(userId, date, targetHistory.targetOn(
                         userId, NutritionHistoryService.Metric.CALORIES, date, settings.getCalorieBudget())),
                 dayLogs.stream().mapToInt(ProteinLog::getKcal).sum(),
-                settings.getFatTargetG(),
+                targetHistory.targetOn(userId, NutritionHistoryService.Metric.FAT, date, settings.getFatTargetG()),
                 round2(dayLogs.stream().mapToDouble(ProteinLog::getFatG).sum()),
-                settings.getCarbsTargetG(),
+                targetHistory.targetOn(userId, NutritionHistoryService.Metric.CARBS, date, settings.getCarbsTargetG()),
                 round2(dayLogs.stream().mapToDouble(ProteinLog::getCarbsG).sum()),
-                settings.getFiberTargetG(),
+                targetHistory.targetOn(userId, NutritionHistoryService.Metric.FIBER, date, settings.getFiberTargetG()),
                 round2(dayLogs.stream().mapToDouble(ProteinLog::getFiberG).sum()),
-                settings.getSugarLimitG(),
+                targetHistory.targetOn(userId, NutritionHistoryService.Metric.SUGAR, date, settings.getSugarLimitG()),
                 round2(dayLogs.stream().mapToDouble(ProteinLog::getSugarG).sum()),
                 targetHistory.targetOn(userId, NutritionHistoryService.Metric.WATER, date, settings.getWaterTargetMl()),
                 waterMl(userId, date),
@@ -339,6 +339,18 @@ public class ProteinService {
         }
         if (calorieBudget != null) {
             targetHistory.record(userId, NutritionHistoryService.Metric.CALORIES, settings.getCalorieBudget(), calorieBudget);
+        }
+        if (fatTargetG != null) {
+            targetHistory.record(userId, NutritionHistoryService.Metric.FAT, settings.getFatTargetG(), fatTargetG);
+        }
+        if (carbsTargetG != null) {
+            targetHistory.record(userId, NutritionHistoryService.Metric.CARBS, settings.getCarbsTargetG(), carbsTargetG);
+        }
+        if (fiberTargetG != null) {
+            targetHistory.record(userId, NutritionHistoryService.Metric.FIBER, settings.getFiberTargetG(), fiberTargetG);
+        }
+        if (sugarLimitG != null) {
+            targetHistory.record(userId, NutritionHistoryService.Metric.SUGAR, settings.getSugarLimitG(), sugarLimitG);
         }
         if (waterTargetMl != null) {
             targetHistory.record(userId, NutritionHistoryService.Metric.WATER, settings.getWaterTargetMl(), waterTargetMl);

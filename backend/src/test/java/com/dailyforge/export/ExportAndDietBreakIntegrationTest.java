@@ -145,6 +145,40 @@ class ExportAndDietBreakIntegrationTest {
     }
 
     @Test
+    void sugarHasAHistoryAgainstTheLimitItHadThen() throws Exception {
+        String access = signUp("sugar@example.com"); // 12 March; the sugar limit starts at 50 g
+        mockMvc.perform(post("/api/v1/protein/logs")
+                        .header("Authorization", "Bearer " + access)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"date\":\"2026-03-12\",\"foodName\":\"Cake\",\"kcal\":250,\"sugarG\":32.5}"))
+                .andExpect(status().is2xxSuccessful());
+        clock.set(LocalDate.of(2026, 3, 15).atStartOfDay(ZoneOffset.UTC).toInstant().plusSeconds(3600 * 12));
+        mockMvc.perform(put("/api/v1/protein/target")
+                        .header("Authorization", "Bearer " + access)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"sugarLimitG\":30}"))
+                .andExpect(status().isOk());
+
+        var h = json.readTree(mockMvc.perform(get("/api/v1/nutrition/history").param("metric", "SUGAR").param("period", "DAY")
+                        .header("Authorization", "Bearer " + access))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
+        assertThat(h.get("unit").asString()).isEqualTo("g");
+        assertThat(h.get("targetIsLimit").asBoolean()).isTrue();
+        Map<String, tools.jackson.databind.JsonNode> byDay = new HashMap<>();
+        h.get("points").forEach(p -> byDay.put(p.get("start").asString(), p));
+        assertThat(byDay.get("2026-03-12").get("value").asDouble()).isEqualTo(32.5);
+        assertThat(byDay.get("2026-03-12").get("dailyTarget").asDouble()).isEqualTo(50.0);
+        assertThat(byDay.get("2026-03-15").get("dailyTarget").asDouble()).isEqualTo(30.0);
+
+        String day = mockMvc.perform(get("/api/v1/protein/day").param("date", "2026-03-12")
+                        .header("Authorization", "Bearer " + access))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(json.readTree(day).get("sugarLimitG").asInt()).isEqualTo(50);
+    }
+
+    @Test
     void aPastDaysPointsAndViewKeepTheTargetItHadThen() throws Exception {
         String access = signUp("points@example.com"); // 12 March
         setProtein(access, 150);
