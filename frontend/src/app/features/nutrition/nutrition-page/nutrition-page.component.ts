@@ -435,61 +435,6 @@ export class NutritionPageComponent {
     if (entry && (await this.remove(entry))) this.editing.set(null);
   }
 
-  // ------------------------------------------------------------------ same as yesterday
-
-  /** The day before the one shown, its entries, and which of them to add (all, to start). */
-  protected readonly copyOpen = signal(false);
-  protected readonly copyFrom = signal<ProteinDay | null>(null);
-  protected readonly copyPicks = signal<ReadonlySet<string>>(new Set());
-  protected readonly copyLabel = computed(() =>
-    this.isToday() ? 'Same as yesterday' : 'Same as the day before',
-  );
-
-  protected async openCopy(): Promise<void> {
-    const d = this.day();
-    if (!d || this.busy()) return;
-    try {
-      const before = await firstValueFrom(this.api.day(plusDays(d.date, -1)));
-      if (before.entries.length === 0) {
-        this.toasts.show(`Nothing was logged on ${formatLong(before.date)}.`);
-        return;
-      }
-      this.copyFrom.set(before);
-      this.copyPicks.set(new Set(before.entries.map((e) => e.id)));
-      this.copyOpen.set(true);
-    } catch {
-      this.toasts.show('Could not load that day. Try again.', { tone: 'penalty' });
-    }
-  }
-
-  protected toggleCopyPick(id: string): void {
-    this.copyPicks.update((set) => {
-      const next = new Set(set);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
-  protected async addCopy(): Promise<void> {
-    const items = (this.copyFrom()?.entries ?? [])
-      .filter((e) => this.copyPicks().has(e.id))
-      .map((e) => ({
-        foodName: e.foodName,
-        grams: e.grams,
-        kcal: e.kcal,
-        fatG: e.fatG,
-        carbsG: e.carbsG,
-        fiberG: e.fiberG,
-        sugarG: e.sugarG,
-      }));
-    if (items.length === 0) return;
-    if (await this.write(() => this.api.logMany(this.day()!.date, items))) {
-      this.copyOpen.set(false);
-      this.toasts.show(items.length === 1 ? 'Added 1 item.' : `Added ${items.length} items.`);
-    }
-  }
-
   protected remove(entry: ProteinEntry): Promise<boolean> {
     return this.write(() => this.api.deleteLog(entry.id));
   }

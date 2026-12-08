@@ -92,7 +92,7 @@ public class ProteinController {
 
     public record LogManyRequest(
             @jakarta.validation.constraints.NotNull LocalDate date,
-            // Room for a whole day copied from yesterday (owner request).
+            // Room for a big meal from Log a meal, which can return many dishes.
             @jakarta.validation.constraints.NotEmpty @jakarta.validation.constraints.Size(max = 40)
                     java.util.List<@Valid MealItemDto> items) {}
 

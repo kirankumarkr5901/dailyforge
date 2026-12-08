@@ -176,9 +176,6 @@
         <button dfButton type="button" variant="secondary" (click)="scannerOpen.set(true)">
           Scan barcode
         </button>
-        <button dfButton type="button" variant="secondary" [disabled]="busy()" (click)="openCopy()">
-          {{ copyLabel() }}
-        </button>
       </div>
       @if (d.foods.length === 0) {
         <p class="nutrition__muted">
@@ -389,40 +386,5 @@
     <button dfButton type="button" variant="ghost" [disabled]="busy()" (click)="removeEditing()">
       Remove it
     </button>
-  </div>
-</df-sheet>
-
-<df-sheet [open]="copyOpen()" (openChange)="copyOpen.set($event)" [heading]="copyLabel()">
-  <div class="meal-form">
-    @if (copyFrom(); as from) {
-      <p class="nutrition__muted">From {{ nameOf(from.date) }}. Untick what you didn't have.</p>
-      <ul class="meal-form__items">
-        @for (entry of from.entries; track entry.id) {
-          <li>
-            <label class="meal-form__item">
-              <input
-                type="checkbox"
-                [checked]="copyPicks().has(entry.id)"
-                (change)="toggleCopyPick(entry.id)"
-              />
-              <span class="nutrition__entry-main">
-                <span>{{ entry.foodName }}</span>
-                <span class="nutrition__entry-grams">{{ foodLabel(entry) }}</span>
-              </span>
-            </label>
-          </li>
-        }
-      </ul>
-      <button
-        dfButton
-        type="button"
-        variant="primary"
-        [fullWidth]="true"
-        [disabled]="busy() || copyPicks().size === 0"
-        (click)="addCopy()"
-      >
-        Add {{ copyPicks().size }} to {{ nameOf(day()?.date) }}
-      </button>
-    }
   </div>
 </df-sheet>
