@@ -18,7 +18,6 @@ import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -75,16 +74,14 @@ public class PointsServiceImpl implements PointsService {
                         cmd.description(),
                         cmd.idempotencyKey());
 
-        try {
-            entries.saveAndFlush(entry);
-        } catch (DataIntegrityViolationException raced) {
+        if (entries.insertIfAbsent(entry) == 0) {
             // Two requests carrying the same key arrived together; the loser here is the
             // winner of an idempotent retry, not a failure.
-            PointsEntry theWinner =
-                    entries.findByUserIdAndIdempotencyKey(cmd.userId(), cmd.idempotencyKey())
-                            .orElseThrow(() -> raced);
+            PointsEntry theWinner = entries.findByUserIdAndIdempotencyKey(cmd.userId(), cmd.idempotencyKey())
+                    .orElseThrow(() -> new IllegalStateException("Points entry vanished: " + cmd.idempotencyKey()));
             return replayOrConflict(theWinner, cmd);
         }
+        entry = entries.findById(entry.getId()).orElseThrow();
 
         int newTotal = applyToCache(cmd.userId(), cmd.amount());
         log.info(
@@ -154,11 +151,10 @@ public class PointsServiceImpl implements PointsService {
                         reason,
                         key);
 
-        try {
-            entries.saveAndFlush(reversal);
-        } catch (DataIntegrityViolationException raced) {
+        if (entries.insertIfAbsent(reversal) == 0) {
             return zeroResult(original.getUserId()); // a concurrent call already wrote this exact reversal
         }
+        reversal = entries.findById(reversal.getId()).orElseThrow();
 
         int newTotal = applyToCache(original.getUserId(), -original.getAmount());
         original.markReversed();
@@ -337,18 +333,11 @@ public class PointsServiceImpl implements PointsService {
         return caches.lockForUpdate(userId)
                 .orElseGet(
                         () -> {
-                            try {
-                                UserScoreCache created = UserScoreCache.empty(userId);
-                                caches.saveAndFlush(created);
-                                return created;
-                            } catch (DataIntegrityViolationException raced) {
-                                // Another concurrent first-award for this user just created it.
-                                return caches.lockForUpdate(userId)
-                                        .orElseThrow(
-                                                () ->
-                                                        new IllegalStateException(
-                                                                "Score cache vanished for " + userId));
-                            }
+                            // A first award for this user; another may be making it at the same
+                            // moment, so the insert skips a duplicate rather than failing.
+                            caches.createIfAbsent(userId, java.time.Instant.now());
+                            return caches.lockForUpdate(userId)
+                                    .orElseThrow(() -> new IllegalStateException("Score cache vanished for " + userId));
                         });
     }
 

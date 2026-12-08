@@ -9,6 +9,7 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -17,6 +18,37 @@ import org.springframework.data.repository.query.Param;
  * no finder in this interface that could accidentally return another user's rows.
  */
 public interface PointsEntryRepository extends JpaRepository<PointsEntry, UUID> {
+
+    /**
+     * Writes the entry unless its idempotency key is already used: 1 when written, 0 when
+     * another request got there first. Not saveAndFlush and a caught error: on PostgreSQL a
+     * failed INSERT aborts the whole transaction, so nothing after it could run.
+     */
+    default int insertIfAbsent(PointsEntry e) {
+        java.time.Instant now = java.time.Instant.now();
+        return insertIfAbsent(e.getId(), e.getUserId(), e.getOccurredOn(), e.getCategory().name(), e.getRuleCode(),
+                e.getAmount(), e.getSourceType(), e.getSourceId(), e.getReversesId(), e.getDescription(),
+                e.getIdempotencyKey(), now);
+    }
+
+    @Modifying
+    @Query(value = "INSERT INTO points_entry (id, user_id, occurred_on, category, rule_code, amount, source_type, "
+            + "source_id, reverses_id, reversed, description, idempotency_key, created_at, updated_at) "
+            + "VALUES (:id, :userId, :occurredOn, :category, :ruleCode, :amount, :sourceType, :sourceId, :reversesId, "
+            + "FALSE, :description, :key, :now, :now) ON CONFLICT DO NOTHING", nativeQuery = true)
+    int insertIfAbsent(
+            @Param("id") UUID id,
+            @Param("userId") UUID userId,
+            @Param("occurredOn") LocalDate occurredOn,
+            @Param("category") String category,
+            @Param("ruleCode") String ruleCode,
+            @Param("amount") int amount,
+            @Param("sourceType") String sourceType,
+            @Param("sourceId") UUID sourceId,
+            @Param("reversesId") UUID reversesId,
+            @Param("description") String description,
+            @Param("key") String key,
+            @Param("now") java.time.Instant now);
 
     Optional<PointsEntry> findByUserIdAndIdempotencyKey(UUID userId, String idempotencyKey);
 
