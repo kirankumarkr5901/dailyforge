@@ -81,10 +81,16 @@ public class ProteinController {
     public record MealPhotoStatus(boolean enabled) {}
 
     /** {@code photo} is a JPEG, base64 (a data: URL prefix is fine). */
-    public record MealPhotoRequest(@jakarta.validation.constraints.NotBlank String photo) {}
+    public record MealPhotoRequest(
+            @jakarta.validation.constraints.NotBlank String photo,
+            /** Optional: what the photo can't show ("cooked in 1 tbsp oil"). */
+            @jakarta.validation.constraints.Size(max = com.dailyforge.nutrition.domain.MealPhotoService.MAX_PHOTO_NOTE)
+                    String note) {}
 
     public record MealTextRequest(
-            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 400) String description) {}
+            @jakarta.validation.constraints.NotBlank
+                    @jakarta.validation.constraints.Size(max = com.dailyforge.nutrition.domain.MealPhotoService.MAX_DESCRIPTION)
+                    String description) {}
 
     /** The same estimates, from what the user typed or said ("2 idli, sambar and coffee"). */
     @PostMapping("/meal-text")
@@ -104,7 +110,7 @@ public class ProteinController {
     /** Estimates only: nothing is logged until the user adds the rows they agree with. */
     @PostMapping("/meal-photo")
     public MealPhotoResponse readMealPhoto(@Valid @RequestBody MealPhotoRequest request) {
-        return new MealPhotoResponse(mealPhotos.analyze(currentUser.require(), request.photo()));
+        return new MealPhotoResponse(mealPhotos.analyze(currentUser.require(), request.photo(), request.note()));
     }
 
     public record LogManyRequest(

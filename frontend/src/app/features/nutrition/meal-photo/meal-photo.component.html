@@ -6,33 +6,90 @@
 
     @switch (status()) {
       @case ('pick') {
-        @if (!ai.allowed()) {
-          <p class="snap__locked" role="note">
-            AI features are invite-only. Ask the app’s owner for access. Barcode scan and adding
-            food yourself still work.
+        @if (aiOn()) {
+          <p class="snap__muted">
+            Take a photo of your plate from above. The dishes and their nutrition come back as
+            estimates for you to check.
+          </p>
+          <label class="snap__pick snap__pick--primary">
+            Take a photo
+            <input
+              class="snap__file"
+              type="file"
+              accept="image/*"
+              capture="environment"
+              (change)="onFile($event)"
+            />
+          </label>
+          <label class="snap__pick">
+            Choose from gallery
+            <input class="snap__file" type="file" accept="image/*" (change)="onFile($event)" />
+          </label>
+          <button type="button" class="snap__pick" (click)="status.set('describe')">
+            Describe it
+          </button>
+        } @else {
+          <p class="snap__muted">
+            Photo and describe need the app's AI, which isn't on for you. Pasting nutrition from
+            another app still works.
           </p>
         }
-        <p class="snap__muted">
-          Take a photo of your plate from above. The dishes and their nutrition come back as
-          estimates for you to check.
-        </p>
-        <label class="snap__pick snap__pick--primary">
-          Take a photo
-          <input
-            class="snap__file"
-            type="file"
-            accept="image/*"
-            capture="environment"
-            (change)="onFile($event)"
-          />
-        </label>
-        <label class="snap__pick">
-          Choose from gallery
-          <input class="snap__file" type="file" accept="image/*" (change)="onFile($event)" />
-        </label>
-        <button type="button" class="snap__pick" (click)="status.set('describe')">
-          Describe it
+        <button
+          type="button"
+          class="snap__pick"
+          [class.snap__pick--primary]="!aiOn()"
+          (click)="status.set('paste')"
+        >
+          Paste nutrition
         </button>
+      }
+      @case ('photo') {
+        <label class="snap__label" for="snap-note">Anything the photo won't show?</label>
+        <textarea
+          id="snap-note"
+          class="snap__text"
+          rows="2"
+          maxlength="300"
+          placeholder="e.g. cooked in 1 tbsp oil, half the rice left"
+          [ngModel]="photoNote()"
+          (ngModelChange)="photoNote.set($event)"
+        ></textarea>
+        <p class="snap__muted">
+          Optional. The cooking fat and what was left make the biggest difference.
+        </p>
+        <button dfButton type="button" variant="primary" [fullWidth]="true" (click)="readPhoto()">
+          Read it
+        </button>
+        <button dfButton type="button" variant="ghost" (click)="tryAgain()">Back</button>
+      }
+      @case ('paste') {
+        <label class="snap__label" for="snap-paste">Paste the nutrition</label>
+        <textarea
+          id="snap-paste"
+          class="snap__text"
+          rows="6"
+          maxlength="4000"
+          [ngModel]="pasted()"
+          (ngModelChange)="pasted.set($event); pasteError.set(false)"
+        ></textarea>
+        @if (pasteError()) {
+          <p class="snap__error" role="alert">
+            No dishes found. Each dish goes on its own line, with its parts split by "|".
+          </p>
+        }
+        <p class="snap__muted">One dish a line, like:</p>
+        <p class="snap__example">{{ pasteExample }}</p>
+        <button
+          dfButton
+          type="button"
+          variant="primary"
+          [fullWidth]="true"
+          [disabled]="!pasted().trim()"
+          (click)="readPaste()"
+        >
+          Read it
+        </button>
+        <button dfButton type="button" variant="ghost" (click)="tryAgain()">Back</button>
       }
       @case ('describe') {
         <label class="snap__label" for="snap-describe">What did you eat?</label>
@@ -40,7 +97,7 @@
           id="snap-describe"
           class="snap__text"
           rows="3"
-          maxlength="400"
+          maxlength="1500"
           placeholder="e.g. 2 idli, sambar and a filter coffee"
           [ngModel]="description()"
           (ngModelChange)="description.set($event)"
@@ -74,7 +131,10 @@
         <button dfButton type="button" variant="secondary" (click)="tryAgain()">Try again</button>
       }
       @case ('review') {
-        <p class="snap__muted">Estimates. Fix a name or portion, or leave a dish out.</p>
+        <p class="snap__muted">
+          {{ fromPaste() ? 'From your paste.' : 'Estimates.' }} Fix a name or portion, or leave a
+          dish out.
+        </p>
         <ul class="snap__dishes">
           @for (row of rows(); track $index; let i = $index) {
             <li class="snap__dish" [class.snap__dish--out]="!row.include">
@@ -96,7 +156,7 @@
               @if (row.estimate.note && !renamed(row)) {
                 <p class="snap__note">{{ row.estimate.note }}</p>
               }
-              @if (renamed(row)) {
+              @if (renamed(row) && aiOn()) {
                 <button
                   dfButton
                   type="button"
@@ -157,9 +217,11 @@
         <button dfButton type="button" variant="ghost" (click)="tryAgain()">Start again</button>
       }
     }
-    <p class="snap__source">
-      Photos and descriptions are read by Google Gemini. Google may use them to improve its
-      products.
-    </p>
+    @if (aiOn() && !fromPaste() && status() !== 'paste') {
+      <p class="snap__source">
+        Photos and descriptions are read by Google Gemini. Google may use them to improve its
+        products.
+      </p>
+    }
   </div>
 </df-sheet>

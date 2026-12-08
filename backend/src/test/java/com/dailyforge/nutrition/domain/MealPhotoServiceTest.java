@@ -51,6 +51,17 @@ class MealPhotoServiceTest {
                 .isInstanceOf(ApiException.class);
     }
 
+    @Test
+    void aPhotoNoteGoesInBetweenMarkersAndTooLongIsRefused() {
+        assertThat(MealPhotoService.photoPrompt("  ")).isEqualTo(MealPhotoService.PHOTO_PROMPT);
+        assertThat(MealPhotoService.photoPrompt(" cooked in 1 tbsp oil "))
+                .startsWith(MealPhotoService.PHOTO_PROMPT)
+                .endsWith("\n<<<\ncooked in 1 tbsp oil\n>>>");
+        assertThatThrownBy(() -> service.analyze(UUID.randomUUID(), "aGVsbG8=", "a".repeat(MealPhotoService.MAX_PHOTO_NOTE + 1)))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("note");
+    }
+
     /** Gallery photos the phone can't shrink (HEIC on many Android phones) go as they are. */
     @Test
     void recognisesTheImageTypesGeminiReads() {

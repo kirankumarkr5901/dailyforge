@@ -70,9 +70,10 @@ export class ProteinApi {
   }
 
   /** A JPEG as base64; the answer is estimates, nothing is logged. */
-  readMealPhoto(photo: string): Observable<{ dishes: MealPhotoDish[] }> {
+  readMealPhoto(photo: string, note?: string): Observable<{ dishes: MealPhotoDish[] }> {
     return this.http.post<{ dishes: MealPhotoDish[] }>(`${this.base}/protein/meal-photo`, {
       photo,
+      note,
     });
   }
 
