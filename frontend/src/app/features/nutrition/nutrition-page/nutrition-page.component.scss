@@ -285,11 +285,6 @@
   margin-bottom: var(--space-3);
 }
 
-/* "Same as yesterday" gets its own row: three buttons side by side don't fit a phone. */
-.nutrition__capture > :last-child {
-  grid-column: 1 / -1;
-}
-
 /* The day switch sits where the "Today" title was. */
 .nutrition__day {
   margin-bottom: var(--space-3);
