@@ -43,6 +43,14 @@
           <button
             type="button"
             class="run-form__toggle"
+            [class.run-form__toggle--selected]="type() === 'EASY'"
+            (click)="type.set('EASY')"
+          >
+            Easy
+          </button>
+          <button
+            type="button"
+            class="run-form__toggle"
             [class.run-form__toggle--selected]="type() === 'INTERVAL'"
             (click)="type.set('INTERVAL')"
           >
@@ -81,7 +89,7 @@
         }
       </div>
       <p class="run-form__hint">
-        Very easy and Easy count as easy running (you could chat the whole way).
+        Very light and Light count as easy running (you could chat the whole way).
       </p>
     </div>
 

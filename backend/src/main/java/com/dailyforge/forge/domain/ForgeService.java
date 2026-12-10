@@ -12,6 +12,9 @@ import com.dailyforge.identity.domain.IdentityService;
 import com.dailyforge.points.domain.PointsResult;
 import com.dailyforge.points.domain.PointsService;
 import com.dailyforge.points.domain.ReconcileScope;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.PersistenceContext;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -48,6 +51,10 @@ public class ForgeService {
     private final ForgeAiPlanner ai;
     private final ForgeBossService bosses;
     private final ForgeBackground background;
+
+    /** For the row lock that keeps two planners off the same days. */
+    @PersistenceContext
+    private EntityManager entityManager;
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ForgeService.class);
 
     public ForgeService(
@@ -174,6 +181,10 @@ public class ForgeService {
         if (program == null) {
             return;
         }
+        // Home and the Forge screen load together: without the lock both could see the
+        // same days unplanned and both fill them, doubling a day's quests.
+        entityManager.refresh(program, LockModeType.PESSIMISTIC_WRITE);
+        trimToCap(program, today, settingsProvider.current());
         LocalDate planned = program.getPlannedThrough();
         LocalDate needed = today.plusDays(1).isAfter(program.getEndDate()) ? program.getEndDate() : today.plusDays(1);
         if (planned == null || planned.isBefore(needed)) {
@@ -184,7 +195,7 @@ public class ForgeService {
             int firstDay = (int) (from.toEpochDay() - program.getStartDate().toEpochDay()) + 1;
             int days = (int) Math.min(ForgeAiPlanner.WEEK, program.getEndDate().toEpochDay() - from.toEpochDay() + 1);
             if (days > 0) {
-                saveDays(program, from, firstDay, days, repeatLastWeek(userId, from, days, templatesByCode()),
+                saveDays(program, from, firstDay, days, repeatLastWeek(program, from, days),
                         settingsProvider.current());
                 planned = program.getPlannedThrough();
             }
@@ -220,17 +231,28 @@ public class ForgeService {
                 ai.nextWeek(userId, program, firstDay, days, history.isEmpty() ? List.of("(nothing yet)") : history, settings);
         // Only if nothing else planned those days meanwhile (the repeat fallback, say).
         ForgeProgram now = programs.findById(programId).orElse(null);
-        if (plan.isEmpty() || now == null || !from.minusDays(1).equals(now.getPlannedThrough())) {
+        if (plan.isEmpty() || now == null) {
+            return;
+        }
+        entityManager.refresh(now, LockModeType.PESSIMISTIC_WRITE);
+        if (!from.minusDays(1).equals(now.getPlannedThrough())) {
             return;
         }
         saveDays(now, from, firstDay, days, plan, settings);
     }
 
-    /** The fallback: each new day gets the quests of the same weekday a week before. */
-    private List<ForgeAiPlanner.DayPlan> repeatLastWeek(
-            UUID userId, LocalDate from, int days, Map<String, ForgeQuestTemplate> byCode) {
-        Map<LocalDate, List<ForgeQuest>> byDay = quests.findAllByUserIdOrderByQuestDateAsc(userId).stream()
-                .filter(q -> q.isCustom())
+    /**
+     * The fallback: each new day gets this program's quests of the same weekday a week
+     * before. Only this program's: quests an ended or restarted run had planned ahead fall
+     * on the same dates, and copying those too is what doubled days (owner report: 9 to
+     * 12 quests a day).
+     */
+    private List<ForgeAiPlanner.DayPlan> repeatLastWeek(ForgeProgram program, LocalDate from, int days) {
+        List<ForgeQuest> custom = quests.findAllByUserIdOrderByQuestDateAsc(program.getUserId()).stream()
+                .filter(ForgeQuest::isCustom)
+                .toList();
+        Map<LocalDate, List<ForgeQuest>> byDay = custom.stream()
+                .filter(q -> q.getProgramId().equals(program.getId()))
                 .collect(Collectors.groupingBy(ForgeQuest::getQuestDate));
         List<ForgeAiPlanner.DayPlan> out = new java.util.ArrayList<>();
         for (int i = 0; i < days; i++) {
@@ -238,12 +260,22 @@ public class ForgeService {
             for (int back = 0; back < 4 && !byDay.containsKey(source); back++) {
                 source = source.minusDays(ForgeAiPlanner.WEEK);
             }
+            LocalDate before = from.plusDays(i);
             List<ForgeQuest> same = byDay.getOrDefault(source, List.of());
             if (same.isEmpty()) {
-                // No such weekday yet (a run restarted in its first week): the latest day that had quests.
-                LocalDate before = from.plusDays(i);
+                // No such weekday yet (a run restarted in its first week): this run's latest day.
                 same = byDay.entrySet().stream()
                         .filter(e -> e.getKey().isBefore(before))
+                        .max(Map.Entry.comparingByKey())
+                        .map(Map.Entry::getValue)
+                        .orElse(List.of());
+            }
+            if (same.isEmpty()) {
+                // Nothing of its own yet: one day of the run before it, never several mixed.
+                same = custom.stream()
+                        .filter(q -> !q.getProgramId().equals(program.getId()) && q.getQuestDate().isBefore(before))
+                        .collect(Collectors.groupingBy(q -> q.getQuestDate() + "|" + q.getProgramId()))
+                        .entrySet().stream()
                         .max(Map.Entry.comparingByKey())
                         .map(Map.Entry::getValue)
                         .orElse(List.of());
@@ -257,6 +289,28 @@ public class ForgeService {
         return out;
     }
 
+    /**
+     * Today and later never hold more quests than the day allows (3, 4 or 5 by phase).
+     * Clears what the doubling left: only quests not done go, so nothing that earned XP or
+     * points is removed.
+     */
+    private void trimToCap(ForgeProgram program, LocalDate today, ForgeSettings settings) {
+        Map<LocalDate, List<ForgeQuest>> byDay = quests.findAllByUserIdOrderByQuestDateAsc(program.getUserId()).stream()
+                .filter(q -> q.getProgramId().equals(program.getId()) && !q.getQuestDate().isBefore(today))
+                .collect(Collectors.groupingBy(ForgeQuest::getQuestDate));
+        List<ForgeQuest> extra = new java.util.ArrayList<>();
+        for (List<ForgeQuest> day : byDay.values()) {
+            int cap = settings.questsOnDay(day.get(0).getDayNumber());
+            List<ForgeQuest> undone = day.stream().filter(q -> !q.isDone()).toList();
+            int keepUndone = Math.max(0, cap - (day.size() - undone.size()));
+            extra.addAll(undone.subList(Math.min(keepUndone, undone.size()), undone.size()));
+        }
+        if (!extra.isEmpty()) {
+            quests.deleteAll(extra);
+            quests.flush();
+        }
+    }
+
     private void saveDays(
             ForgeProgram program, LocalDate from, int firstDay, int days, List<ForgeAiPlanner.DayPlan> plan, ForgeSettings settings) {
         List<ForgeQuest> rows = new java.util.ArrayList<>();
@@ -264,7 +318,17 @@ public class ForgeService {
             if (day.offset() < 0 || day.offset() >= days) {
                 continue;
             }
+            // Never past the day's count, and never a title the day already has.
+            LocalDate date = from.plusDays(day.offset());
+            List<ForgeQuest> existing = quests.findAllByProgramIdAndQuestDate(program.getId(), date);
+            java.util.Set<String> titles = new java.util.HashSet<>();
+            existing.forEach(q -> titles.add(String.valueOf(q.getTitle()).toLowerCase(java.util.Locale.ROOT)));
+            int room = settings.questsOnDay(firstDay + day.offset()) - existing.size();
             for (ForgeAiPlanner.QuestDraft q : day.quests()) {
+                if (room <= 0 || !titles.add(q.title().toLowerCase(java.util.Locale.ROOT))) {
+                    continue;
+                }
+                room--;
                 rows.add(ForgeQuest.custom(
                         program.getId(), program.getUserId(), from.plusDays(day.offset()), firstDay + day.offset(),
                         q.title(), q.description(), q.area(), q.tier(), ForgeAiPlanner.xpFor(q.tier(), program.getMode(), settings)));

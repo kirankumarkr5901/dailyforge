@@ -105,6 +105,56 @@ class ForgeAiProgramTest {
         assertThat(dayEight).extracting(ForgeQuest::getDayNumber).containsOnly(8);
     }
 
+    /**
+     * Owner report: 9 to 12 quests a day. A run that ended had days planned ahead; the
+     * repeat fallback copied those too (same dates), doubling the next run's days.
+     */
+    @Test
+    void anEndedRunsPlannedDaysAreNotCopiedIntoTheNextRun() {
+        planFirstWeek();
+        forge.startAi(user, TURNS, ForgeMode.NORMAL); // days 1-7 planned ahead
+        forge.abandon(user);
+
+        setToday(DAY_ONE.plusDays(2));
+        List<ForgeAiPlanner.DayPlan> second = new ArrayList<>();
+        for (int i = 0; i < 7; i++) {
+            second.add(new ForgeAiPlanner.DayPlan(i, List.of(
+                    new ForgeAiPlanner.QuestDraft("Read 10 pages", "Any book.", ForgeArea.MINDSET, 1),
+                    new ForgeAiPlanner.QuestDraft("Stretch 5 minutes", "Before bed.", ForgeArea.FITNESS, 1))));
+        }
+        when(ai.buildPlan(any(), anyList(), any(), any())).thenReturn(new ForgeAiPlanner.Plan(
+                "Second go.", List.of(ForgeArea.MINDSET, ForgeArea.FITNESS), "Read\nMove\nBoth", second));
+        forge.startAi(user, TURNS, ForgeMode.NORMAL); // this run's days 1-7: DAY_ONE+2 .. +8
+        when(ai.nextWeek(any(), any(), anyInt(), anyInt(), anyList(), any())).thenThrow(new IllegalStateException("busy"));
+
+        setToday(DAY_ONE.plusDays(8)); // its day 8 must be planned, from its own day 1
+        forge.overview(user);
+
+        assertThat(forge.overview(user).activeProgram()).isPresent();
+        List<ForgeQuest> next = quests.findAllByUserIdOrderByQuestDateAsc(user).stream()
+                .filter(q -> q.getQuestDate().equals(DAY_ONE.plusDays(9)))
+                .toList();
+        assertThat(next).extracting(ForgeQuest::getTitle).containsExactlyInAnyOrder("Read 10 pages", "Stretch 5 minutes");
+    }
+
+    /** A day already doubled is cut back to its count (3 in the first phase); done quests stay. */
+    @Test
+    void aDayWithTooManyQuestsIsCutBackKeepingTheDoneOnes() {
+        planFirstWeek();
+        var program = forge.startAi(user, TURNS, ForgeMode.NORMAL).activeProgram().orElseThrow();
+        List<ForgeQuest> extra = new ArrayList<>();
+        for (String title : List.of("Extra one", "Extra two", "Extra three")) {
+            extra.add(ForgeQuest.custom(program.getId(), user, DAY_ONE, 1, title, "", ForgeArea.MINDSET, 1, 10));
+        }
+        extra.get(2).markDone(java.time.Instant.now());
+        quests.saveAllAndFlush(extra);
+
+        var today = forge.overview(user).todaysQuests();
+
+        assertThat(today).hasSize(3);
+        assertThat(today).extracting(ForgeQuest::getTitle).contains("Extra three");
+    }
+
     /** The week's boss is beaten by finishing every quest in its area, and pays 200 XP once. */
     @Test
     void finishingEveryQuestInTheBossAreaThisWeekBeatsIt() {

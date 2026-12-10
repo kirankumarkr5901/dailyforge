@@ -338,7 +338,7 @@ public class AssistantService {
                     throw ApiException.outOfRange("distanceKm", "Say the distance and time.");
                 }
                 int meters = (int) Math.round(a.distanceKm() * 1000);
-                runs.log(userId, today, meters, a.minutes() * 60, meters >= 10000 ? null : RunType.TEMPO, null, null);
+                runs.log(userId, today, meters, a.minutes() * 60, meters >= 10000 ? null : RunType.EASY, null, null);
                 return String.format(Locale.ROOT, "Logged a %.2f km run.", a.distanceKm());
             }
             case LOG_WEIGHT -> {

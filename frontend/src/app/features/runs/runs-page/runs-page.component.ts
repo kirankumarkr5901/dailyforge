@@ -19,7 +19,14 @@ import { SessionStore } from '../../../core/auth/session.store';
 import { SyncStore } from '../../../core/sync/sync.store';
 import { PointsStore } from '../../../core/points/points.store';
 import { Celebration } from '../../../core/points/points.types';
-import { Bracket, Run, RunLoad, RunRecords, RunWriteResponse } from '../../../core/runs/runs.types';
+import {
+  Bracket,
+  Run,
+  RunLoad,
+  RunRecords,
+  RunType,
+  RunWriteResponse,
+} from '../../../core/runs/runs.types';
 import { RunPlanCardComponent } from '../run-plan-card/run-plan-card.component';
 import { RunsApi } from '../../../core/runs/runs.api';
 import { LogicalDate, formatLong } from '../../../core/time/logical-date';
@@ -32,7 +39,10 @@ import { DfScorePillComponent } from '../../../shared/ui/df-score-pill/df-score-
 import { DfSkeletonComponent } from '../../../shared/ui/df-skeleton/df-skeleton.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 import { RunFormSheetComponent } from '../run-form-sheet/run-form-sheet.component';
+import { DfDisclosureComponent } from '../../../shared/ui/df-disclosure/df-disclosure.component';
 import { fmt2 } from '../../../core/format/decimals';
+import { effortLabel } from '../../../core/runs/run-effort';
+import { DfRunVariant } from '../../../shared/ui/df-chip/df-chip.component';
 
 const BRACKET_LABELS: Record<Bracket, string> = {
   D5K: '5 K',
@@ -52,6 +62,7 @@ const BRACKET_LABELS: Record<Bracket, string> = {
 @Component({
   selector: 'df-runs-page',
   imports: [
+    DfDisclosureComponent,
     LucideAngularModule,
     DfButtonComponent,
     DfCardComponent,
@@ -192,8 +203,22 @@ export class RunsPageComponent {
   }
 
   protected effortLabel(effort: number | null): string | null {
-    if (effort === null) return null;
-    return effort <= 2 ? 'Easy' : 'Hard';
+    return effortLabel(effort);
+  }
+
+  protected effortVariant(effort: number | null): DfRunVariant | null {
+    return effort != null && effort >= 1 && effort <= 5
+      ? (`effort-${effort}` as DfRunVariant)
+      : null;
+  }
+
+  protected runTypeVariant(type: RunType): DfRunVariant {
+    return `run-${type.toLowerCase()}` as DfRunVariant;
+  }
+
+  /** "Easy", not "EASY". */
+  protected runTypeLabel(type: RunType): string {
+    return type.charAt(0) + type.slice(1).toLowerCase();
   }
 
   protected openLogSheet(): void {

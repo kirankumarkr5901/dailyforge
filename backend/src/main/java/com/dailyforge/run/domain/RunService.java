@@ -105,7 +105,7 @@ public class RunService {
             throw ApiException.outOfRange("type", "Long is reserved for runs of 10 km or more.");
         }
         if (!Run.isLongDistance(distanceMeters) && requestedType == null) {
-            throw ApiException.outOfRange("type", "Choose interval or tempo for a run under 10 km.");
+            throw ApiException.outOfRange("type", "Choose easy, interval or tempo for a run under 10 km.");
         }
     }
 

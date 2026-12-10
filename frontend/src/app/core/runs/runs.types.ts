@@ -3,7 +3,8 @@
 import { LogicalDate } from '../time/logical-date';
 import { PointsEnvelope } from '../points/points.types';
 
-export type RunType = 'LONG' | 'INTERVAL' | 'TEMPO';
+/** EASY: an ordinary run under 10 km, neither intervals nor tempo (owner request). */
+export type RunType = 'LONG' | 'EASY' | 'INTERVAL' | 'TEMPO';
 
 export type Bracket = 'D5K' | 'D10K' | 'D15K' | 'D21K' | 'D25K' | 'D42K' | 'D50K';
 

@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Dumbbell, Flame, Footprints, Plus, Trash2 } from 'lucide-angular';
 
@@ -95,6 +102,7 @@ export class DevUiComponent {
 
   protected readonly runTypes: readonly DfSelectOption[] = [
     { value: 'LONG', label: 'Long' },
+    { value: 'EASY', label: 'Easy' },
     { value: 'INTERVAL', label: 'Interval' },
     { value: 'TEMPO', label: 'Tempo' },
   ];
