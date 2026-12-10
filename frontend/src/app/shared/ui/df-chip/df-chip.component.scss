@@ -77,3 +77,46 @@
 :host(.df-chip--equip-cardio) {
   --_ink: var(--equip-cardio);
 }
+
+/* Runs (owner request). How it felt: filled, from green (light) through blue (steady)
+ * to amber (hard). Kept clear of the heat ramp and penalty red, which mean points and
+ * something gone wrong. */
+:host(.df-chip--effort-1),
+:host(.df-chip--effort-2) {
+  --_ink: var(--done-ink);
+  --_bg: var(--done-wash);
+}
+:host(.df-chip--effort-3) {
+  --_ink: var(--info-ink);
+  --_bg: var(--info-wash);
+}
+:host(.df-chip--effort-4) {
+  --_ink: var(--effort-hard);
+  --_bg: var(--effort-hard-wash);
+}
+:host(.df-chip--effort-5) {
+  --_ink: var(--effort-max);
+  --_bg: var(--effort-max-wash);
+}
+
+/* The run's type: an outline in a hue of its own, like the equipment chips, so it
+ * never reads as the filled effort chip beside it. */
+:host(.df-chip--run-easy),
+:host(.df-chip--run-long),
+:host(.df-chip--run-tempo),
+:host(.df-chip--run-interval) {
+  --_bg: transparent;
+  --_border: currentColor;
+}
+:host(.df-chip--run-easy) {
+  --_ink: var(--done-ink);
+}
+:host(.df-chip--run-long) {
+  --_ink: var(--info-ink);
+}
+:host(.df-chip--run-tempo) {
+  --_ink: var(--run-tempo);
+}
+:host(.df-chip--run-interval) {
+  --_ink: var(--run-interval);
+}

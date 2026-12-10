@@ -95,6 +95,15 @@
   --equip-cardio: #3f6c7a;
   --equip-cable: #55628f;
 
+  /* Runs (owner request): how hard a run felt warms from blue to amber, never reaching
+   * the heat ramp (points) or penalty red; run types each get a hue of their own. */
+  --effort-hard: #a3640c;
+  --effort-hard-wash: rgba(196 132 30 / 0.14);
+  --effort-max: #8a4a08;
+  --effort-max-wash: rgba(176 100 20 / 0.22);
+  --run-tempo: #2f7f7a;
+  --run-interval: #6a4fa3;
+
   /* Selection and caret: browser surfaces belong to the design system too. */
   --selection-bg: rgba(58 110 165 / 0.22);
   --selection-ink: var(--ink);
@@ -165,6 +174,13 @@
     --equip-cardio: #729fad;
     --equip-cable: #8d97c4;
 
+    --effort-hard: #e8b25a;
+    --effort-hard-wash: rgba(232 178 90 / 0.14);
+    --effort-max: #f29a4a;
+    --effort-max-wash: rgba(242 154 74 / 0.2);
+    --run-tempo: #5fc0b8;
+    --run-interval: #b29ae6;
+
     --selection-bg: rgba(76 154 255 / 0.3);
     --selection-ink: var(--ink);
 
@@ -228,6 +244,13 @@
   --equip-machine: #9e8dab;
   --equip-bodyweight: #919ea5;
   --equip-cardio: #729fad;
+
+  --effort-hard: #e8b25a;
+  --effort-hard-wash: rgba(232 178 90 / 0.14);
+  --effort-max: #f29a4a;
+  --effort-max-wash: rgba(242 154 74 / 0.2);
+  --run-tempo: #5fc0b8;
+  --run-interval: #b29ae6;
 
   --selection-bg: rgba(76 154 255 / 0.3);
   --selection-ink: var(--ink);

@@ -155,8 +155,8 @@
     </details>
   }
 
-  <h2 class="runs-page__section-title">All runs</h2>
   @if (runs().length === 0) {
+    <h2 class="runs-page__section-title">All runs</h2>
     <df-empty-state
       [icon]="footprintsIcon"
       title="No runs logged yet"
@@ -165,45 +165,54 @@
       <button dfButton type="button" variant="primary" (click)="openLogSheet()">Log run</button>
     </df-empty-state>
   } @else {
-    <df-card [flush]="true">
-      <div class="runs-page__list">
-        @for (run of runs(); track run.id) {
-          <div class="runs-page__row">
-            <div class="runs-page__row-main">
-              <span class="runs-page__row-date">{{ formatLong(run.date) }}</span>
-              <span class="runs-page__row-stats">
-                {{ distanceLabel(run.distanceMeters) }} · {{ durationLabel(run.durationSeconds) }} ·
-                {{ paceLabel(run.paceSecPerKm) }}
-              </span>
-            </div>
-            <span class="runs-page__row-chips">
-              <df-chip tone="neutral">{{ run.type }}</df-chip>
-              @if (effortLabel(run.feltEffort); as effort) {
-                <df-chip [tone]="isEasyEffort(run.feltEffort) ? 'done' : 'neutral'">{{
-                  effort
+    <!-- Folded until asked for (owner request): the list grows long. -->
+    <df-disclosure
+      heading="All runs"
+      [summary]="runs().length + (runs().length === 1 ? ' run' : ' runs')"
+    >
+      <df-card [flush]="true">
+        <div class="runs-page__list">
+          @for (run of runs(); track run.id) {
+            <div class="runs-page__row">
+              <div class="runs-page__row-main">
+                <span class="runs-page__row-date">{{ formatLong(run.date) }}</span>
+                <span class="runs-page__row-stats">
+                  {{ distanceLabel(run.distanceMeters) }} ·
+                  {{ durationLabel(run.durationSeconds) }} ·
+                  {{ paceLabel(run.paceSecPerKm) }}
+                </span>
+              </div>
+              <span class="runs-page__row-chips">
+                <df-chip tone="neutral" [run]="runTypeVariant(run.type)">{{
+                  runTypeLabel(run.type)
                 }}</df-chip>
-              }
-            </span>
-            <button
-              dfIconButton
-              type="button"
-              label="Edit this run"
-              variant="ghost"
-              [icon]="editIcon"
-              (click)="openEditSheet(run)"
-            ></button>
-            <button
-              dfIconButton
-              type="button"
-              label="Delete this run"
-              variant="ghost"
-              [icon]="deleteIcon"
-              (click)="deleteRun(run)"
-            ></button>
-          </div>
-        }
-      </div>
-    </df-card>
+                @if (effortLabel(run.feltEffort); as effort) {
+                  <df-chip tone="neutral" [run]="effortVariant(run.feltEffort)">{{
+                    effort
+                  }}</df-chip>
+                }
+              </span>
+              <button
+                dfIconButton
+                type="button"
+                label="Edit this run"
+                variant="ghost"
+                [icon]="editIcon"
+                (click)="openEditSheet(run)"
+              ></button>
+              <button
+                dfIconButton
+                type="button"
+                label="Delete this run"
+                variant="ghost"
+                [icon]="deleteIcon"
+                (click)="deleteRun(run)"
+              ></button>
+            </div>
+          }
+        </div>
+      </df-card>
+    </df-disclosure>
   }
 }
 
