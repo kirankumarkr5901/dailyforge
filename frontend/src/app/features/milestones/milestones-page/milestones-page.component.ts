@@ -33,6 +33,7 @@ import { HomeApi } from '../../../core/home/home.api';
 import { MilestoneApi } from '../../../core/milestone/milestone.api';
 import { Badge } from '../../../core/milestone/badge.types';
 import { MilestoneRecap, RecapPeriod } from '../../../core/milestone/milestone.types';
+import { SessionStore } from '../../../core/auth/session.store';
 import { PointsStore } from '../../../core/points/points.store';
 import { BadgeSheetComponent } from '../badge-sheet/badge-sheet.component';
 import { BadgeTileComponent } from '../badge-tile/badge-tile.component';
@@ -142,6 +143,9 @@ export class MilestonesPageComponent {
   private readonly homeApi = inject(HomeApi);
   private readonly toasts = inject(ToastService);
   private readonly points = inject(PointsStore);
+  private readonly session = inject(SessionStore);
+  /** Forge 66 switched off in Settings → Features: none of it shows here (owner request). */
+  protected readonly forgeOn = computed(() => this.session.featureEnabled('FORGE'));
 
   protected readonly icons = {
     PartyPopper,
@@ -169,6 +173,10 @@ export class MilestonesPageComponent {
   protected readonly categoryLabels = CATEGORY_LABELS;
 
   protected readonly badges = signal<Badge[]>([]);
+  /** The badges shown: a switched-off feature's are left out. */
+  protected readonly shownBadges = computed(() =>
+    this.forgeOn() ? this.badges() : this.badges().filter((b) => b.metric !== 'FORGE_QUESTS'),
+  );
   /** The badge whose sheet is open, or null. */
   protected readonly openBadge = signal<Badge | null>(null);
 
@@ -179,7 +187,7 @@ export class MilestonesPageComponent {
    * A badge with every level claimed leaves the list and lives on the shelf.
    */
   protected readonly families = computed<BadgeFamily[]>(() =>
-    groupBadges(this.badges())
+    groupBadges(this.shownBadges())
       .filter((f) => !f.complete)
       .sort(
         (a, b) =>
@@ -197,7 +205,7 @@ export class MilestonesPageComponent {
 
   /** The shelf: each badge once, in the metal of its highest claimed level. */
   protected readonly shelf = computed<BadgeFamily[]>(() =>
-    groupBadges(this.badges())
+    groupBadges(this.shownBadges())
       .filter((f) => f.topClaimed > 0)
       .sort((a, b) => b.topClaimed - a.topClaimed),
   );
@@ -207,7 +215,7 @@ export class MilestonesPageComponent {
   }
 
   protected readonly claimableCount = computed(
-    () => this.badges().filter((b) => b.claimable).length,
+    () => this.shownBadges().filter((b) => b.claimable).length,
   );
 
   protected readonly anchor = computed<LogicalDate | null>(() => {
@@ -356,13 +364,17 @@ export class MilestonesPageComponent {
         label: h.proteinOnTargetDays === 1 ? 'day protein target hit' : 'days protein target hit',
         delta: delta(h.proteinOnTargetDays, p?.highlights?.proteinOnTargetDays),
       },
-      {
-        key: 'forge',
-        icon: Flame,
-        value: String(h.forgeQuestsDone),
-        label: `Forge 66 ${h.forgeQuestsDone === 1 ? 'quest' : 'quests'} · ${h.forgeActiveDays} ${h.forgeActiveDays === 1 ? 'day' : 'days'}`,
-        delta: delta(h.forgeQuestsDone, p?.highlights?.forgeQuestsDone),
-      },
+      ...(this.forgeOn()
+        ? [
+            {
+              key: 'forge',
+              icon: Flame,
+              value: String(h.forgeQuestsDone),
+              label: `Forge 66 ${h.forgeQuestsDone === 1 ? 'quest' : 'quests'} · ${h.forgeActiveDays} ${h.forgeActiveDays === 1 ? 'day' : 'days'}`,
+              delta: delta(h.forgeQuestsDone, p?.highlights?.forgeQuestsDone),
+            },
+          ]
+        : []),
     ];
     // Weight: the change across the period, never judged (a gain is not a failure).
     if (h.weightStartKg !== null && h.weightEndKg !== null) {
@@ -391,7 +403,7 @@ export class MilestonesPageComponent {
       return [];
     }
     return (Object.entries(recap.byCategory) as [PointsCategory, number][])
-      .filter(([, amount]) => amount !== 0)
+      .filter(([category, amount]) => amount !== 0 && (category !== 'FORGE' || this.forgeOn()))
       .sort((a, b) => b[1] - a[1]);
   });
 
@@ -407,7 +419,7 @@ export class MilestonesPageComponent {
       recap.habitsCompleted === 0 &&
       recap.goalsCompleted === 0 &&
       (recap.highlights?.foodLoggedDays ?? 0) === 0 &&
-      (recap.highlights?.forgeQuestsDone ?? 0) === 0 &&
+      (!this.forgeOn() || (recap.highlights?.forgeQuestsDone ?? 0) === 0) &&
       recap.highlights?.weightEndKg == null
     );
   });

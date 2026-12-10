@@ -51,15 +51,16 @@ export const NAV_ITEMS: readonly NavItem[] = [
     ready: true,
     feature: 'NUTRITION',
   },
+  // Run took Forge 66's place in the bottom bar (owner request); Forge is in the menu.
+  { path: '/run', labelKey: 'nav.run', icon: Footprints, primary: true, ready: true },
   {
     path: '/forge',
     labelKey: 'nav.forge',
     icon: Flame,
-    primary: true,
+    primary: false,
     ready: true,
     feature: 'FORGE',
   },
-  { path: '/run', labelKey: 'nav.run', icon: Footprints, primary: false, ready: true },
   {
     path: '/goals',
     labelKey: 'nav.goals',

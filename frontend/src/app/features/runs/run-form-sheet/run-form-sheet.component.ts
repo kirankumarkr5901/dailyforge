@@ -18,6 +18,7 @@ import { PendingActionService } from '../../../core/auth/pending-action.service'
 import { SessionStore } from '../../../core/auth/session.store';
 import { RunsApi } from '../../../core/runs/runs.api';
 import { LogRunPayload, Run, RunType, RunWriteResponse } from '../../../core/runs/runs.types';
+import { EFFORT_LEVELS } from '../../../core/runs/run-effort';
 import { LogicalDate } from '../../../core/time/logical-date';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfInputComponent } from '../../../shared/ui/df-input/df-input.component';
@@ -63,16 +64,10 @@ export class RunFormSheetComponent {
   protected readonly distanceKm = signal(5);
   protected readonly minutes = signal(25);
   protected readonly seconds = signal(0);
-  protected readonly type = signal<RunType>('TEMPO');
+  protected readonly type = signal<RunType>('EASY');
   protected readonly feltEffort = signal<number | null>(null);
   /** 1–2 count as easy for the 80/20 share on the Runs page. */
-  protected readonly effortOptions = [
-    { value: 1, label: 'Very easy' },
-    { value: 2, label: 'Easy' },
-    { value: 3, label: 'Steady' },
-    { value: 4, label: 'Hard' },
-    { value: 5, label: 'All-out' },
-  ] as const;
+  protected readonly effortOptions = EFFORT_LEVELS;
   protected readonly note = signal('');
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -105,14 +100,14 @@ export class RunFormSheetComponent {
         this.distanceKm.set(run.distanceMeters / 1000);
         this.minutes.set(Math.floor(run.durationSeconds / 60));
         this.seconds.set(run.durationSeconds % 60);
-        this.type.set(run.type === 'LONG' ? 'TEMPO' : run.type);
+        this.type.set(run.type === 'LONG' ? 'EASY' : run.type);
         this.feltEffort.set(run.feltEffort);
         this.note.set(run.note ?? '');
       } else {
         this.distanceKm.set(5);
         this.minutes.set(25);
         this.seconds.set(0);
-        this.type.set('TEMPO');
+        this.type.set('EASY');
         this.feltEffort.set(null);
         this.note.set('');
       }

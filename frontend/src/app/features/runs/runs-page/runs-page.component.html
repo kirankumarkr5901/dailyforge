@@ -179,7 +179,9 @@
             <span class="runs-page__row-chips">
               <df-chip tone="neutral">{{ run.type }}</df-chip>
               @if (effortLabel(run.feltEffort); as effort) {
-                <df-chip [tone]="effort === 'Easy' ? 'done' : 'neutral'">{{ effort }}</df-chip>
+                <df-chip [tone]="isEasyEffort(run.feltEffort) ? 'done' : 'neutral'">{{
+                  effort
+                }}</df-chip>
               }
             </span>
             <button

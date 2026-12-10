@@ -33,6 +33,7 @@ import { DfSkeletonComponent } from '../../../shared/ui/df-skeleton/df-skeleton.
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 import { RunFormSheetComponent } from '../run-form-sheet/run-form-sheet.component';
 import { fmt2 } from '../../../core/format/decimals';
+import { effortLabel, isEasyEffort } from '../../../core/runs/run-effort';
 
 const BRACKET_LABELS: Record<Bracket, string> = {
   D5K: '5 K',
@@ -192,8 +193,11 @@ export class RunsPageComponent {
   }
 
   protected effortLabel(effort: number | null): string | null {
-    if (effort === null) return null;
-    return effort <= 2 ? 'Easy' : 'Hard';
+    return effortLabel(effort);
+  }
+
+  protected isEasyEffort(effort: number | null): boolean {
+    return isEasyEffort(effort);
   }
 
   protected openLogSheet(): void {
