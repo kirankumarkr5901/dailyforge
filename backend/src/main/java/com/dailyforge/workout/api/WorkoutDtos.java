@@ -256,7 +256,33 @@ public final class WorkoutDtos {
             /** Rest between sets for this exercise; null means the default rest. */
             Integer restSeconds,
             /** No improvement in 4 weeks: the card flags it and the page offers a deload week. */
-            boolean stalled) {}
+            boolean stalled,
+            /** Swapped in for today in place of this planned exercise; null when not a swap. */
+            UUID swappedFromId,
+            String swappedFromName,
+            /** Its superset partner today, or null; {@code supersetInPlan} when the pair is kept in the plan. */
+            UUID supersetPartnerId,
+            boolean supersetInPlan) {}
+
+    public record SwapRequest(@NotNull UUID substituteExerciseId) {}
+
+    public record SupersetRequest(@NotNull UUID firstExerciseId, @NotNull UUID secondExerciseId) {}
+
+    public record PlanSupersetRequest(UUID partnerPlanExerciseId) {}
+
+    /** A finished session's numbers, and the last time this plan day was trained. */
+    public record SummaryResponse(
+            SummaryNumbers today, int skipped, List<String> prs, SummaryNumbers previous) {
+        public static SummaryResponse of(com.dailyforge.workout.domain.SessionSummaryService.Summary s) {
+            return s == null ? null : new SummaryResponse(SummaryNumbers.of(s.today()), s.skipped(), s.prs(), SummaryNumbers.of(s.previous()));
+        }
+    }
+
+    public record SummaryNumbers(LocalDate date, int sets, int exercises, java.math.BigDecimal volumeKg, Integer minutes) {
+        static SummaryNumbers of(com.dailyforge.workout.domain.SessionSummaryService.Numbers n) {
+            return n == null ? null : new SummaryNumbers(n.date(), n.sets(), n.exercises(), n.volumeKg(), n.minutes());
+        }
+    }
 
     public record SkipRequest(com.dailyforge.workout.domain.SkipReason reason) {}
 
@@ -287,7 +313,9 @@ public final class WorkoutDtos {
             boolean completed,
             List<ExerciseBoardEntry> exercises,
             /** This week is a deload: the targets above are already halved. */
-            boolean deload) {}
+            boolean deload,
+            /** Once the session is complete: its summary; null before that. */
+            SummaryResponse summary) {}
 
     public record DeloadRequest(@NotNull LocalDate date, @NotNull Boolean deload) {}
 

@@ -1,0 +1,46 @@
+<df-sheet [open]="entry() !== null" (openChange)="$event ? null : closed.emit()" [heading]="'Swap ' + (entry()?.name ?? '') + ' for today'">
+  <div class="swap-sheet">
+    <p class="swap-sheet__note">Just for today: the plan keeps {{ entry()?.name }} for next time. The swap uses its sets, reps and rest.</p>
+    <df-input label="Search" placeholder="e.g. Dumbbell press" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+
+    @if (loading()) {
+      <p class="swap-sheet__note">Loading exercises…</p>
+    }
+
+    @if (sameMuscle().length > 0) {
+      <h3 class="swap-sheet__heading">Same muscle · {{ mainMuscleLabel() }}</h3>
+      <ul class="swap-sheet__list">
+        @for (exercise of sameMuscle(); track exercise.id) {
+          <li>
+            <button type="button" class="swap-sheet__item" (click)="picked.emit(exercise)">
+              <span class="swap-sheet__main">
+                <span class="swap-sheet__name">{{ exercise.name }}</span>
+                <span class="swap-sheet__muscles">{{ muscles(exercise) }}</span>
+              </span>
+              <df-chip tone="equipment" [equipment]="equipmentTone(exercise.equipment)">{{ equipmentLabel(exercise.equipment) }}</df-chip>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (others().length > 0) {
+      <h3 class="swap-sheet__heading">{{ sameMuscle().length > 0 ? 'Everything else' : 'Exercises' }}</h3>
+      <ul class="swap-sheet__list">
+        @for (exercise of others(); track exercise.id) {
+          <li>
+            <button type="button" class="swap-sheet__item" (click)="picked.emit(exercise)">
+              <span class="swap-sheet__main">
+                <span class="swap-sheet__name">{{ exercise.name }}</span>
+                <span class="swap-sheet__muscles">{{ muscles(exercise) }}</span>
+              </span>
+              <df-chip tone="equipment" [equipment]="equipmentTone(exercise.equipment)">{{ equipmentLabel(exercise.equipment) }}</df-chip>
+            </button>
+          </li>
+        }
+      </ul>
+    } @else if (!loading() && sameMuscle().length === 0) {
+      <p class="swap-sheet__note">No exercise matches.</p>
+    }
+  </div>
+</df-sheet>

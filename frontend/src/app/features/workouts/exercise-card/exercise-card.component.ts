@@ -3,6 +3,8 @@ import {
   CircleCheck,
   Crosshair,
   History,
+  Link2,
+  Repeat,
   LucideAngularModule,
   Plus,
   RotateCcw,
@@ -64,6 +66,17 @@ export class ExerciseCardComponent {
   readonly canSkip = input(false);
   /** Skip it for this session, with an optional reason. */
   readonly skipRequested = output<SkipReason | null>();
+  /** Whether "Swap for today" is offered: a planned exercise not started and not already swapped. */
+  readonly canSwap = input(false);
+  /** Whether the superset button shows: today's session can hold pairs. */
+  readonly canPair = input(false);
+  /** Its superset partner's name today, or null. */
+  readonly supersetPartnerName = input<string | null>(null);
+  readonly swapRequested = output<void>();
+  readonly unswapRequested = output<void>();
+  readonly supersetRequested = output<void>();
+  protected readonly swapIcon = Repeat;
+  protected readonly pairIcon = Link2;
 
   protected readonly skipIcon = SkipForward;
   /** The reason chips are open, after "Skip today". */

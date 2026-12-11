@@ -52,6 +52,8 @@ public class WorkoutController {
     private final com.dailyforge.workout.domain.MuscleTargetService muscleTargets;
     private final com.dailyforge.points.domain.PointsService points;
     private final com.dailyforge.points.domain.PointsRuleConfigService ruleConfigs;
+    private final com.dailyforge.workout.domain.SessionPlanService sessionPlan;
+    private final com.dailyforge.workout.domain.SessionSummaryService summaries;
 
     public WorkoutController(
             WorkoutSetService setService,
@@ -65,7 +67,11 @@ public class WorkoutController {
             com.dailyforge.workout.domain.WorkoutCoachService coach,
             com.dailyforge.workout.domain.MuscleTargetService muscleTargets,
             com.dailyforge.points.domain.PointsService points,
-            com.dailyforge.points.domain.PointsRuleConfigService ruleConfigs) {
+            com.dailyforge.points.domain.PointsRuleConfigService ruleConfigs,
+            com.dailyforge.workout.domain.SessionPlanService sessionPlan,
+            com.dailyforge.workout.domain.SessionSummaryService summaries) {
+        this.sessionPlan = sessionPlan;
+        this.summaries = summaries;
         this.muscleTargets = muscleTargets;
         this.points = points;
         this.ruleConfigs = ruleConfigs;
@@ -174,7 +180,11 @@ public class WorkoutController {
                                                 WorkoutDtos.ProgressionResponse.of(be.progression()),
                                                 be.planExerciseId(),
                                                 be.restSeconds(),
-                                                be.stalled()))
+                                                be.stalled(),
+                                                be.swappedFrom() == null ? null : be.swappedFrom().getId(),
+                                                be.swappedFrom() == null ? null : be.swappedFrom().getName(),
+                                                be.superset() == null ? null : be.superset().exerciseId(),
+                                                be.superset() != null && be.superset().inPlan()))
                         .toList();
         return new SessionResponse(
                 session.getId(),
@@ -183,7 +193,8 @@ public class WorkoutController {
                 session.getDayIndex(),
                 session.isCompleted(),
                 exercises,
-                deload.isDeload(userId, session.getOccurredOn()));
+                deload.isDeload(userId, session.getOccurredOn()),
+                WorkoutDtos.SummaryResponse.of(summaries.summary(session)));
     }
 
     /**
@@ -195,6 +206,33 @@ public class WorkoutController {
     @PostMapping("/sessions/{sessionId}/exercises/{exerciseId}/complete")
     public WorkoutDtos.CompletionResponse completeExercise(@PathVariable UUID sessionId, @PathVariable UUID exerciseId) {
         return WorkoutDtos.CompletionResponse.of(completionService.markComplete(sessionId, exerciseId, currentUser.require()));
+    }
+
+    /** Swaps a planned exercise for another, for this session only. */
+    @PostMapping("/sessions/{sessionId}/exercises/{exerciseId}/swap")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void swapExercise(@PathVariable UUID sessionId, @PathVariable UUID exerciseId, @Valid @RequestBody WorkoutDtos.SwapRequest request) {
+        sessionPlan.swapFor(currentUser.require(), sessionId, exerciseId, request.substituteExerciseId());
+    }
+
+    /** Takes a swap back, by the planned or the swapped-in exercise. */
+    @DeleteMapping("/sessions/{sessionId}/exercises/{exerciseId}/swap")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void unswapExercise(@PathVariable UUID sessionId, @PathVariable UUID exerciseId) {
+        sessionPlan.unswapFor(currentUser.require(), sessionId, exerciseId);
+    }
+
+    /** Pairs two exercises as a superset for this session only. */
+    @PostMapping("/sessions/{sessionId}/supersets")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void pairForToday(@PathVariable UUID sessionId, @Valid @RequestBody WorkoutDtos.SupersetRequest request) {
+        sessionPlan.pairFor(currentUser.require(), sessionId, request.firstExerciseId(), request.secondExerciseId());
+    }
+
+    @DeleteMapping("/sessions/{sessionId}/supersets/{exerciseId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void unpairForToday(@PathVariable UUID sessionId, @PathVariable UUID exerciseId) {
+        sessionPlan.unpairFor(currentUser.require(), sessionId, exerciseId);
     }
 
     /** Skips an exercise for this session; undone with the DELETE below, like reopening. */

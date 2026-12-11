@@ -140,6 +140,12 @@ export interface ExerciseBoardEntry {
   restSeconds: number | null;
   /** No better set in 4 weeks than in the 4 weeks before; never in or right after a deload. */
   stalled?: boolean;
+  /** Swapped in for today in place of this planned exercise; null when not a swap. */
+  swappedFromId: string | null;
+  swappedFromName: string | null;
+  /** Its superset partner today, or null; supersetInPlan when the pair is kept in the plan. */
+  supersetPartnerId: string | null;
+  supersetInPlan: boolean;
 }
 
 /** "Last time: 4 x 8 at 60 kg, every set on target. Try 62.5 kg." Weights are totals, as the board shows them. */
@@ -164,6 +170,27 @@ export interface WorkoutSession {
   exercises: ExerciseBoardEntry[];
   /** This week is a deload: the targets on the board are already halved. */
   deload: boolean;
+  /** Once the session is complete: its summary; null before that. */
+  summary: SessionSummary | null;
+}
+
+export interface SessionNumbers {
+  date: LogicalDate;
+  sets: number;
+  exercises: number;
+  /** Weight x reps over rep-counted strength sets. */
+  volumeKg: number;
+  /** First set to finish; null with no sets. */
+  minutes: number | null;
+}
+
+/** A finished session, and the last time this plan day was trained. */
+export interface SessionSummary {
+  today: SessionNumbers;
+  skipped: number;
+  /** Exercises with a set heavier than anything before today. */
+  prs: string[];
+  previous: SessionNumbers | null;
 }
 
 export interface LogSetPayload {

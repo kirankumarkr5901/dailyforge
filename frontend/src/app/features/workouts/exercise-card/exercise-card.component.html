@@ -12,6 +12,12 @@
         @if (entry().skipped) {
           <df-chip tone="neutral">{{ skipLabel() }}</df-chip>
         }
+        @if (entry().swappedFromName) {
+          <df-chip tone="neutral">For today, instead of {{ entry().swappedFromName }}</df-chip>
+        }
+        @if (supersetPartnerName(); as partner) {
+          <df-chip tone="earned">Superset with {{ partner }}</df-chip>
+        }
       </span>
     </div>
     <span class="exercise-card__header-actions">
@@ -22,6 +28,17 @@
       }
       <!-- Only an exercise you own can be edited; the shared catalogue is not yours to
            rename, and the server refuses it anyway. -->
+      @if (canPair()) {
+        <button
+          dfIconButton
+          type="button"
+          [label]="supersetPartnerName() ? 'Superset with ' + supersetPartnerName() : 'Make a superset'"
+          variant="ghost"
+          [icon]="pairIcon"
+          [size]="16"
+          (click)="supersetRequested.emit()"
+        ></button>
+      }
       @if (entry().planExerciseId && session.editingEnabled()) {
         <button
           dfIconButton
@@ -177,13 +194,29 @@
             <lucide-icon [img]="plusIcon" [size]="16" aria-hidden="true" />
             Log
           </button>
-          @if (canSkip()) {
-            <button dfButton type="button" variant="ghost" (click)="choosingSkip.set(true)">
-              <lucide-icon [img]="skipIcon" [size]="16" aria-hidden="true" />
-              Skip today
-            </button>
-          }
         </div>
+        @if (canSwap() || entry().swappedFromId || canSkip()) {
+          <div class="exercise-card__actions exercise-card__actions--minor">
+            @if (canSwap()) {
+              <button dfButton type="button" variant="ghost" (click)="swapRequested.emit()">
+                <lucide-icon [img]="swapIcon" [size]="16" aria-hidden="true" />
+                Swap for today
+              </button>
+            }
+            @if (entry().swappedFromId) {
+              <button dfButton type="button" variant="ghost" (click)="unswapRequested.emit()">
+                <lucide-icon [img]="reopenIcon" [size]="16" aria-hidden="true" />
+                Undo swap
+              </button>
+            }
+            @if (canSkip()) {
+              <button dfButton type="button" variant="ghost" (click)="choosingSkip.set(true)">
+                <lucide-icon [img]="skipIcon" [size]="16" aria-hidden="true" />
+                Skip today
+              </button>
+            }
+          </div>
+        }
       }
     }
   }

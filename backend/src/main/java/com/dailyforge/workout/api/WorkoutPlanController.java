@@ -188,6 +188,15 @@ public class WorkoutPlanController {
         return PlanExerciseResponse.of(pe, exercises.requireVisible(pe.getExerciseId(), userId));
     }
 
+    /** Pairs two exercises of a day as a superset kept in the plan; a null partner unpairs. */
+    @PostMapping("/{id}/exercises/{planExerciseId}/superset")
+    @StructuralChange
+    @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    public void setSuperset(
+            @PathVariable UUID id, @PathVariable UUID planExerciseId, @RequestBody WorkoutDtos.PlanSupersetRequest request) {
+        plans.setSuperset(id, currentUser.require(), planExerciseId, request.partnerPlanExerciseId());
+    }
+
     @PostMapping("/{id}/exercises/{planExerciseId}/move")
     @StructuralChange
     public PlanExerciseResponse moveExercise(

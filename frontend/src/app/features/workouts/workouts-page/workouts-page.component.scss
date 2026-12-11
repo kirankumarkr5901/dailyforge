@@ -244,3 +244,13 @@
 .workouts-page__coach {
   margin-bottom: var(--space-4);
 }
+
+.workouts-page__summary {
+  margin-bottom: var(--space-4);
+  border-color: var(--done);
+}
+
+.workouts-page__summary-title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-base);
+}

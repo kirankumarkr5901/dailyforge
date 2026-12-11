@@ -1,0 +1,39 @@
+<df-sheet [open]="entry() !== null" (openChange)="$event ? null : closed.emit()" heading="Superset">
+  <div class="superset-sheet">
+    @if (partner(); as p) {
+      <p class="superset-sheet__text">
+        <strong>{{ entry()?.name }}</strong> is paired with <strong>{{ p.name }}</strong>
+        {{ entry()?.supersetInPlan ? 'in the plan, every week.' : 'for today.' }}
+      </p>
+      @if (entry()?.supersetInPlan && !editingEnabled()) {
+        <p class="superset-sheet__note">Turn on "Enable edit" in Settings to change the plan.</p>
+      } @else {
+        <button dfButton type="button" variant="secondary" [fullWidth]="true" (click)="unpaired.emit()">Unpair</button>
+      }
+    } @else {
+      <p class="superset-sheet__note">
+        Alternate a set of each with no rest between them; the rest timer starts after the pair.
+      </p>
+      @if (anyKeepable()) {
+        <df-switch
+          label="Keep in the plan"
+          hint="Pair them every week. Off: just for today."
+          [ngModel]="keepInPlan()"
+          (ngModelChange)="keepInPlan.set($event)"
+        />
+      }
+      @if (candidates().length === 0) {
+        <p class="superset-sheet__note">Nothing on today's list is free to pair with.</p>
+      } @else {
+        <p class="superset-sheet__label">Pair {{ entry()?.name }} with</p>
+        <ul class="superset-sheet__list">
+          @for (candidate of candidates(); track candidate.exerciseId) {
+            <li>
+              <button type="button" class="superset-sheet__item" (click)="choose(candidate)">{{ candidate.name }}</button>
+            </li>
+          }
+        </ul>
+      }
+    }
+  </div>
+</df-sheet>

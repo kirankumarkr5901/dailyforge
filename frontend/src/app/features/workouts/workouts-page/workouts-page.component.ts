@@ -28,6 +28,7 @@ import { LogicalDate } from '../../../core/time/logical-date';
 import { WorkoutsApi } from '../../../core/workouts/workouts.api';
 import {
   Equipment,
+  Exercise,
   ExerciseBoardEntry,
   SetWriteResponse,
   SkipReason,
@@ -35,6 +36,10 @@ import {
   WorkoutSession,
   WorkoutSet,
 } from '../../../core/workouts/workouts.types';
+import { SwapExerciseSheetComponent } from '../swap-exercise-sheet/swap-exercise-sheet.component';
+import { SupersetChoice, SupersetSheetComponent } from '../superset-sheet/superset-sheet.component';
+import { SessionSummaryComponent } from '../session-summary/session-summary.component';
+import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
 import { DayDetailSheetComponent } from '../../../shared/day-detail-sheet/day-detail-sheet.component';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfDateStepperComponent } from '../../../shared/ui/df-date-stepper/df-date-stepper.component';
@@ -83,6 +88,23 @@ function statusOf(entry: ExerciseBoardEntry): ExerciseStatus {
     return 'done';
   }
   return entry.sets.length > 0 ? 'in-progress' : 'todo';
+}
+
+/** A superset's second exercise moves up to sit right after its partner (within one list). */
+function keepPairsTogether(list: ExerciseBoardEntry[]): ExerciseBoardEntry[] {
+  const out: ExerciseBoardEntry[] = [];
+  const placed = new Set<string>();
+  for (const e of list) {
+    if (placed.has(e.exerciseId)) continue;
+    out.push(e);
+    placed.add(e.exerciseId);
+    const partner = e.supersetPartnerId ? list.find((p) => p.exerciseId === e.supersetPartnerId) : undefined;
+    if (partner && !placed.has(partner.exerciseId)) {
+      out.push(partner);
+      placed.add(partner.exerciseId);
+    }
+  }
+  return out;
 }
 
 /** In progress first, then what is left, then what is finished. */
@@ -143,6 +165,10 @@ function workSeconds(e: ExerciseBoardEntry): number {
     ExerciseTargetsSheetComponent,
     DfSwitchComponent,
     RestTimerComponent,
+    SwapExerciseSheetComponent,
+    SupersetSheetComponent,
+    SessionSummaryComponent,
+    DfSheetComponent,
   ],
   templateUrl: './workouts-page.component.html',
   styleUrl: './workouts-page.component.scss',
@@ -333,7 +359,7 @@ export class WorkoutsPageComponent {
     ]
       .map((section) => ({
         ...section,
-        exercises: filtered.filter((e) => statusOf(e) === section.status),
+        exercises: keepPairsTogether(filtered.filter((e) => statusOf(e) === section.status)),
       }))
       .filter((section) => section.exercises.length > 0);
   });
@@ -679,6 +705,121 @@ export class WorkoutsPageComponent {
     return skipped < Math.floor(planned.length / 2);
   }
 
+  // ------------------------------------------------------------ session summary
+
+  /** The summary pop-up, opened when the session completes. */
+  protected readonly summaryOpen = signal(false);
+
+  /** The session just completed: celebrate, then show its summary. */
+  private async onSessionComplete(): Promise<void> {
+    this.celebrationTrigger.update((n) => n + 1);
+    await this.refreshSession();
+    if (this.workoutSession()?.summary) {
+      this.summaryOpen.set(true);
+    }
+  }
+
+  // ------------------------------------------------------------ swap for today
+
+  /** The planned exercise being swapped; null when the sheet is closed. */
+  protected readonly swapContext = signal<ExerciseBoardEntry | null>(null);
+
+  protected readonly onBoardIds = computed(() => (this.workoutSession()?.exercises ?? []).map((e) => e.exerciseId));
+
+  /** A planned exercise not started yet (no sets, not finished) and not already a swap. */
+  protected canSwap(entry: ExerciseBoardEntry): boolean {
+    const session = this.workoutSession();
+    return (
+      !!session?.planId &&
+      !!session.dayIndex &&
+      !!entry.planExerciseId &&
+      !entry.swappedFromId &&
+      !entry.completedAt &&
+      entry.sets.length === 0
+    );
+  }
+
+  protected async swap(substitute: Exercise): Promise<void> {
+    const session = this.workoutSession();
+    const entry = this.swapContext();
+    this.swapContext.set(null);
+    if (!session || !entry) return;
+    try {
+      await firstValueFrom(this.api.swapExercise(session.id, entry.exerciseId, substitute.id));
+      await this.refreshSession();
+      this.toasts.show(`${substitute.name} instead of ${entry.name}, just for today.`);
+    } catch (error) {
+      this.toasts.show(this.serverMessage(error) ?? 'Could not swap that. Try again.', { tone: 'penalty' });
+    }
+  }
+
+  protected async unswap(entry: ExerciseBoardEntry): Promise<void> {
+    const session = this.workoutSession();
+    if (!session) return;
+    try {
+      await firstValueFrom(this.api.unswapExercise(session.id, entry.exerciseId));
+      await this.refreshSession();
+      this.toasts.show(`Back to ${entry.swappedFromName}.`);
+    } catch (error) {
+      this.toasts.show(this.serverMessage(error) ?? 'Could not undo the swap. Try again.', { tone: 'penalty' });
+    }
+  }
+
+  // ------------------------------------------------------------ supersets
+
+  /** The exercise being paired or unpaired; null when the sheet is closed. */
+  protected readonly supersetContext = signal<ExerciseBoardEntry | null>(null);
+
+  /** Pairs need a session with a plan day, or at least two exercises on the board. */
+  protected readonly canPair = computed(() => (this.workoutSession()?.exercises.length ?? 0) >= 2);
+
+  protected partnerName(entry: ExerciseBoardEntry): string | null {
+    if (!entry.supersetPartnerId) return null;
+    return this.workoutSession()?.exercises.find((e) => e.exerciseId === entry.supersetPartnerId)?.name ?? null;
+  }
+
+  protected async pair(choice: SupersetChoice): Promise<void> {
+    const session = this.workoutSession();
+    const entry = this.supersetContext();
+    this.supersetContext.set(null);
+    if (!session || !entry) return;
+    try {
+      if (choice.keepInPlan && session.planId) {
+        await firstValueFrom(this.api.setPlanSuperset(session.planId, entry.planExerciseId!, choice.partner.planExerciseId!));
+      } else {
+        await firstValueFrom(this.api.pairForToday(session.id, entry.exerciseId, choice.partner.exerciseId));
+      }
+      await this.refreshSession();
+      this.toasts.show(
+        `${entry.name} + ${choice.partner.name}: superset${choice.keepInPlan ? ' in the plan' : ' for today'}.`,
+      );
+    } catch (error) {
+      this.toasts.show(this.serverMessage(error) ?? 'Could not pair those. Try again.', { tone: 'penalty' });
+    }
+  }
+
+  protected async unpair(): Promise<void> {
+    const session = this.workoutSession();
+    const entry = this.supersetContext();
+    this.supersetContext.set(null);
+    if (!session || !entry) return;
+    try {
+      if (entry.supersetInPlan && session.planId) {
+        await firstValueFrom(this.api.setPlanSuperset(session.planId, entry.planExerciseId!, null));
+      } else {
+        await firstValueFrom(this.api.unpairForToday(session.id, entry.exerciseId));
+      }
+      await this.refreshSession();
+      this.toasts.show('Superset removed.');
+    } catch (error) {
+      this.toasts.show(this.serverMessage(error) ?? 'Could not unpair. Try again.', { tone: 'penalty' });
+    }
+  }
+
+  private serverMessage(error: unknown): string | null {
+    return error instanceof HttpErrorResponse ? ((error.error as { message?: string } | null)?.message ?? null) : null;
+  }
+
   /** Skips it for this session only; it counts toward finishing the session. */
   protected async skipExercise(entry: ExerciseBoardEntry, reason: SkipReason | null): Promise<void> {
     const session = this.workoutSession();
@@ -691,7 +832,7 @@ export class WorkoutsPageComponent {
       this.points.applyEnvelope(result.points);
       if (result.points.celebrations.some((c) => c.type === 'WORKOUT_COMPLETE')) {
         this.toasts.show('Session complete!', { tone: 'earned' });
-        this.celebrationTrigger.update((n) => n + 1);
+        void this.onSessionComplete();
       } else {
         this.toasts.show(`${entry.name} skipped for today.`);
       }
@@ -725,7 +866,7 @@ export class WorkoutsPageComponent {
         // The last exercise marked complete finishes the session.
         if (result.points.celebrations.some((c) => c.type === 'WORKOUT_COMPLETE')) {
           this.toasts.show('Session complete!', { tone: 'earned' });
-          this.celebrationTrigger.update((n) => n + 1);
+          void this.onSessionComplete();
         }
       } else {
         await firstValueFrom(this.api.reopenExercise(session.id, entry.exerciseId));
@@ -849,7 +990,17 @@ export class WorkoutsPageComponent {
     if (!wasEditing) {
       const entry = this.workoutSession()?.exercises.find((e) => e.exerciseId === loggedExerciseId);
       const own = typeof entry?.restSeconds === 'number' ? entry.restSeconds : undefined;
-      this.restTimer.start(entry?.completedAt ? undefined : own);
+      // In a superset, a set of the first exercise goes straight to its partner: rest only
+      // once the partner has caught up (the pair's round is done).
+      const partner = entry?.supersetPartnerId
+        ? this.workoutSession()?.exercises.find((e) => e.exerciseId === entry.supersetPartnerId)
+        : undefined;
+      const partnerBehind = !!partner && !partner.completedAt && partner.sets.length < (entry?.sets.length ?? 0);
+      if (partnerBehind) {
+        this.toasts.show(`Superset: straight on to ${partner!.name}.`);
+      } else {
+        this.restTimer.start(entry?.completedAt ? undefined : own);
+      }
     }
 
     const delta = responses.reduce((sum, r) => sum + r.points.delta, 0);
@@ -868,7 +1019,7 @@ export class WorkoutsPageComponent {
     });
 
     if (celebrations.some((c) => c.type === 'WORKOUT_COMPLETE')) {
-      this.celebrationTrigger.update((n) => n + 1);
+      void this.onSessionComplete();
     }
   }
 

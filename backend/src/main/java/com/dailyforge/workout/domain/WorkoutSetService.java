@@ -43,6 +43,7 @@ public class WorkoutSetService {
     private final DayService dayService;
     private final IdentityService identity;
     private final WorkoutCompletionService completions;
+    private final SessionPlanService sessionPlan;
     private final DeloadService deload;
 
     public WorkoutSetService(
@@ -55,6 +56,7 @@ public class WorkoutSetService {
             DayService dayService,
             IdentityService identity,
             WorkoutCompletionService completions,
+            SessionPlanService sessionPlan,
             DeloadService deload) {
         this.sessions = sessions;
         this.sets = sets;
@@ -65,6 +67,7 @@ public class WorkoutSetService {
         this.dayService = dayService;
         this.identity = identity;
         this.completions = completions;
+        this.sessionPlan = sessionPlan;
         this.deload = deload;
     }
 
@@ -200,10 +203,13 @@ public class WorkoutSetService {
             return zeroResult(userId);
         }
         boolean deloadWeek = deload.isDeload(userId, session.getOccurredOn());
+        // A swapped-in exercise works to its slot's targets.
         boolean reachedTarget =
-                planExercises.findAllByPlanIdAndDayIndexOrderBySortOrderAsc(session.getPlanId(), session.getDayIndex()).stream()
-                        .filter(pe -> pe.getExerciseId().equals(exerciseId) && pe.getTargetSets() != null)
-                        .map(pe -> deloadWeek ? DeloadService.deloadSets(pe.getTargetSets()) : pe.getTargetSets())
+                sessionPlan.slots(session).stream()
+                        .filter(slot -> slot.exerciseId().equals(exerciseId) && slot.planExercise().getTargetSets() != null)
+                        .map(slot -> deloadWeek
+                                ? DeloadService.deloadSets(slot.planExercise().getTargetSets())
+                                : slot.planExercise().getTargetSets())
                         .anyMatch(target -> target == setNumber);
         // Finishing this exercise can finish the session, so its result carries that celebration.
         return reachedTarget ? completions.markComplete(session.getId(), exerciseId, userId) : zeroResult(userId);
