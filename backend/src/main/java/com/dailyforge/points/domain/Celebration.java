@@ -33,7 +33,7 @@ public record Celebration(CelebrationType type, Map<String, Object> details) {
         return switch (ruleCode) {
             case "WORKOUT_PR" -> java.util.Optional.of(CelebrationType.PR);
             case "HABIT_CONSISTENCY" -> java.util.Optional.of(CelebrationType.STREAK);
-            case "RUN_MILESTONE", "RUN_FIRST_MILESTONE" -> java.util.Optional.of(CelebrationType.MILESTONE);
+            case "RUN_MILESTONE", "RUN_FIRST_MILESTONE", "BENCHMARK_TARGET" -> java.util.Optional.of(CelebrationType.MILESTONE);
             case "HABIT_COMMITMENT" -> java.util.Optional.of(CelebrationType.ALL_HABITS_DONE);
             case "WORKOUT_SESSION_COMPLETE" -> java.util.Optional.of(CelebrationType.WORKOUT_COMPLETE);
             default -> java.util.Optional.empty();

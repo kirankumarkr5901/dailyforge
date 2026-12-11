@@ -64,6 +64,18 @@ public class BenchmarkService {
 
     private static final Set<String> MANUAL_KEYS = Set.of("kneewall", "squathold");
 
+    /** Reward windows count from this Monday, so a window never moves when an old result is deleted. */
+    static final LocalDate EPOCH = LocalDate.of(2024, 1, 1);
+
+    /** An exercise whose sets feed a benchmark: logging one re-checks the rewards. */
+    public static boolean feedsBenchmark(String exerciseName) {
+        String n = Exercise.normalise(exerciseName);
+        return TESTS.stream().anyMatch(t -> t.exerciseNames().contains(n));
+    }
+
+    /** One reward a test's results earn. {@code kind}: target, best or ontime; {@code window} for the last two. */
+    public record Award(Test test, String kind, int window, LocalDate on) {}
+
     /** One dated number: kilos, reps, seconds or centimetres. */
     public record Result(LocalDate on, double value) {}
 
@@ -94,6 +106,82 @@ public class BenchmarkService {
             out.add(view(t, results, today, weight));
         }
         return out;
+    }
+
+    /**
+     * Every reward the results earn now, recomputed from them (never from the ledger):
+     * <ul>
+     *   <li>target: the first result to reach the doc's target (bench and squat against
+     *       the body weight logged on or before that day);
+     *   <li>best: a window (4 weeks, 8 for the 5 km) whose best beats the window before;
+     *   <li>ontime: a window with a result when the window before had one too.
+     * </ul>
+     */
+    @Transactional(readOnly = true)
+    public List<Award> awards(UUID userId) {
+        List<Exercise> visible = exercises.findAllVisible(userId);
+        java.util.TreeMap<LocalDate, Double> weights = new java.util.TreeMap<>();
+        jdbc.query("SELECT occurred_on, weight_kg FROM body_metric WHERE user_id = ? AND weight_kg IS NOT NULL",
+                rs -> {
+                    weights.put(rs.getDate(1).toLocalDate(), rs.getBigDecimal(2).doubleValue());
+                },
+                userId);
+        List<Award> out = new ArrayList<>();
+        for (Test t : TESTS) {
+            List<Result> asc = new ArrayList<>(results(userId, t, visible));
+            asc.sort(java.util.Comparator.comparing(Result::on));
+            out.addAll(awardsFor(t, asc, weights));
+        }
+        return out;
+    }
+
+    static List<Award> awardsFor(Test t, List<Result> ascending, java.util.NavigableMap<LocalDate, Double> weights) {
+        List<Award> out = new ArrayList<>();
+        for (Result r : ascending) {
+            Double target = targetValue(t, weights.floorEntry(r.on()) == null ? null : weights.floorEntry(r.on()).getValue());
+            if (target != null && (t.lowerIsBetter() ? r.value() <= target : r.value() >= target)) {
+                out.add(new Award(t, "target", 0, r.on()));
+                break;
+            }
+        }
+        java.util.TreeMap<Integer, List<Result>> byWindow = new java.util.TreeMap<>();
+        for (Result r : ascending) {
+            byWindow.computeIfAbsent(window(t, r.on()), k -> new ArrayList<>()).add(r);
+        }
+        for (var e : byWindow.entrySet()) {
+            List<Result> before = byWindow.get(e.getKey() - 1);
+            if (before == null) {
+                continue;
+            }
+            out.add(new Award(t, "ontime", e.getKey(), e.getValue().get(0).on()));
+            Result previousBest = null;
+            for (Result r : before) {
+                previousBest = better(t, previousBest, r);
+            }
+            for (Result r : e.getValue()) {
+                if (better(t, previousBest, r) == r && r.value() != previousBest.value()) {
+                    out.add(new Award(t, "best", e.getKey(), r.on()));
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
+    static int window(Test t, LocalDate on) {
+        return (int) Math.floorDiv(java.time.temporal.ChronoUnit.DAYS.between(EPOCH, on), (long) t.everyDays());
+    }
+
+    /** The doc's target as a number, or null when it has none (the 5 km) or needs an unknown body weight. */
+    static Double targetValue(Test t, Double weightKg) {
+        return switch (t.key()) {
+            case "bench" -> weightKg == null ? null : Math.round(weightKg / 2.5) * 2.5;
+            case "squat" -> weightKg == null ? null : Math.round(weightKg * 1.25 / 2.5) * 2.5;
+            case "pullups" -> 10.0;
+            case "hang", "squathold" -> 60.0;
+            case "kneewall" -> 10.0;
+            default -> null;
+        };
     }
 
     /** A hand-entered result; a second one the same day replaces the first. */

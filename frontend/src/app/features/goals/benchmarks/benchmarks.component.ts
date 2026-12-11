@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, effect, inject, input, signal } fro
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { Benchmark, BenchmarkApi } from '../../../core/goal/benchmark.api';
+import { PointsStore } from '../../../core/points/points.store';
+import { PointsEnvelope } from '../../../core/points/points.types';
 import { LogicalDate } from '../../../core/time/logical-date';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
@@ -28,6 +30,7 @@ function days(from: LogicalDate, to: LogicalDate): number {
 export class BenchmarksComponent {
   private readonly api = inject(BenchmarkApi);
   private readonly toasts = inject(ToastService);
+  private readonly points = inject(PointsStore);
 
   readonly today = input<LogicalDate | null>(null);
 
@@ -39,7 +42,33 @@ export class BenchmarksComponent {
 
   constructor() {
     effect(() => {
-      if (this.today()) void this.load();
+      if (this.today()) void this.syncThenLoad();
+    });
+  }
+
+  private async syncThenLoad(): Promise<void> {
+    try {
+      this.award(await firstValueFrom(this.api.sync()), null);
+    } catch {
+      // Points catch up on the next set, run or visit; the list still loads.
+    }
+    await this.load();
+  }
+
+  /** Applies the envelope and says what it earned (or took back), if anything. */
+  private award(envelope: PointsEnvelope, saved: string | null): void {
+    this.points.applyEnvelope(envelope);
+    const delta = envelope.delta;
+    const target = envelope.celebrations?.some((c) => c.type === 'MILESTONE');
+    if (delta === 0) {
+      if (saved) this.toasts.show(saved);
+      return;
+    }
+    const pts = `${delta > 0 ? '+' : ''}${delta} pts`;
+    const text = target ? `Benchmark target reached! ${pts}` : `${pts} — benchmarks`;
+    this.toasts.show(saved ? `${saved} ${text}` : text, {
+      tone: delta > 0 ? 'earned' : 'penalty',
+      heatStep: target ? 4 : delta >= 20 ? 2 : 1,
     });
   }
 
@@ -101,9 +130,9 @@ export class BenchmarksComponent {
     if (!Number.isFinite(value) || value <= 0 || this.saving()) return;
     this.saving.set(true);
     try {
-      await firstValueFrom(this.api.record(b.key, value));
+      const envelope = await firstValueFrom(this.api.record(b.key, value));
       this.recording.set(null);
-      this.toasts.show(`${b.title}: ${this.value(b, value)} saved.`);
+      this.award(envelope, `${b.title}: ${this.value(b, value)} saved.`);
       await this.load();
     } catch {
       this.toasts.show('That did not save. Try again.', { tone: 'penalty' });

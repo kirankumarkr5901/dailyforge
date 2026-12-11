@@ -149,7 +149,8 @@ public class WorkoutSetService {
         PointsResult reconciled = points.reconcile(userId, new ReconcileScope.ExercisePr(userId, exerciseId));
         PointsResult completion = completeOnTarget(session, exerciseId, setNumber, userId);
         PointsResult week = points.reconcile(userId, muscleWeek(userId, session.getOccurredOn()));
-        return new SetWrite(set, PointsResult.combine(List.of(reconciled, completion, week)));
+        PointsResult bench = benchmarks(userId, exercise.getName());
+        return new SetWrite(set, PointsResult.combine(List.of(reconciled, completion, week, bench)));
     }
 
     @Transactional
@@ -167,7 +168,8 @@ public class WorkoutSetService {
 
         PointsResult result = points.reconcile(userId, new ReconcileScope.ExercisePr(userId, set.getExerciseId()));
         PointsResult week = points.reconcile(userId, muscleWeek(userId, dateOf(set)));
-        return new SetWrite(set, PointsResult.combine(List.of(result, week)));
+        PointsResult bench = benchmarks(userId, exercise.getName());
+        return new SetWrite(set, PointsResult.combine(List.of(result, week, bench)));
     }
 
     @Transactional
@@ -181,7 +183,16 @@ public class WorkoutSetService {
 
         PointsResult pr = points.reconcile(userId, new ReconcileScope.ExercisePr(userId, set.getExerciseId()));
         PointsResult week = points.reconcile(userId, muscleWeek(userId, dateOf(set)));
-        return PointsResult.combine(List.of(pr, week));
+        String name = exerciseService.findName(set.getExerciseId());
+        PointsResult bench = benchmarks(userId, name == null ? "" : name);
+        return PointsResult.combine(List.of(pr, week, bench));
+    }
+
+    /** A set of a benchmark's exercise (bench, squat, pull-ups, dead hang) re-checks the benchmark rewards. */
+    private PointsResult benchmarks(UUID userId, String exerciseName) {
+        return com.dailyforge.goal.domain.BenchmarkService.feedsBenchmark(exerciseName)
+                ? points.reconcile(userId, new ReconcileScope.Benchmark(userId))
+                : zeroResult(userId);
     }
 
     /** The weekly sets-per-muscle targets for the week a set falls in. */
