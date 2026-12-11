@@ -100,6 +100,35 @@
     </p>
   }
 
+  <!-- The day's first lift: a short ramp to the working weight, ticked off here only
+       (owner decision: not saved, so records, volume and points stay clean). -->
+  @if (warmup(); as steps) {
+    @if (entry().sets.length === 0 && !entry().completedAt) {
+      <div class="exercise-card__warmup" role="group" aria-label="Warm-up sets">
+        <span class="exercise-card__warmup-label">
+          <lucide-icon [img]="warmupIcon" [size]="14" aria-hidden="true" />
+          Warm-up
+        </span>
+        <div class="exercise-card__warmup-steps">
+          @for (step of steps; track step.label; let i = $index) {
+            <button
+              type="button"
+              class="exercise-card__warmup-step"
+              [class.exercise-card__warmup-step--done]="warmupDone().includes(i)"
+              [attr.aria-pressed]="warmupDone().includes(i)"
+              (click)="warmupToggled.emit(i)"
+            >
+              @if (warmupDone().includes(i)) {
+                <lucide-icon [img]="doneIcon" [size]="14" aria-hidden="true" />
+              }
+              {{ step.label }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+  }
+
   <div class="exercise-card__prs">
     <div class="exercise-card__pr">
       <span class="exercise-card__pr-label">Recent PR</span>
@@ -161,6 +190,21 @@
       </button>
     }
     @case ('in-progress') {
+      <!-- Most sets repeat the last one: one tap logs it again, no sheet. -->
+      @if (lastSet(); as last) {
+        <button
+          dfButton
+          type="button"
+          variant="secondary"
+          class="exercise-card__again"
+          [fullWidth]="true"
+          [loading]="sameAgainBusy()"
+          (click)="sameAgainRequested.emit()"
+        >
+          <lucide-icon [img]="againIcon" [size]="16" aria-hidden="true" />
+          Same again · {{ setLabel(last) }}
+        </button>
+      }
       <!-- Two things you might do next, and they are not the same weight: another set is
            the common one, finishing is the deliberate one. -->
       <div class="exercise-card__actions">

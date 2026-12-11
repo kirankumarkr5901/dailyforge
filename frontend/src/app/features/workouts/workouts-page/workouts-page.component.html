@@ -216,6 +216,11 @@
             (unswapRequested)="unswap(entry)"
             (supersetRequested)="supersetContext.set(entry)"
             (targetsRequested)="openTargets(entry)"
+            (sameAgainRequested)="sameAgain(entry)"
+            [sameAgainBusy]="sameAgainBusy() === entry.exerciseId"
+            [warmup]="warmupFor(entry)"
+            [warmupDone]="warmupDone(entry)"
+            (warmupToggled)="toggleWarmup(entry, $event)"
           />
         }
       }

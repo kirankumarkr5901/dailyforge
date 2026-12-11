@@ -5,6 +5,8 @@ import {
   History,
   Link2,
   Repeat,
+  Repeat1,
+  Flame,
   LucideAngularModule,
   Plus,
   RotateCcw,
@@ -76,6 +78,24 @@ export class ExerciseCardComponent {
   readonly unswapRequested = output<void>();
   readonly supersetRequested = output<void>();
   protected readonly swapIcon = Repeat;
+  protected readonly againIcon = Repeat1;
+  protected readonly warmupIcon = Flame;
+
+  /** "Same again": logs the last set of today once more. */
+  readonly sameAgainRequested = output<void>();
+  /** True while that set is saving, so a double tap logs one set. */
+  readonly sameAgainBusy = input(false);
+  /** The warm-up ramp for the day's first lift; null on every other card. */
+  readonly warmup = input<readonly { label: string }[] | null>(null);
+  /** Which warm-up steps are ticked (indexes). */
+  readonly warmupDone = input<readonly number[]>([]);
+  readonly warmupToggled = output<number>();
+
+  /** Today's last set, for "Same again". */
+  protected readonly lastSet = computed(() => {
+    const sets = this.entry().sets;
+    return sets.length > 0 ? sets[sets.length - 1] : null;
+  });
   protected readonly pairIcon = Link2;
 
   protected readonly skipIcon = SkipForward;

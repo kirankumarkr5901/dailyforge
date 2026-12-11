@@ -67,3 +67,30 @@
   stroke: var(--heat-2);
   stroke-width: 2;
 }
+
+.chart__modes {
+  display: inline-flex;
+  gap: var(--space-1);
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  margin-bottom: var(--space-2);
+}
+
+.chart__mode {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.chart__mode[aria-pressed='true'] {
+  background: var(--surface-sunken);
+  color: var(--ink);
+  font-weight: 600;
+}

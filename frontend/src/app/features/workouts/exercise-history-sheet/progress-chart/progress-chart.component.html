@@ -1,8 +1,20 @@
 @if (points().length >= 2) {
   <figure class="chart">
+    @if (e1rmAvailable()) {
+      <div class="chart__modes" role="group" aria-label="What the line shows">
+        <button type="button" class="chart__mode" [attr.aria-pressed]="mode() === 'e1rm'" (click)="setMode('e1rm')">
+          Est. 1-rep max
+        </button>
+        <button type="button" class="chart__mode" [attr.aria-pressed]="mode() === 'heaviest'" (click)="setMode('heaviest')">
+          Heaviest set
+        </button>
+      </div>
+    }
     <figcaption class="chart__title">
       {{
-        byReps()
+        showE1rm()
+          ? 'Estimated one-rep max per session'
+          : byReps()
           ? measure() === 'TIME'
             ? 'Longest hold per session'
             : measure() === 'DISTANCE'

@@ -1,0 +1,47 @@
+@if (loaded() && items().length > 0) {
+  <section class="benchmarks" aria-labelledby="benchmarks-title">
+    <h2 id="benchmarks-title" class="benchmarks__title">Benchmarks</h2>
+    <p class="benchmarks__intro">Test every 4 weeks (the 5 km every 8). Lifts, pull-ups, the hang and the 5 km fill in from what you log.</p>
+    <df-card>
+      <ul class="benchmarks__list">
+        @for (b of items(); track b.key) {
+          <li class="benchmarks__item">
+            <div class="benchmarks__row">
+              <div class="benchmarks__main">
+                <span class="benchmarks__name">{{ b.title }}</span>
+                <span class="benchmarks__how">{{ b.how }}</span>
+              </div>
+              <span class="benchmarks__value">{{ b.best ? value(b, b.best.value) : '—' }}</span>
+            </div>
+            <div class="benchmarks__meta">
+              <span>Target {{ b.target }}</span>
+              @if (change(b); as c) {
+                <span [class.benchmarks__up]="c.up">{{ c.text }}</span>
+              }
+              <span [class.benchmarks__due]="due(b).now">{{ due(b).text }}</span>
+            </div>
+            @if (b.manual) {
+              @if (recording() === b.key) {
+                <div class="benchmarks__record">
+                  <df-input
+                    [label]="b.unit === 'cm' ? 'Centimetres' : 'Seconds'"
+                    [ngModel]="draft()"
+                    (ngModelChange)="draft.set($event)"
+                  />
+                  <div class="benchmarks__record-actions">
+                    <button dfButton type="button" variant="primary" [loading]="saving()" (click)="save(b)">Save</button>
+                    <button dfButton type="button" variant="ghost" (click)="recording.set(null)">Cancel</button>
+                  </div>
+                </div>
+              } @else {
+                <button dfButton type="button" variant="ghost" class="benchmarks__record-open" (click)="startRecording(b)">
+                  Record today's test
+                </button>
+              }
+            }
+          </li>
+        }
+      </ul>
+    </df-card>
+  </section>
+}
