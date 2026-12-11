@@ -203,10 +203,22 @@
   font-weight: 600;
 }
 
+/* Takes the room the header buttons leave, never more: a long chip ("Superset with
+ * Single-arm cable lateral raise") wraps instead of pushing the buttons off the card. */
+.exercise-card__title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .exercise-card__chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
+
+  df-chip {
+    max-width: 100%;
+    white-space: normal;
+  }
 }
 
 .exercise-card__skip {
