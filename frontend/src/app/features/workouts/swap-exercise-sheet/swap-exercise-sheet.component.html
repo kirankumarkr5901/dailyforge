@@ -1,7 +1,35 @@
-<df-sheet [open]="entry() !== null" (openChange)="$event ? null : closed.emit()" [heading]="'Swap ' + (entry()?.name ?? '') + ' for today'">
+<df-sheet [open]="entry() !== null" (openChange)="$event ? null : closed.emit()" [heading]="heading()">
   <div class="swap-sheet">
-    <p class="swap-sheet__note">Just for today: the plan keeps {{ entry()?.name }} for next time. The swap uses its sets, reps and rest.</p>
+    @if (mode() === 'plan') {
+      <p class="swap-sheet__note">For good: it takes {{ entry()?.name }}'s place, sets, reps, rest and notes. {{ entry()?.name }} becomes its closest swap, and each keeps its own history.</p>
+    } @else {
+      <p class="swap-sheet__note">Just for today: the plan keeps {{ entry()?.name }} for next time. The swap uses its sets, reps and rest.</p>
+    }
     <df-input label="Search" placeholder="e.g. Dumbbell press" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+
+    @if (error()) {
+      <p class="swap-sheet__error" role="alert">{{ error() }}</p>
+    }
+
+    @if (planSwaps().length > 0) {
+      <h3 class="swap-sheet__heading">From your plan</h3>
+      <ul class="swap-sheet__list">
+        @for (name of planSwaps(); track name; let first = $first) {
+          <li>
+            <button type="button" class="swap-sheet__item swap-sheet__item--plan" [disabled]="resolving() !== null" (click)="pickSwap(name)">
+              <span class="swap-sheet__main">
+                <span class="swap-sheet__name">{{ name }}</span>
+                @if (resolving() === name) {
+                  <span class="swap-sheet__muscles">Finding it…</span>
+                } @else if (first && entry()!.swaps[0] === name) {
+                  <span class="swap-sheet__muscles">Closest match</span>
+                }
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
 
     @if (loading()) {
       <p class="swap-sheet__note">Loading exercises…</p>

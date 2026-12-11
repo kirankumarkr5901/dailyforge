@@ -120,7 +120,9 @@ public final class WorkoutDtos {
             Integer targetReps,
             Integer targetRepsMax,
             String notes,
-            Integer restSeconds) {
+            Integer restSeconds,
+            /** Stand-ins by name, closest first (at most two). */
+            List<String> swaps) {
 
         public static PlanExerciseResponse of(PlanExercise pe, Exercise exercise) {
             return new PlanExerciseResponse(
@@ -137,7 +139,8 @@ public final class WorkoutDtos {
                     pe.getTargetReps(),
                     pe.getTargetRepsMax(),
                     pe.getNotes(),
-                    pe.getRestSeconds());
+                    pe.getRestSeconds(),
+                    pe.getSwaps());
         }
     }
 
@@ -262,7 +265,16 @@ public final class WorkoutDtos {
             String swappedFromName,
             /** Its superset partner today, or null; {@code supersetInPlan} when the pair is kept in the plan. */
             UUID supersetPartnerId,
-            boolean supersetInPlan) {}
+            boolean supersetInPlan,
+            /** The plan's stand-ins for this exercise, closest first; empty when swapped or none. */
+            List<String> planSwaps) {}
+
+    public record PlanSwapsRequest(@NotNull @Size(max = 2) List<@Size(max = 80) String> swaps) {}
+
+    public record ReplacePlanExerciseRequest(@NotNull UUID exerciseId) {}
+
+    /** A swap's exercise by name, made like {@code likeExerciseId} if the library has none. */
+    public record ResolveExerciseRequest(@NotBlank @Size(max = 80) String name, @NotNull UUID likeExerciseId) {}
 
     public record SwapRequest(@NotNull UUID substituteExerciseId) {}
 

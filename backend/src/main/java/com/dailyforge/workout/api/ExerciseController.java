@@ -47,6 +47,14 @@ public class ExerciseController {
         return exercises.search(userId, q).stream().map(e -> ExerciseResponse.of(e, userId)).toList();
     }
 
+    /** A plan swap's exercise by name: theirs, the shared one, or a new one made like the original. */
+    // Not locked: picking a swap for today is logging, and works while editing is locked.
+    @PostMapping("/resolve")
+    public ExerciseResponse resolve(@Valid @RequestBody com.dailyforge.workout.api.WorkoutDtos.ResolveExerciseRequest request) {
+        UUID userId = currentUser.require();
+        return ExerciseResponse.of(exercises.resolveLike(userId, request.name(), request.likeExerciseId()), userId);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @StructuralChange

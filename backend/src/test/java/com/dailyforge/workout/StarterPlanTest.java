@@ -105,6 +105,9 @@ class StarterPlanTest {
         assertThat(fiveDayIds).contains(squat.getExerciseId());
         assertThat(squat.getNotes()).contains("48 h before Thursday");
         assertThat(rows).allMatch(r -> r.getNotes() != null && r.getNotes().length() <= 200);
+        // The doc's swaps, closest first.
+        assertThat(squat.getSwaps()).containsExactly("Smith machine squat", "Hack squat");
+        assertThat(rows.stream().filter(r -> !r.getSwaps().isEmpty()).count()).isEqualTo(42);
     }
 
     @Test
@@ -146,6 +149,9 @@ class StarterPlanTest {
         assertThat(names(id, 3)).endsWith("Wrist curl + reverse wrist curl", "Hanging knee raise", "Suitcase carry");
         assertThat(names(id, 3)).doesNotContain("Side plank");
         assertThat(names(id, 0)).containsExactly("Incline treadmill walk");
+        assertThat(row(id, 3, "Suitcase carry").getSwaps()).containsExactly("One-arm dumbbell hold", "Side plank");
+        assertThat(row(id, 2, "Squat").getSwaps())
+                .containsExactly("Smith machine squat", "Hack squat");
         PlanExercise walk = row(id, 0, "Incline treadmill walk");
         assertThat(walk.getTargetReps()).isEqualTo(900);
         assertThat(exercises.findById(walk.getExerciseId()).orElseThrow().getKind()).isEqualTo(ExerciseKind.CARDIO);

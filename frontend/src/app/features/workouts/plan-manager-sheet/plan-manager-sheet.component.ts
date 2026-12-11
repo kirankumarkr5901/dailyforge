@@ -16,6 +16,7 @@ import {
   GripVertical,
   LucideAngularModule,
   Plus,
+  Repeat,
   Settings2,
   SquarePen,
   Star,
@@ -50,6 +51,7 @@ import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component
 import { DfStepperInputComponent } from '../../../shared/ui/df-stepper-input/df-stepper-input.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 import { ExercisePickerSheetComponent } from '../exercise-picker-sheet/exercise-picker-sheet.component';
+import { SwapExerciseSheetComponent, SwapTarget } from '../swap-exercise-sheet/swap-exercise-sheet.component';
 
 /**
  * Plans and days (spec §8.2). Day 0 is rendered as "Spare" (owner request: done if there's time) — the bucket for exercises
@@ -85,6 +87,7 @@ import { ExercisePickerSheetComponent } from '../exercise-picker-sheet/exercise-
     DfSheetComponent,
     DfStepperInputComponent,
     ExercisePickerSheetComponent,
+    SwapExerciseSheetComponent,
   ],
   templateUrl: './plan-manager-sheet.component.html',
   styleUrl: './plan-manager-sheet.component.scss',
@@ -108,6 +111,7 @@ export class PlanManagerSheetComponent {
   protected readonly restoreIcon = ArchiveRestore;
   protected readonly eliteIcon = Star;
   protected readonly targetsIcon = Settings2;
+  protected readonly replaceIcon = Repeat;
 
   protected readonly gripIcon = GripVertical;
   protected readonly plans = signal<WorkoutPlan[]>([]);
@@ -153,6 +157,23 @@ export class PlanManagerSheetComponent {
   /** 0 = use the default rest; the plan manager keeps it simple. */
   protected readonly restDraft = signal(0);
   protected readonly notesDraft = signal('');
+  protected readonly swap1Draft = signal('');
+  protected readonly swap2Draft = signal('');
+
+  /** The plan exercise being replaced, and its plan. */
+  private readonly replacing = signal<{ planId: string; pe: PlanExercise } | null>(null);
+  protected readonly replaceTarget = computed<SwapTarget | null>(() => {
+    const r = this.replacing();
+    return r
+      ? { exerciseId: r.pe.exerciseId, name: r.pe.exerciseName, muscleGroups: r.pe.muscleGroups, swaps: r.pe.swaps ?? [] }
+      : null;
+  });
+  /** Exercises already on that day: not offered. */
+  protected readonly replaceDayIds = computed(() => {
+    const r = this.replacing();
+    const plan = r ? this.plans().find((p) => p.id === r.planId) : null;
+    return plan && r ? plan.exercises.filter((e) => e.dayIndex === r.pe.dayIndex).map((e) => e.exerciseId) : [];
+  });
 
   protected readonly planOptions = computed<readonly DfSelectOption[]>(() =>
     this.plans().map((p) => ({ value: p.id, label: p.name + (p.isActive ? ' (active)' : '') })),
@@ -349,6 +370,32 @@ export class PlanManagerSheetComponent {
     this.changed.emit();
   }
 
+  protected startReplacing(planId: string, pe: PlanExercise): void {
+    this.replacing.set({ planId, pe });
+  }
+
+  protected cancelReplacing(): void {
+    this.replacing.set(null);
+  }
+
+  protected async replaceWith(exercise: Exercise): Promise<void> {
+    const r = this.replacing();
+    this.replacing.set(null);
+    if (!r) return;
+    try {
+      await firstValueFrom(this.api.replacePlanExercise(r.planId, r.pe.id, exercise.id));
+      this.toasts.show(`${exercise.name} replaces ${r.pe.exerciseName}. ${r.pe.exerciseName} is now its closest swap.`);
+    } catch {
+      this.toasts.show('Could not replace that. Try again.', { tone: 'penalty' });
+    }
+    await this.refresh();
+    this.changed.emit();
+  }
+
+  protected swapsText(pe: PlanExercise): string {
+    return (pe.swaps ?? []).join(', ');
+  }
+
   protected startEditingExercise(pe: PlanExercise): void {
     this.editingExerciseId.set(pe.id);
     this.targetSetsDraft.set(pe.targetSets ?? 0);
@@ -356,6 +403,8 @@ export class PlanManagerSheetComponent {
     this.targetRepsMaxDraft.set(pe.targetRepsMax ?? 0);
     this.restDraft.set(pe.restSeconds ?? 0);
     this.notesDraft.set(pe.notes ?? '');
+    this.swap1Draft.set(pe.swaps?.[0] ?? '');
+    this.swap2Draft.set(pe.swaps?.[1] ?? '');
   }
 
   protected cancelEditingExercise(): void {
@@ -379,6 +428,11 @@ export class PlanManagerSheetComponent {
         restSeconds: this.restDraft() || null,
       }),
     );
+    const swaps = [this.swap1Draft().trim(), this.swap2Draft().trim()].filter((s) => s.length > 0);
+    const pe = this.plans().flatMap((p) => p.exercises).find((e) => e.id === planExerciseId);
+    if (pe && swaps.join('|') !== (pe.swaps ?? []).join('|')) {
+      await firstValueFrom(this.api.setPlanSwaps(planId, planExerciseId, swaps));
+    }
     this.editingExerciseId.set(null);
     await this.refresh();
     this.changed.emit();

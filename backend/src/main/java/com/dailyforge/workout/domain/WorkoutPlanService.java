@@ -153,9 +153,41 @@ public class WorkoutPlanService {
                 targetSets != null ? targetSets : old.getTargetSets(), old.getTargetReps(), old.getNotes());
         next.updateRestSeconds(old.getRestSeconds());
         next.updateTargetRepsMax(old.getTargetRepsMax());
+        next.setSupersetKey(old.getSupersetKey());
+        next.setSwaps(rotatedSwaps(old, newExerciseId));
         planExercises.delete(old);
         planExercises.flush();
         return planExercises.saveAndFlush(next);
+    }
+
+    /**
+     * After a replace, the exercise moved off becomes the closest swap, so switching back is
+     * one tap; the rest keep their order and the one picked drops out. Squat with swaps
+     * [Smith machine squat, Hack squat], replaced by Hack squat: [Squat, Smith machine squat].
+     */
+    private List<String> rotatedSwaps(PlanExercise old, UUID newExerciseId) {
+        String picked = exerciseService.findName(newExerciseId);
+        List<String> next = new java.util.ArrayList<>();
+        String oldName = exerciseService.findName(old.getExerciseId());
+        if (oldName != null) {
+            next.add(oldName);
+        }
+        for (String s : old.getSwaps()) {
+            if (picked == null || !s.equalsIgnoreCase(picked)) {
+                next.add(s);
+            }
+        }
+        return next;
+    }
+
+    /** Sets a plan exercise's two stand-ins, closest first; an empty list clears them. */
+    @Transactional
+    public PlanExercise setSwaps(UUID planId, UUID userId, UUID planExerciseId, List<String> swaps) {
+        requireOwned(planId, userId);
+        PlanExercise pe =
+                planExercises.findByIdAndPlanId(planExerciseId, planId).orElseThrow(() -> ApiException.notFound("That exercise"));
+        pe.setSwaps(swaps);
+        return planExercises.save(pe);
     }
 
     /** Moves one exercise placement to another day — the "Swap" action (spec §8.2/§8.3). */

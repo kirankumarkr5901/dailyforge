@@ -65,6 +65,8 @@ export interface PlanExercise {
   notes: string | null;
   /** Rest between sets for this exercise; null means the default rest. */
   restSeconds: number | null;
+  /** Stand-ins by name, closest first (at most two). */
+  swaps?: string[];
 }
 
 export interface WorkoutPlan {
@@ -146,6 +148,8 @@ export interface ExerciseBoardEntry {
   /** Its superset partner today, or null; supersetInPlan when the pair is kept in the plan. */
   supersetPartnerId: string | null;
   supersetInPlan: boolean;
+  /** The plan's stand-ins, closest first; empty once swapped today or when none. */
+  planSwaps?: string[];
 }
 
 /** "Last time: 4 x 8 at 60 kg, every set on target. Try 62.5 kg." Weights are totals, as the board shows them. */

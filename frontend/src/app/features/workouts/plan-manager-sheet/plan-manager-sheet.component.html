@@ -216,6 +216,9 @@
       @if (pe.notes) {
         <span class="plan-manager__exercise-notes">{{ pe.notes }}</span>
       }
+      @if (pe.swaps?.length) {
+        <span class="plan-manager__exercise-swaps">Swaps: {{ swapsText(pe) }}</span>
+      }
     </div>
 
     <div class="plan-manager__exercise-actions">
@@ -231,6 +234,14 @@
           }
         </select>
       </div>
+      <button
+        dfIconButton
+        type="button"
+        [label]="'Replace ' + pe.exerciseName"
+        variant="ghost"
+        [icon]="replaceIcon"
+        (click)="startReplacing(planId, pe)"
+      ></button>
       <button
         dfIconButton
         type="button"
@@ -289,6 +300,13 @@
         (ngModelChange)="restDraft.set($event)"
       />
       <df-input label="Notes" [ngModel]="notesDraft()" (ngModelChange)="notesDraft.set($event)" />
+      <df-input
+        label="Swap 1 (closest match)"
+        placeholder="e.g. Smith machine squat"
+        [ngModel]="swap1Draft()"
+        (ngModelChange)="swap1Draft.set($event)"
+      />
+      <df-input label="Swap 2" placeholder="Optional" [ngModel]="swap2Draft()" (ngModelChange)="swap2Draft.set($event)" />
       <div class="plan-manager__targets-form-actions">
         <button dfButton type="button" variant="primary" (click)="saveExerciseTargets(planId)">
           Save
@@ -300,6 +318,14 @@
     </div>
   }
 </ng-template>
+
+<df-swap-exercise-sheet
+  mode="plan"
+  [entry]="replaceTarget()"
+  [onBoard]="replaceDayIds()"
+  (closed)="cancelReplacing()"
+  (picked)="replaceWith($event)"
+/>
 
 <df-exercise-picker-sheet
   [open]="pickerOpen()"

@@ -83,7 +83,9 @@ public class WorkoutBoardService {
             /** Swapped in for today in place of this planned exercise; null when not a swap. */
             Exercise swappedFrom,
             /** Its superset partner today, or null. */
-            SessionPlanService.Partner superset) {}
+            SessionPlanService.Partner superset,
+            /** The plan's stand-ins, closest first; empty once swapped today or when none. */
+            List<String> planSwaps) {}
 
     @Transactional(readOnly = true)
     public List<BoardExercise> board(UUID userId, WorkoutSession session) {
@@ -149,7 +151,8 @@ public class WorkoutBoardService {
                             pe == null ? null : pe.getRestSeconds(),
                             checkStalls && setService.stalled(userId, exercise, session.getOccurredOn()),
                             swappedFrom.containsKey(exerciseId) ? exercises.findById(swappedFrom.get(exerciseId)).orElse(null) : null,
-                            partners.get(exerciseId)));
+                            partners.get(exerciseId),
+                            pe == null || swappedFrom.containsKey(exerciseId) ? List.of() : pe.getSwaps()));
         }
         return board;
     }

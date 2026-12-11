@@ -333,6 +333,51 @@ public class StarterPlanService {
                     "Optional, after Push or Pull: 15 min brisk on an incline. Extra fat burn that doesn't tire your running legs.",
                     List.of("calves"), List.of("glutes")));
 
+    /** The plan doc's "Swap 1" and "Swap 2" for each line, by "day|name": closest match first. */
+    static final Map<String, List<String>> FOUR_PLUS_TWO_SWAPS = Map.ofEntries(
+            Map.entry("1|Flat barbell bench press", List.of("Dumbbell bench press", "Machine chest press")),
+            Map.entry("1|Seated dumbbell shoulder press", List.of("Machine shoulder press", "Standing barbell overhead press")),
+            Map.entry("1|Pec deck", List.of("Cable fly", "Flat dumbbell fly")),
+            Map.entry("1|Dumbbell lateral raise", List.of("Cable lateral raise", "Machine lateral raise")),
+            Map.entry("1|Bar dips", List.of("Close-grip bench press", "Assisted dip machine")),
+            Map.entry("1|Overhead cable triceps extension", List.of("EZ-bar skull crusher", "Overhead dumbbell extension")),
+            Map.entry("1|Cable external rotation", List.of("Side-lying dumbbell external rotation", "Band external rotation")),
+            Map.entry("1|Cable Y-raise", List.of("Incline prone dumbbell Y-raise", "Band Y-raise")),
+            Map.entry("1|Passive dead hang", List.of("Lat pulldown bar hang")),
+            Map.entry("1|Seated calf raise", List.of("Seated dumbbell calf raise")),
+            Map.entry("2|Back squat", List.of("Smith machine squat", "Hack squat")),
+            Map.entry("2|Romanian deadlift", List.of("Dumbbell RDL", "Single-leg dumbbell RDL")),
+            Map.entry("2|Walking lunges", List.of("Reverse lunges", "Step-ups")),
+            Map.entry("2|Standing single-leg curl", List.of("Lying leg curl", "Swiss-ball leg curl")),
+            Map.entry("2|Hip adduction machine", List.of("Cable hip adduction", "Copenhagen plank")),
+            Map.entry("2|Standing calf raise", List.of("Smith machine calf raise", "Single-leg dumbbell calf raise")),
+            Map.entry("2|Tibialis raise", List.of("Band toe pulls")),
+            Map.entry("2|Cable crunch", List.of("Decline weighted crunch", "Reverse crunch")),
+            Map.entry("2|Pallof press", List.of("Band Pallof press", "Side plank")),
+            Map.entry("2|Wall sit", List.of("Spanish squat", "Leg press isometric hold")),
+            Map.entry("3|Pull-ups", List.of("Band-assisted pull-ups", "Wide-grip lat pulldown")),
+            Map.entry("3|Chest-supported row", List.of("One-arm dumbbell row", "T-bar row")),
+            Map.entry("3|Cable straight-arm pulldown", List.of("Dumbbell pullover", "Band straight-arm pulldown")),
+            Map.entry("3|Reverse pec deck", List.of("Incline rear-delt dumbbell fly", "Cable rear-delt fly")),
+            Map.entry("3|EZ-bar preacher curl", List.of("Dumbbell preacher curl", "Incline dumbbell curl")),
+            Map.entry("3|Hammer curl", List.of("Rope cable hammer curl", "Cross-body hammer curl")),
+            Map.entry("3|Wrist curl + reverse wrist curl", List.of("Dumbbell wrist curls over a bench")),
+            Map.entry("3|Hanging knee raise", List.of("Captain's chair knee raise", "Reverse crunch")),
+            Map.entry("3|Suitcase carry", List.of("One-arm dumbbell hold", "Side plank")),
+            Map.entry("4|Incline dumbbell press", List.of("Incline Smith press", "Incline machine press")),
+            Map.entry("4|Neutral-grip lat pulldown", List.of("Single-arm cable pulldown", "Band-assisted pull-ups")),
+            Map.entry("4|Seated cable row", List.of("Machine row", "One-arm dumbbell row")),
+            Map.entry("4|Single-arm cable lateral raise", List.of("Dumbbell lateral raise", "Machine lateral raise")),
+            Map.entry("4|Face pull", List.of("Band face pull", "Rear-delt dumbbell fly")),
+            Map.entry("4|Leg press", List.of("Hack squat", "Goblet squat")),
+            Map.entry("4|45° back extension", List.of("Cable pull-through", "Dumbbell RDL")),
+            Map.entry("4|Tibialis raise", List.of("Band toe pulls")),
+            Map.entry("4|Hip abduction machine", List.of("Cable hip abduction", "Side-lying leg raise")),
+            Map.entry("4|Lying leg curl", List.of("Standing single-leg curl", "Swiss-ball leg curl")),
+            Map.entry("4|Straight-bar curl", List.of("EZ-bar curl", "Cable curl")),
+            Map.entry("4|Rope pushdown", List.of("Straight-bar pushdown", "Dumbbell kickback")),
+            Map.entry("4|Ab-wheel rollout", List.of("Barbell rollout", "Long-lever plank")));
+
     /** The doc's supersets that are two exercises (wrist curl + reverse wrist curl is one). */
     static final List<Pair> FOUR_PLUS_TWO_PAIRS = List.of(
             new Pair(4, "Single-arm cable lateral raise", "Face pull"),
@@ -505,7 +550,26 @@ public class StarterPlanService {
             }
         }
         changed += pairUp(userId, planId, nameOf);
+        changed += applySwaps(userId, planId, nameOf);
         return changed;
+    }
+
+    /** Gives each line the doc's swaps; returns how many rows got them. */
+    private int applySwaps(UUID userId, UUID planId, Map<UUID, String> nameOf) {
+        int set = 0;
+        List<PlanExercise> rows = plans.exercisesFor(planId);
+        for (Line line : FOUR_PLUS_TWO) {
+            List<String> swaps = FOUR_PLUS_TWO_SWAPS.get(line.day() + "|" + line.name());
+            if (swaps == null) {
+                continue;
+            }
+            PlanExercise row = matching(rows.stream().filter(r -> r.getDayIndex() == line.day()).toList(), nameOf, line);
+            if (row != null && !row.getSwaps().equals(swaps)) {
+                plans.setSwaps(planId, userId, row.getId(), swaps);
+                set++;
+            }
+        }
+        return set;
     }
 
     /** Pairs the plan's supersets where both are on their day and neither is paired yet. */
@@ -573,6 +637,7 @@ public class StarterPlanService {
         Map<UUID, String> nameOf = new HashMap<>();
         exercises.findAllVisible(userId).forEach(e -> nameOf.put(e.getId(), Exercise.normalise(e.getName())));
         pairUp(userId, plan.getId(), nameOf);
+        applySwaps(userId, plan.getId(), nameOf);
         return plans.update(plan.getId(), userId, null, false);
     }
 
