@@ -10,23 +10,25 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * "Expired incomplete goals move to FAILED at rollover with no penalty" (spec §8.6).
  * Idempotent by construction: once a goal is FAILED it no longer matches the
- * {@code status = ACTIVE} filter, so re-running this for the same date is a no-op.
+ * {@code status = ACTIVE} filter, so re-running this for the same date is a no-op. A
+ * habit goal that reached its streak stays ACTIVE (claimable) and is just looked at again.
  */
 @Component
 public class GoalRolloverParticipant implements RolloverParticipant {
 
     private final GoalRepository goals;
+    private final GoalService goalService;
 
-    public GoalRolloverParticipant(GoalRepository goals) {
+    public GoalRolloverParticipant(GoalRepository goals, GoalService goalService) {
         this.goals = goals;
+        this.goalService = goalService;
     }
 
     @Override
     @Transactional
     public void onDayClosed(UUID userId, LocalDate closedDate) {
         for (Goal goal : goals.findAllByUserIdAndStatusAndEndDateLessThanEqual(userId, GoalStatus.ACTIVE, closedDate)) {
-            goal.fail();
-            goals.save(goal);
+            goalService.settleEnded(goal);
         }
     }
 }

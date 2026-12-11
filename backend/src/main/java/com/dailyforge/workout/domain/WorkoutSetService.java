@@ -267,6 +267,18 @@ public class WorkoutSetService {
         return sets.findBestLifetime(userId, exerciseId).stream().findFirst().map(this::toView).orElse(null);
     }
 
+    /** The best set of an exercise logged on or after {@code since}: an exercise goal's progress. */
+    @Transactional(readOnly = true)
+    public PrView bestSince(UUID userId, UUID exerciseId, LocalDate since) {
+        return sets.findBestRecent(userId, exerciseId, since).stream().findFirst().map(this::toView).orElse(null);
+    }
+
+    /** How many days between two dates, inclusive, had at least one set logged. */
+    @Transactional(readOnly = true)
+    public int trainingDayCount(UUID userId, LocalDate from, LocalDate to) {
+        return from.isAfter(to) ? 0 : sets.findTrainingDays(userId, from, to).size();
+    }
+
     private PrView toView(WorkoutSet set) {
         LocalDate occurredOn = requireSession(set.getSessionId()).getOccurredOn();
         return new PrView(set.getTotalWeightKg(), set.getReps(), occurredOn, perHand(set));

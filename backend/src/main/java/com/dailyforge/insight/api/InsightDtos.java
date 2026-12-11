@@ -43,7 +43,7 @@ public final class InsightDtos {
                     summary.date(),
                     QuoteResponse.of(summary.quote()),
                     SnapshotResponse.of(summary.score()),
-                    summary.activeGoals().stream().map(GoalResponse::of).toList(),
+                    summary.activeGoals().stream().map(g -> GoalResponse.of(g, summary.date())).toList(),
                     summary.recentLedger().stream().map(LedgerEntryResponse::of).toList());
         }
     }

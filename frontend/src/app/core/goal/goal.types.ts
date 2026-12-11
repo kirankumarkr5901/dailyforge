@@ -3,7 +3,16 @@
 import { LogicalDate } from '../time/logical-date';
 
 export type GoalKind =
-  'HABIT_ADHERENCE' | 'EXERCISE_TARGET' | 'RUN_DISTANCE' | 'BODY_METRIC' | 'CUSTOM';
+  | 'HABIT_ADHERENCE'
+  | 'EXERCISE_TARGET'
+  | 'RUN_DISTANCE'
+  | 'BODY_METRIC'
+  | 'CUSTOM'
+  | 'STEP_DAYS'
+  | 'NUTRITION_DAYS'
+  | 'WORKOUT_DAYS';
+/** Which days a NUTRITION_DAYS goal counts: protein target reached, or calorie budget kept. */
+export type GoalNutritionMetric = 'PROTEIN' | 'CALORIES';
 export type GoalPeriodType = 'WEEK' | 'MONTH' | 'YEAR' | 'TARGET_DATE';
 export type GoalStatus = 'ACTIVE' | 'COMPLETED' | 'FAILED' | 'ARCHIVED';
 
@@ -22,6 +31,19 @@ export interface Goal {
   targetValue: number | null;
   currentValue: number;
   progressFraction: number;
+  /** A weight goal's weight when it was set. */
+  startValue: number | null;
+  /** A weight goal whose target is below where it started. */
+  lowering: boolean;
+  /** A habit goal at its streak: claimable, even if the streak later breaks. */
+  reached: boolean;
+  /** What a custom goal counts ("books"). */
+  unit: string | null;
+  nutritionMetric: GoalNutritionMetric | null;
+  /** Where an even pace would be by today; null where pace means nothing. */
+  expectedValue: number | null;
+  /** Days left counting today (1 on the last day); null without an end date. */
+  daysLeft: number | null;
 }
 
 /**
@@ -48,4 +70,6 @@ export interface CreateGoalPayload {
   habitId?: string;
   exerciseId?: string;
   targetValue?: number;
+  unit?: string;
+  nutritionMetric?: GoalNutritionMetric;
 }

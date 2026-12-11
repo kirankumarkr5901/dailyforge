@@ -56,6 +56,7 @@ public class DailyReminderService {
     private final Clock clock;
     private final com.dailyforge.identity.domain.IdentityService identity;
     private final com.dailyforge.insight.domain.WeeklyCoachService weeklyCoach;
+    private final com.dailyforge.goal.domain.GoalService goals;
 
     private record Due(ZoneId zone, LocalTime time) {}
 
@@ -73,7 +74,8 @@ public class DailyReminderService {
             DayService dayService,
             Clock clock,
             com.dailyforge.identity.domain.IdentityService identity,
-            com.dailyforge.insight.domain.WeeklyCoachService weeklyCoach) {
+            com.dailyforge.insight.domain.WeeklyCoachService weeklyCoach,
+            com.dailyforge.goal.domain.GoalService goals) {
         this.jdbc = jdbc;
         this.sender = sender;
         this.habitBoard = habitBoard;
@@ -84,6 +86,7 @@ public class DailyReminderService {
         this.clock = clock;
         this.identity = identity;
         this.weeklyCoach = weeklyCoach;
+        this.goals = goals;
     }
 
     // ------------------------------------------------------------------ settings
@@ -160,6 +163,11 @@ public class DailyReminderService {
             } catch (Exception ex) {
                 log.warn("Weekly review for {} failed: {}", userId, ex.toString());
             }
+            try {
+                sendGoalNudges(userId, today);
+            } catch (Exception ex) {
+                log.warn("Goal nudge for {} failed: {}", userId, ex.toString());
+            }
         }
     }
 
@@ -186,6 +194,46 @@ public class DailyReminderService {
         }
         String body = review.summary().length() > 160 ? review.summary().substring(0, 157) + "..." : review.summary();
         return sender.send(userId, new PushSender.Message("Your week", body, "dailyforge-weekly-review", "/home"), 6 * 3600) > 0;
+    }
+
+    /** Once per goal: "Run 30 km: 3 days left, 12 km to go", for each goal ending soon and still short. */
+    public int sendGoalNudges(UUID userId, LocalDate today) {
+        if (!identity.requireSettings(userId).isFeatureEnabled("GOALS")) {
+            return 0;
+        }
+        int sent = 0;
+        for (var goal : goals.claimEndingSoon(userId, today)) {
+            String body = goalNudge(goal, today);
+            sent += sender.send(userId, new PushSender.Message("Goal ending soon", body, "dailyforge-goal-" + goal.getId(), "/goals"), 6 * 3600) > 0 ? 1 : 0;
+        }
+        return sent;
+    }
+
+    static String goalNudge(com.dailyforge.goal.domain.Goal goal, LocalDate today) {
+        int left = goal.daysLeft(today);
+        String when = left == 1 ? "last day" : left + " days left";
+        String togo = toGo(goal);
+        return goal.getTitle() + ": " + when + (togo == null ? "" : ", " + togo);
+    }
+
+    /** "12 km to go", "3 more days", "1.5 kg to lose"; null when there is no number to show. */
+    static String toGo(com.dailyforge.goal.domain.Goal goal) {
+        if (goal.getTargetValue() == null) {
+            return null;
+        }
+        java.math.BigDecimal gap = goal.getTargetValue().subtract(goal.getCurrentValue());
+        if (goal.lowering()) {
+            gap = goal.getCurrentValue().subtract(goal.getTargetValue());
+        }
+        String n = gap.abs().setScale(1, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
+        return switch (goal.getKind()) {
+            case RUN_DISTANCE -> n + " km to go";
+            case BODY_METRIC -> n + " kg to " + (goal.lowering() ? "lose" : "gain");
+            case EXERCISE_TARGET -> n + " kg more to lift";
+            case HABIT_ADHERENCE -> n + " more streak days";
+            case STEP_DAYS, NUTRITION_DAYS, WORKOUT_DAYS -> n + (n.equals("1") ? " more day" : " more days");
+            case CUSTOM -> n + (goal.getUnit() != null ? " " + goal.getUnit() : "") + " to go";
+        };
     }
 
     /** "Still to do: Plank (day 12), 2 habits, 60 g protein", or null when nothing is open. */

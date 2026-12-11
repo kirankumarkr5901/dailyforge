@@ -1,5 +1,6 @@
 package com.dailyforge.goal.domain;
 
+import com.dailyforge.activity.domain.StepsService;
 import com.dailyforge.common.error.ApiException;
 import com.dailyforge.common.error.ErrorCode;
 import com.dailyforge.common.time.DayService;
@@ -8,6 +9,7 @@ import com.dailyforge.goal.repo.GoalRepository;
 import com.dailyforge.habit.domain.HabitService;
 import com.dailyforge.habit.domain.HabitStreakService;
 import com.dailyforge.identity.domain.IdentityService;
+import com.dailyforge.nutrition.domain.NutritionHistoryService;
 import com.dailyforge.points.domain.AwardCommand;
 import com.dailyforge.points.domain.PointsCategory;
 import com.dailyforge.points.domain.PointsService;
@@ -16,7 +18,6 @@ import com.dailyforge.workout.domain.WorkoutSetService;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.UUID;
@@ -45,6 +46,8 @@ public class GoalService {
     private final BodyMetricService bodyMetricService;
     private final DayService dayService;
     private final IdentityService identity;
+    private final StepsService stepsService;
+    private final NutritionHistoryService nutritionHistory;
 
     public GoalService(
             GoalRepository goals,
@@ -55,7 +58,9 @@ public class GoalService {
             RunService runService,
             BodyMetricService bodyMetricService,
             DayService dayService,
-            IdentityService identity) {
+            IdentityService identity,
+            StepsService stepsService,
+            NutritionHistoryService nutritionHistory) {
         this.goals = goals;
         this.points = points;
         this.habitService = habitService;
@@ -65,6 +70,26 @@ public class GoalService {
         this.bodyMetricService = bodyMetricService;
         this.dayService = dayService;
         this.identity = identity;
+        this.stepsService = stepsService;
+        this.nutritionHistory = nutritionHistory;
+    }
+
+    /** The planner's and older callers' form: no unit, no nutrition metric. */
+    @Transactional
+    public Goal create(
+            UUID userId,
+            String title,
+            String description,
+            GoalKind kind,
+            GoalPeriodType periodType,
+            LocalDate startDate,
+            LocalDate targetDate,
+            Integer rewardPoints,
+            UUID habitId,
+            UUID exerciseId,
+            BigDecimal targetValue) {
+        return create(userId, title, description, kind, periodType, startDate, targetDate, rewardPoints, habitId, exerciseId,
+                targetValue, null, null);
     }
 
     @Transactional
@@ -79,7 +104,9 @@ public class GoalService {
             Integer rewardPoints,
             UUID habitId,
             UUID exerciseId,
-            BigDecimal targetValue) {
+            BigDecimal targetValue,
+            String unit,
+            Goal.NutritionMetric nutritionMetric) {
         if (kind == GoalKind.HABIT_ADHERENCE) {
             if (habitId == null || targetValue == null) {
                 throw ApiException.outOfRange("habitId", "A habit-adherence goal needs a habit and a day count.");
@@ -91,15 +118,58 @@ public class GoalService {
                 throw ApiException.outOfRange("exerciseId", "An exercise-target goal needs an exercise and a weight.");
             }
         }
-        if ((kind == GoalKind.RUN_DISTANCE || kind == GoalKind.BODY_METRIC) && targetValue == null) {
+        if (kind != GoalKind.CUSTOM && kind != GoalKind.HABIT_ADHERENCE && kind != GoalKind.EXERCISE_TARGET && targetValue == null) {
             throw ApiException.outOfRange("targetValue", "That kind of goal needs a target value.");
+        }
+        if (targetValue != null && targetValue.signum() <= 0) {
+            throw ApiException.outOfRange("targetValue", "The target has to be more than zero.");
+        }
+        if (kind == GoalKind.NUTRITION_DAYS && nutritionMetric == null) {
+            throw ApiException.outOfRange("nutritionMetric", "Pick protein days or calorie days.");
         }
 
         LocalDate endDate = resolveEndDate(periodType, startDate, targetDate);
+        if (isDayCount(kind) && endDate != null) {
+            long days = endDate.toEpochDay() - startDate.toEpochDay() + 1;
+            if (targetValue.compareTo(BigDecimal.valueOf(days)) > 0) {
+                throw ApiException.outOfRange("targetValue", "That's more days than the goal has (" + days + ").");
+            }
+        }
+
+        // A weight goal's direction comes from the weight it starts at: below it is losing.
+        BigDecimal startValue = null;
+        if (kind == GoalKind.BODY_METRIC) {
+            startValue = bodyMetricService.latestWeightKg(userId, today(userId));
+            if (startValue == null) {
+                throw ApiException.outOfRange("targetValue", "Log your weight first, so the goal knows where you start.");
+            }
+            if (startValue.compareTo(targetValue) == 0) {
+                throw ApiException.outOfRange("targetValue", "That's the weight you're at already.");
+            }
+        }
+        String cleanUnit = kind == GoalKind.CUSTOM && targetValue != null && unit != null && !unit.isBlank()
+                ? unit.trim().substring(0, Math.min(20, unit.trim().length()))
+                : null;
+
         int reward = rewardPoints != null ? rewardPoints : 100;
 
         Goal goal = Goal.create(userId, title, description, kind, periodType, startDate, endDate, reward, habitId, exerciseId, targetValue);
+        goal.setExtras(startValue, cleanUnit, kind == GoalKind.NUTRITION_DAYS ? nutritionMetric : null);
         return goals.save(refreshProgress(goal));
+    }
+
+    /** Kinds whose target is a number of days within the goal. */
+    static boolean isDayCount(GoalKind kind) {
+        return kind == GoalKind.STEP_DAYS || kind == GoalKind.NUTRITION_DAYS || kind == GoalKind.WORKOUT_DAYS;
+    }
+
+    /** Whether a weight goal can be set now: it needs a logged weight to start from. */
+    public boolean hasWeight(UUID userId) {
+        return bodyMetricService.latestWeightKg(userId, today(userId)) != null;
+    }
+
+    public LocalDate today(UUID userId) {
+        return dayService.today(dayService.zoneOf(identity.requireSettings(userId).getTimeZone()));
     }
 
     private LocalDate resolveEndDate(GoalPeriodType periodType, LocalDate startDate, LocalDate targetDate) {
@@ -129,34 +199,56 @@ public class GoalService {
      * called: owner feedback wanted an explicit claim moment for a habit goal rather
      * than it completing silently on whatever read happened to notice.
      */
-    private Goal refreshProgress(Goal goal) {
-        if (goal.getStatus() != GoalStatus.ACTIVE || goal.getKind() == GoalKind.CUSTOM) {
+    Goal refreshProgress(Goal goal) {
+        if (goal.getStatus() != GoalStatus.ACTIVE) {
+            return goal;
+        }
+        if (goal.getKind() == GoalKind.CUSTOM) {
+            // Its count moves only by hand (adjustProgress); a target edit can still finish it.
+            if (goal.getTargetValue() != null && goal.isComplete()) {
+                awardCompletion(goal);
+            }
             return goal;
         }
 
-        ZoneId zone = dayService.zoneOf(identity.requireSettings(goal.getUserId()).getTimeZone());
-        LocalDate today = dayService.today(zone);
+        LocalDate today = today(goal.getUserId());
         LocalDate progressTo = goal.getEndDate() != null && goal.getEndDate().isBefore(today) ? goal.getEndDate() : today;
+        UUID user = goal.getUserId();
+        LocalDate start = goal.getStartDate();
 
         BigDecimal current =
                 switch (goal.getKind()) {
                     // A streak, not a scattered count: reaching the target means that
                     // many *consecutive* scheduled days done, the same "current streak"
-                    // the habit tracker itself shows, not just N done days anywhere in
-                    // the goal's period (owner feedback — "the days to complete should
-                    // be a streak").
+                    // the habit tracker itself shows (owner feedback — "the days to
+                    // complete should be a streak"). Once it gets there it stays reached.
                     case HABIT_ADHERENCE -> {
-                        var habit = habitService.requireOwned(goal.getHabitId(), goal.getUserId());
-                        yield BigDecimal.valueOf(habitStreakService.compute(habit, goal.getStartDate()).currentStreak());
+                        var habit = habitService.requireOwned(goal.getHabitId(), user);
+                        BigDecimal streak = BigDecimal.valueOf(habitStreakService.compute(habit, start).currentStreak());
+                        if (goal.getTargetValue() != null && streak.compareTo(goal.getTargetValue()) >= 0) {
+                            goal.markReached(today);
+                        }
+                        yield goal.getReachedOn() != null && goal.getTargetValue() != null ? streak.max(goal.getTargetValue()) : streak;
                     }
+                    // Only lifts from the goal's start count: an old PR does not finish a new goal.
                     case EXERCISE_TARGET -> {
-                        var pr = workoutSetService.lifetimePr(goal.getUserId(), goal.getExerciseId());
-                        yield pr != null ? pr.totalWeightKg() : BigDecimal.ZERO;
+                        var best = workoutSetService.bestSince(user, goal.getExerciseId(), start);
+                        yield best != null ? best.totalWeightKg() : BigDecimal.ZERO;
                     }
-                    case RUN_DISTANCE -> BigDecimal.valueOf(runService.totalDistanceMeters(goal.getUserId(), goal.getStartDate(), progressTo) / 1000.0);
+                    case RUN_DISTANCE -> BigDecimal.valueOf(runService.totalDistanceMeters(user, start, progressTo) / 1000.0);
                     case BODY_METRIC -> {
-                        var weight = bodyMetricService.latestWeightKg(goal.getUserId(), progressTo);
+                        var weight = bodyMetricService.latestWeightKg(user, progressTo);
                         yield weight != null ? weight : BigDecimal.ZERO;
+                    }
+                    case STEP_DAYS -> BigDecimal.valueOf(stepsService.daysReached(user, start, progressTo));
+                    case WORKOUT_DAYS -> BigDecimal.valueOf(workoutSetService.trainingDayCount(user, start, progressTo));
+                    case NUTRITION_DAYS -> {
+                        if (goal.getNutritionMetric() == Goal.NutritionMetric.CALORIES) {
+                            // A day keeps the budget only once it is over: today could still go past it.
+                            LocalDate to = progressTo.isBefore(today) ? progressTo : today.minusDays(1);
+                            yield to.isBefore(start) ? BigDecimal.ZERO : BigDecimal.valueOf(nutritionHistory.daysOnTarget(user, start, to).caloriesOnTarget());
+                        }
+                        yield BigDecimal.valueOf(nutritionHistory.daysOnTarget(user, start, progressTo).proteinOnTarget());
                     }
                     case CUSTOM -> goal.getCurrentValue();
                 };
@@ -166,6 +258,49 @@ public class GoalService {
             awardCompletion(goal);
         }
         return goal;
+    }
+
+    /** A custom goal's +/- buttons. Reaching the number completes it, like any measured goal. */
+    @Transactional
+    public Goal adjustProgress(UUID id, UUID userId, BigDecimal delta) {
+        Goal goal = requireOwned(id, userId);
+        if (goal.getStatus() != GoalStatus.ACTIVE || goal.getKind() != GoalKind.CUSTOM || goal.getTargetValue() == null) {
+            throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT, "Only an active custom goal with a number can be counted.");
+        }
+        if (delta == null || delta.signum() == 0 || delta.abs().compareTo(BigDecimal.valueOf(10_000)) > 0) {
+            throw ApiException.outOfRange("delta", "Add or take away a sensible amount.");
+        }
+        goal.adjust(delta);
+        return goals.save(refreshProgress(goal));
+    }
+
+    /**
+     * At rollover: a goal whose end has passed gets one last count (a run on the final
+     * day finishes it even if nobody opened the app), and fails only if still short. A
+     * habit goal that reached its streak stays active and claimable.
+     */
+    @Transactional
+    public void settleEnded(Goal goal) {
+        refreshProgress(goal);
+        if (goal.getStatus() == GoalStatus.ACTIVE && goal.getReachedOn() == null) {
+            goal.fail();
+        }
+        goals.save(goal);
+    }
+
+    /** Active goals ending within three days and still short, whose push has not gone yet; each claimed as it is returned. */
+    @Transactional
+    public List<Goal> claimEndingSoon(UUID userId, LocalDate today) {
+        return goals.findAllByUserIdAndStatusOrderByCreatedAtDesc(userId, GoalStatus.ACTIVE).stream()
+                .map(this::refreshProgress)
+                .map(goals::save)
+                .filter(g -> g.getStatus() == GoalStatus.ACTIVE && g.getNudgedOn() == null && !g.isComplete())
+                .filter(g -> {
+                    Integer left = g.daysLeft(today);
+                    return left != null && left >= 1 && left <= 3;
+                })
+                .filter(g -> goals.claimNudge(g.getId(), today) == 1)
+                .toList();
     }
 
     /**
@@ -250,8 +385,15 @@ public class GoalService {
     @Transactional
     public Goal extend(UUID id, UUID userId, LocalDate newEndDate) {
         Goal goal = requireOwned(id, userId);
-        if (goal.getStatus() != GoalStatus.FAILED) {
-            throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT, "Only a failed goal can be extended.");
+        boolean endingShort = goal.getStatus() == GoalStatus.ACTIVE
+                && !goal.isComplete()
+                && goal.daysLeft(today(userId)) != null
+                && goal.daysLeft(today(userId)) <= 3;
+        if (goal.getStatus() != GoalStatus.FAILED && !endingShort) {
+            throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT, "Only a failed goal, or one in its last 3 days, can be extended.");
+        }
+        if (goal.getEndDate() != null && !newEndDate.isAfter(goal.getEndDate())) {
+            throw ApiException.outOfRange("newEndDate", "The new end has to be after the current one.");
         }
         goal.extend(newEndDate);
         return goals.save(goal);

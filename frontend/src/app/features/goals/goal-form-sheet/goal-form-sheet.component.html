@@ -3,7 +3,7 @@
     <df-input label="Title" placeholder="e.g. Read on 20 days" [ngModel]="title()" (ngModelChange)="title.set($event)" />
     <!-- Kind, period and what the goal measures are fixed once it exists: changing them
          halfway through would mean the progress so far was measuring something else. -->
-    <df-select label="Kind" [options]="kindOptions" [disabled]="isEditing()" [ngModel]="kind()" (ngModelChange)="kind.set($event)" />
+    <df-select label="Kind" [options]="kindOptions" [disabled]="isEditing()" [ngModel]="kind()" (ngModelChange)="onKind($event)" />
     <df-select label="Period" [options]="periodOptions" [disabled]="isEditing()" [ngModel]="periodType()" (ngModelChange)="periodType.set($event)" />
 
     @if (periodType() === 'TARGET_DATE') {
@@ -24,14 +24,43 @@
       <df-select label="Exercise" [options]="exerciseOptions()" [disabled]="isEditing()" [ngModel]="exerciseId()" (ngModelChange)="exerciseId.set($event)" />
     }
 
-    @if (kind() !== 'CUSTOM') {
+    @if (kind() === 'NUTRITION_DAYS') {
+      <df-select
+        label="Which days count"
+        [options]="nutritionOptions"
+        [disabled]="isEditing()"
+        [ngModel]="nutritionMetric()"
+        (ngModelChange)="nutritionMetric.set($event)"
+      />
+    }
+
+    @if (kind() === 'CUSTOM') {
+      <df-switch
+        label="Count towards a number"
+        hint="e.g. read 3 books. Add to it as you go; it completes itself at the number."
+        [disabled]="isEditing()"
+        [ngModel]="customCounted()"
+        (ngModelChange)="customCounted.set($event)"
+      />
+      @if (customCounted()) {
+        <df-input
+          label="What you're counting"
+          placeholder="e.g. books"
+          [disabled]="isEditing()"
+          [ngModel]="unit()"
+          (ngModelChange)="unit.set($event)"
+        />
+      }
+    }
+
+    @if (showsTarget()) {
       <df-stepper-input
         [label]="targetValueLabel()"
-        [hint]="kind() === 'HABIT_ADHERENCE' ? 'Consecutive days, not just days logged anywhere in the goal period.' : null"
+        [hint]="targetHint()"
         [min]="1"
-        [max]="1000"
-        [decimals]="kind() === 'HABIT_ADHERENCE' ? 0 : 2"
-        [step]="kind() === 'HABIT_ADHERENCE' ? 1 : 0.5"
+        [max]="maxTarget()"
+        [decimals]="wholeNumbers() ? 0 : 2"
+        [step]="wholeNumbers() ? 1 : 0.5"
         [ngModel]="targetValue()"
         (ngModelChange)="targetValue.set($event)"
       />
