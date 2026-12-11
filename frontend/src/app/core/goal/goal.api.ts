@@ -47,6 +47,11 @@ export class GoalApi {
     return this.http.patch<Goal>(`${this.base}/goals/${id}/archive`, {});
   }
 
+  /** Unhides a goal; the server works out whether it comes back active, completed or failed. */
+  unarchive(id: string): Observable<Goal> {
+    return this.http.patch<Goal>(`${this.base}/goals/${id}/unarchive`, {});
+  }
+
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.base}/goals/${id}`);
   }

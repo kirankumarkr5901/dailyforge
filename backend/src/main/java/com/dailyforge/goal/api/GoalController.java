@@ -113,6 +113,12 @@ public class GoalController {
         return view(goalService.archive(id, currentUser.require()));
     }
 
+    @PatchMapping("/{id}/unarchive")
+    @StructuralChange
+    public GoalResponse unarchive(@PathVariable UUID id) {
+        return view(goalService.unarchive(id, currentUser.require()));
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @StructuralChange

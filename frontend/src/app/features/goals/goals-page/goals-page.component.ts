@@ -21,6 +21,7 @@ import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
 import { DfEmptyStateComponent } from '../../../shared/ui/df-empty-state/df-empty-state.component';
 import { DfIconButtonComponent } from '../../../shared/ui/df-icon-button/df-icon-button.component';
 import { DfEditingNoteComponent } from '../../../shared/ui/df-editing-note/df-editing-note.component';
+import { DfDisclosureComponent } from '../../../shared/ui/df-disclosure/df-disclosure.component';
 import { DfSkeletonComponent } from '../../../shared/ui/df-skeleton/df-skeleton.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 import { GoalFormSheetComponent } from '../goal-form-sheet/goal-form-sheet.component';
@@ -39,6 +40,7 @@ import { GoalFormSheetComponent } from '../goal-form-sheet/goal-form-sheet.compo
     DfIconButtonComponent,
     DfSkeletonComponent,
     GoalFormSheetComponent,
+    DfDisclosureComponent,
   ],
   templateUrl: './goals-page.component.html',
   styleUrl: './goals-page.component.scss',
@@ -111,6 +113,19 @@ export class GoalsPageComponent {
   protected readonly otherGoals = computed(() =>
     this.goals().filter((g) => g.status !== 'ACTIVE' && g.status !== 'ARCHIVED'),
   );
+
+  /** Hidden (archived) goals, folded away at the bottom with an Unhide each. */
+  protected readonly hiddenGoals = computed(() => this.goals().filter((g) => g.status === 'ARCHIVED'));
+
+  protected async unhide(goal: Goal): Promise<void> {
+    try {
+      const back = await firstValueFrom(this.api.unarchive(goal.id));
+      await this.refresh();
+      this.toasts.show(back.status === 'ACTIVE' ? 'Goal back on your board.' : `Goal back in History (${this.statusLabel(back.status).toLowerCase()}).`);
+    } catch {
+      this.toasts.show('Could not unhide that goal. Try again.', { tone: 'penalty' });
+    }
+  }
 
   constructor() {
     let wasAuthenticated = false;

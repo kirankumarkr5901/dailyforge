@@ -307,4 +307,24 @@ class GoalServiceTest {
         assertThat(goalService.claimEndingSoon(user, threeLeft)).extracting(Goal::getId).containsExactly(goal.getId());
         assertThat(goalService.claimEndingSoon(user, threeLeft)).isEmpty();
     }
+
+    @Test
+    void unhidingAGoalBringsBackTheStatusItWouldHaveHad() {
+        setToday(TODAY);
+        UUID user = TestUsers.create(users, settings);
+        Goal running = goalService.create(user, "10 km", null, GoalKind.RUN_DISTANCE, GoalPeriodType.WEEK, TODAY, null, 50, null, null, BigDecimal.TEN);
+        Goal done = goalService.create(user, "Done", null, GoalKind.CUSTOM, GoalPeriodType.WEEK, TODAY, null, 20, null, null, null);
+        goalService.complete(done.getId(), user);
+        goalService.archive(running.getId(), user);
+        goalService.archive(done.getId(), user);
+
+        assertThat(goalService.unarchive(running.getId(), user).getStatus()).isEqualTo(GoalStatus.ACTIVE);
+        assertThat(goalService.unarchive(done.getId(), user).getStatus()).isEqualTo(GoalStatus.COMPLETED);
+        assertThat(entries.sumAmountForUser(user)).isEqualTo(20); // hiding and unhiding moved no points
+
+        goalService.archive(running.getId(), user);
+        setToday(TODAY.plusDays(10));
+        assertThat(goalService.unarchive(running.getId(), user).getStatus()).isEqualTo(GoalStatus.FAILED);
+        assertThatThrownBy(() -> goalService.unarchive(running.getId(), user)).isInstanceOf(ApiException.class);
+    }
 }
