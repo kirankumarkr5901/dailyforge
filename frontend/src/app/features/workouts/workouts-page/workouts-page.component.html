@@ -200,6 +200,8 @@
             (editRequested)="openExerciseEdit(entry)"
             (completeRequested)="completeExercise(entry)"
             (reopenRequested)="reopenExercise(entry)"
+            [canSkip]="canSkip(entry)"
+            (skipRequested)="skipExercise(entry, $event)"
             (targetsRequested)="openTargets(entry)"
           />
         }

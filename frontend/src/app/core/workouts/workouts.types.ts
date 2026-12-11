@@ -123,6 +123,9 @@ export interface ExerciseBoardEntry {
    * finished. No set count can stand in for it.
    */
   completedAt: string | null;
+  /** Skipped for this session (completedAt is set too: it counts as finished). */
+  skipped: boolean;
+  skipReason: SkipReason | null;
   /** The plan's target for today; null on a freeform session or when none was set. */
   targetSets: number | null;
   targetReps: number | null;
@@ -218,3 +221,13 @@ export interface WeeklyVolume {
   pointsPerMuscle: number;
   allBonus: number;
 }
+
+/** Why an exercise was skipped for one session (optional). */
+export type SkipReason = 'MACHINE_TAKEN' | 'PAIN' | 'NO_TIME' | 'NOT_TODAY';
+
+export const SKIP_REASON_LABELS: Record<SkipReason, string> = {
+  MACHINE_TAKEN: 'Machine taken',
+  PAIN: 'Pain',
+  NO_TIME: 'Short on time',
+  NOT_TODAY: "Don't feel like it",
+};

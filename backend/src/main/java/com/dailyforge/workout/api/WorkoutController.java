@@ -165,6 +165,8 @@ public class WorkoutController {
                                                 be.exercise().isOwnedBy(userId),
                                                 be.exercise().getVersion(),
                                                 be.completedAt(),
+                                                be.skipped(),
+                                                be.skipReason(),
                                                 be.targetSets(),
                                                 be.targetReps(),
                                                 be.targetRepsMax(),
@@ -193,6 +195,16 @@ public class WorkoutController {
     @PostMapping("/sessions/{sessionId}/exercises/{exerciseId}/complete")
     public WorkoutDtos.CompletionResponse completeExercise(@PathVariable UUID sessionId, @PathVariable UUID exerciseId) {
         return WorkoutDtos.CompletionResponse.of(completionService.markComplete(sessionId, exerciseId, currentUser.require()));
+    }
+
+    /** Skips an exercise for this session; undone with the DELETE below, like reopening. */
+    @PostMapping("/sessions/{sessionId}/exercises/{exerciseId}/skip")
+    public WorkoutDtos.CompletionResponse skipExercise(
+            @PathVariable UUID sessionId,
+            @PathVariable UUID exerciseId,
+            @org.springframework.web.bind.annotation.RequestBody(required = false) WorkoutDtos.SkipRequest request) {
+        return WorkoutDtos.CompletionResponse.of(
+                completionService.skip(sessionId, exerciseId, currentUser.require(), request == null ? null : request.reason()));
     }
 
     @DeleteMapping("/sessions/{sessionId}/exercises/{exerciseId}/complete")

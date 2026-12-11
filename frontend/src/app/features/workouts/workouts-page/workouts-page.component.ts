@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -29,6 +30,7 @@ import {
   Equipment,
   ExerciseBoardEntry,
   SetWriteResponse,
+  SkipReason,
   WorkoutPlan,
   WorkoutSession,
   WorkoutSet,
@@ -663,6 +665,43 @@ export class WorkoutsPageComponent {
     this.toasts.show('Targets saved.');
   }
 
+  /**
+   * "Skip today" is offered on a plan-day exercise not started yet, while fewer than half
+   * the day's exercises (rounded down) are skipped. The server checks the same rule.
+   */
+  protected canSkip(entry: ExerciseBoardEntry): boolean {
+    const session = this.workoutSession();
+    if (!session || !session.planId || !session.dayIndex || !entry.planExerciseId) {
+      return false;
+    }
+    const planned = session.exercises.filter((e) => e.planExerciseId);
+    const skipped = planned.filter((e) => e.skipped).length;
+    return skipped < Math.floor(planned.length / 2);
+  }
+
+  /** Skips it for this session only; it counts toward finishing the session. */
+  protected async skipExercise(entry: ExerciseBoardEntry, reason: SkipReason | null): Promise<void> {
+    const session = this.workoutSession();
+    if (!session) {
+      return;
+    }
+    this.patchEntry(entry.exerciseId, new Date().toISOString(), { skipped: true, skipReason: reason });
+    try {
+      const result = await firstValueFrom(this.api.skipExercise(session.id, entry.exerciseId, reason));
+      this.points.applyEnvelope(result.points);
+      if (result.points.celebrations.some((c) => c.type === 'WORKOUT_COMPLETE')) {
+        this.toasts.show('Session complete!', { tone: 'earned' });
+        this.celebrationTrigger.update((n) => n + 1);
+      } else {
+        this.toasts.show(`${entry.name} skipped for today.`);
+      }
+    } catch (error) {
+      this.patchEntry(entry.exerciseId, null, { skipped: false, skipReason: null });
+      const message = error instanceof HttpErrorResponse ? (error.error as { message?: string } | null)?.message : null;
+      this.toasts.show(message ?? 'That did not save. Check your connection and try again.', { tone: 'penalty' });
+    }
+  }
+
   protected async reopenExercise(entry: ExerciseBoardEntry): Promise<void> {
     await this.setCompletion(entry, null);
   }
@@ -711,13 +750,17 @@ export class WorkoutsPageComponent {
     }
   }
 
-  private patchEntry(exerciseId: string, completedAt: string | null): void {
+  private patchEntry(
+    exerciseId: string,
+    completedAt: string | null,
+    skip: Pick<ExerciseBoardEntry, 'skipped' | 'skipReason'> = { skipped: false, skipReason: null },
+  ): void {
     this.workoutSession.update((session) =>
       session
         ? {
             ...session,
             exercises: session.exercises.map((e) =>
-              e.exerciseId === exerciseId ? { ...e, completedAt } : e,
+              e.exerciseId === exerciseId ? { ...e, completedAt, ...skip } : e,
             ),
           }
         : session,

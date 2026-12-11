@@ -6,6 +6,7 @@ import { ifMatch } from '../sync/if-match';
 import { LogicalDate } from '../time/logical-date';
 import { PointsEnvelope } from '../points/points.types';
 import {
+  SkipReason,
   CreateExercisePayload,
   DeleteSetResponse,
   Exercise,
@@ -211,6 +212,17 @@ export class WorkoutsApi {
     return this.http.post<{ points: PointsEnvelope }>(
       `${this.base}/workouts/sessions/${sessionId}/exercises/${exerciseId}/complete`,
       {},
+    );
+  }
+
+  /**
+   * Skips an exercise for this session only: it counts toward finishing the session.
+   * Undone with {@link reopenExercise}. At most half the day's exercises.
+   */
+  skipExercise(sessionId: string, exerciseId: string, reason: SkipReason | null): Observable<{ points: PointsEnvelope }> {
+    return this.http.post<{ points: PointsEnvelope }>(
+      `${this.base}/workouts/sessions/${sessionId}/exercises/${exerciseId}/skip`,
+      { reason },
     );
   }
 

@@ -32,6 +32,14 @@ public class WorkoutExerciseCompletion {
     @Column(name = "completed_at", nullable = false)
     private Instant completedAt;
 
+    /** Skipped for this session rather than done: counts toward finishing it, with no sets. */
+    @Column(name = "skipped", nullable = false)
+    private boolean skipped;
+
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(name = "skip_reason", length = 20)
+    private SkipReason skipReason;
+
     protected WorkoutExerciseCompletion() {
         // for JPA
     }
@@ -59,5 +67,13 @@ public class WorkoutExerciseCompletion {
 
     public Instant getCompletedAt() {
         return completedAt;
+    }
+
+    public boolean isSkipped() {
+        return skipped;
+    }
+
+    public SkipReason getSkipReason() {
+        return skipReason;
     }
 }

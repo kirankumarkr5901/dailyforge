@@ -240,6 +240,9 @@ public final class WorkoutDtos {
              * for one lift and a warm-up for another.
              */
             java.time.Instant completedAt,
+            /** Skipped for this session: completedAt is set too, since it counts as finished. */
+            boolean skipped,
+            com.dailyforge.workout.domain.SkipReason skipReason,
             /** The plan's target for today; null on a freeform session or when none was set. */
             Integer targetSets,
             Integer targetReps,
@@ -254,6 +257,8 @@ public final class WorkoutDtos {
             Integer restSeconds,
             /** No improvement in 4 weeks: the card flags it and the page offers a deload week. */
             boolean stalled) {}
+
+    public record SkipRequest(com.dailyforge.workout.domain.SkipReason reason) {}
 
     /** "Last time: 4 x 8 at 60 kg, every set on target. Try 62.5 kg." */
     public record ProgressionResponse(
