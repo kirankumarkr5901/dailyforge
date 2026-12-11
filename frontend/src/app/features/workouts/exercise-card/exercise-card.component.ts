@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, inject, signal } from '@angular/core';
 import {
   CircleCheck,
   Crosshair,
@@ -6,12 +6,13 @@ import {
   LucideAngularModule,
   Plus,
   RotateCcw,
+  SkipForward,
   SquarePen,
   Trash2,
   TrendingUp,
 } from 'lucide-angular';
 
-import { ExerciseBoardEntry, WorkoutSet } from '../../../core/workouts/workouts.types';
+import { ExerciseBoardEntry, SKIP_REASON_LABELS, SkipReason, WorkoutSet } from '../../../core/workouts/workouts.types';
 import { amount, rangeText, setText } from '../../../core/workouts/measure';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
@@ -59,6 +60,24 @@ export class ExerciseCardComponent {
   readonly completeRequested = output<void>();
   /** Taking that back. */
   readonly reopenRequested = output<void>();
+  /** Whether this exercise may be skipped today: a plan-day exercise, within the day's skip limit. */
+  readonly canSkip = input(false);
+  /** Skip it for this session, with an optional reason. */
+  readonly skipRequested = output<SkipReason | null>();
+
+  protected readonly skipIcon = SkipForward;
+  /** The reason chips are open, after "Skip today". */
+  protected readonly choosingSkip = signal(false);
+  protected readonly skipReasons = Object.entries(SKIP_REASON_LABELS) as [SkipReason, string][];
+  protected readonly skipLabel = computed(() => {
+    const reason = this.entry().skipReason;
+    return reason ? `Skipped · ${SKIP_REASON_LABELS[reason]}` : 'Skipped today';
+  });
+
+  protected skip(reason: SkipReason | null): void {
+    this.choosingSkip.set(false);
+    this.skipRequested.emit(reason);
+  }
   /** Edit this exercise's target sets, reps and rest. Only offered on a planned day with editing on. */
   readonly targetsRequested = output<void>();
 

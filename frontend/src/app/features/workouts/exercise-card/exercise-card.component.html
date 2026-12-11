@@ -9,10 +9,13 @@
         @if (entry().stalled) {
           <df-chip tone="penalty">No gain in 4 weeks</df-chip>
         }
+        @if (entry().skipped) {
+          <df-chip tone="neutral">{{ skipLabel() }}</df-chip>
+        }
       </span>
     </div>
     <span class="exercise-card__header-actions">
-      @if (state() === 'done') {
+      @if (state() === 'done' && !entry().skipped) {
         <span class="exercise-card__done-badge" aria-hidden="true">
           <lucide-icon [img]="doneIcon" [size]="18" />
         </span>
@@ -137,7 +140,7 @@
         (click)="reopenRequested.emit()"
       >
         <lucide-icon [img]="reopenIcon" [size]="16" aria-hidden="true" />
-        Not finished after all
+        {{ entry().skipped ? 'Undo skip' : 'Not finished after all' }}
       </button>
     }
     @case ('in-progress') {
@@ -155,16 +158,33 @@
       </div>
     }
     @default {
-      <button
-        dfButton
-        type="button"
-        variant="secondary"
-        [fullWidth]="true"
-        (click)="logRequested.emit()"
-      >
-        <lucide-icon [img]="plusIcon" [size]="16" aria-hidden="true" />
-        Log
-      </button>
+      @if (choosingSkip()) {
+        <div class="exercise-card__skip" role="group" aria-label="Why skip it? (optional)">
+          <p class="exercise-card__skip-question">Why skip it? (optional)</p>
+          <div class="exercise-card__skip-reasons">
+            @for (reason of skipReasons; track reason[0]) {
+              <button dfButton type="button" variant="secondary" (click)="skip(reason[0])">{{ reason[1] }}</button>
+            }
+          </div>
+          <div class="exercise-card__actions">
+            <button dfButton type="button" variant="ghost" (click)="choosingSkip.set(false)">Cancel</button>
+            <button dfButton type="button" variant="primary" (click)="skip(null)">Just skip</button>
+          </div>
+        </div>
+      } @else {
+        <div class="exercise-card__actions">
+          <button dfButton type="button" variant="secondary" [fullWidth]="true" (click)="logRequested.emit()">
+            <lucide-icon [img]="plusIcon" [size]="16" aria-hidden="true" />
+            Log
+          </button>
+          @if (canSkip()) {
+            <button dfButton type="button" variant="ghost" (click)="choosingSkip.set(true)">
+              <lucide-icon [img]="skipIcon" [size]="16" aria-hidden="true" />
+              Skip today
+            </button>
+          }
+        </div>
+      }
     }
   }
 </df-card>

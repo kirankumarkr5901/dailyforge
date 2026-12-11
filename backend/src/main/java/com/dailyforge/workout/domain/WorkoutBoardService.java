@@ -63,6 +63,9 @@ public class WorkoutBoardService {
             WorkoutSetService.PrView recentPr,
             WorkoutSetService.PrView lifetimePr,
             java.time.Instant completedAt,
+            /** Skipped for this session (completedAt is set too: it counts as finished). */
+            boolean skipped,
+            SkipReason skipReason,
             /** From the plan day; null on a freeform session or when no target was set. */
             Integer targetSets,
             Integer targetReps,
@@ -84,11 +87,9 @@ public class WorkoutBoardService {
         boolean deloadWeek = deload.isDeload(userId, session.getOccurredOn());
         // A deload is lighter on purpose: this week and the week after it never count as a stall.
         boolean checkStalls = !deloadWeek && !deload.isDeload(userId, session.getOccurredOn().minusWeeks(1));
-        Map<UUID, java.time.Instant> completedAt =
+        Map<UUID, WorkoutExerciseCompletion> completionOf =
                 completions.findAllBySessionId(session.getId()).stream()
-                        .collect(
-                                java.util.stream.Collectors.toMap(
-                                        WorkoutExerciseCompletion::getExerciseId, WorkoutExerciseCompletion::getCompletedAt));
+                        .collect(java.util.stream.Collectors.toMap(WorkoutExerciseCompletion::getExerciseId, c -> c));
 
         Set<UUID> exerciseIds = new LinkedHashSet<>();
         Map<UUID, PlanExercise> planned = new java.util.HashMap<>();
@@ -122,7 +123,9 @@ public class WorkoutBoardService {
                             sets,
                             setService.lastSessionBest(userId, exerciseId, session.getOccurredOn()),
                             setService.lifetimePr(userId, exerciseId),
-                            completedAt.get(exerciseId),
+                            completionOf.containsKey(exerciseId) ? completionOf.get(exerciseId).getCompletedAt() : null,
+                            completionOf.containsKey(exerciseId) && completionOf.get(exerciseId).isSkipped(),
+                            completionOf.containsKey(exerciseId) ? completionOf.get(exerciseId).getSkipReason() : null,
                             targetSets,
                             targetReps,
                             targetRepsMax,

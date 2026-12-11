@@ -42,18 +42,21 @@ public class WorkoutCompletionService {
     private final PlanExerciseRepository planExercises;
     private final PointsService points;
     private final PointsRuleConfigService ruleConfigs;
+    private final com.dailyforge.workout.repo.WorkoutSetRepository sets;
 
     public WorkoutCompletionService(
             WorkoutExerciseCompletionRepository completions,
             WorkoutSessionRepository sessions,
             PlanExerciseRepository planExercises,
             PointsService points,
-            PointsRuleConfigService ruleConfigs) {
+            PointsRuleConfigService ruleConfigs,
+            com.dailyforge.workout.repo.WorkoutSetRepository sets) {
         this.completions = completions;
         this.sessions = sessions;
         this.planExercises = planExercises;
         this.points = points;
         this.ruleConfigs = ruleConfigs;
+        this.sets = sets;
     }
 
     /**
@@ -64,11 +67,61 @@ public class WorkoutCompletionService {
     @Transactional
     public PointsResult markComplete(UUID sessionId, UUID exerciseId, UUID userId) {
         WorkoutSession session = requireOwnedSession(sessionId, userId);
-        if (completions.findBySessionIdAndExerciseId(sessionId, exerciseId).isEmpty()) {
+        var existing = completions.findBySessionIdAndExerciseId(sessionId, exerciseId);
+        if (existing.isPresent() && existing.get().isSkipped()) {
+            completions.unskipAsDone(sessionId, exerciseId, Instant.now()); // done after all
+        }
+        if (existing.isEmpty()) {
             // Two taps can arrive together: the second insert is skipped, not an error, which
             // on PostgreSQL would abort the transaction and fail the request.
             completions.insertIfAbsent(UUID.randomUUID(), sessionId, exerciseId, Instant.now());
         }
+        return checkSessionComplete(session);
+    }
+
+    /**
+     * Skips one exercise of a plan day for this session only (owner request): it counts
+     * toward finishing the session, so one exercise you don't want to do doesn't hold the
+     * day back. Only an exercise on the plan day with nothing logged yet, and at most half
+     * the day's exercises (rounded down), so the session still means work was done.
+     * Undoing a skip is the same as reopening: {@link #clearComplete}.
+     */
+    @Transactional
+    public PointsResult skip(UUID sessionId, UUID exerciseId, UUID userId, SkipReason reason) {
+        WorkoutSession session = requireOwnedSession(sessionId, userId);
+        if (session.getPlanId() == null || session.getDayIndex() == null || session.getDayIndex() == 0) {
+            throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT, "Only an exercise of a plan day can be skipped.");
+        }
+        Set<UUID> planned =
+                planExercises.findAllByPlanIdAndDayIndexOrderBySortOrderAsc(session.getPlanId(), session.getDayIndex()).stream()
+                        .map(PlanExercise::getExerciseId)
+                        .collect(Collectors.toSet());
+        if (!planned.contains(exerciseId)) {
+            throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT, "That exercise isn't on today's plan.");
+        }
+        var existing = completions.findBySessionIdAndExerciseId(sessionId, exerciseId);
+        if (existing.isPresent()) {
+            if (existing.get().isSkipped()) {
+                return zeroResult(userId); // a second tap
+            }
+            throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT, "That exercise is already finished.");
+        }
+        boolean hasSets = sets.findAllBySessionIdAndDeletedAtIsNullOrderBySetNumberAsc(sessionId).stream()
+                .anyMatch(s -> s.getExerciseId().equals(exerciseId));
+        if (hasSets) {
+            throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT, "It has sets logged: mark it Complete instead.");
+        }
+        long skipped = completions.findAllBySessionId(sessionId).stream()
+                .filter(c -> c.isSkipped() && planned.contains(c.getExerciseId()))
+                .count();
+        int allowed = planned.size() / 2;
+        if (skipped + 1 > allowed) {
+            throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT,
+                    allowed == 0
+                            ? "A day this short can't skip anything."
+                            : "You can skip at most " + allowed + " of today's " + planned.size() + " exercises.");
+        }
+        completions.insertSkipIfAbsent(UUID.randomUUID(), sessionId, exerciseId, Instant.now(), reason == null ? null : reason.name());
         return checkSessionComplete(session);
     }
 
