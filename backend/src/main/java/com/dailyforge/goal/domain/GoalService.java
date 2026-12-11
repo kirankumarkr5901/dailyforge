@@ -406,6 +406,27 @@ public class GoalService {
         return goals.save(goal);
     }
 
+    /**
+     * Unhides a goal. Hiding keeps no note of what it was, so it is worked out: completed
+     * if it was completed (its points never left the ledger), active while its end date
+     * hasn't passed, otherwise failed. An active one is then counted again as usual.
+     */
+    @Transactional
+    public Goal unarchive(UUID id, UUID userId) {
+        Goal goal = requireOwned(id, userId);
+        if (goal.getStatus() != GoalStatus.ARCHIVED) {
+            throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT, "That goal isn't hidden.");
+        }
+        LocalDate today = today(userId);
+        GoalStatus back = goal.getCompletedAt() != null
+                ? GoalStatus.COMPLETED
+                : goal.getEndDate() == null || !goal.getEndDate().isBefore(today) || goal.getReachedOn() != null
+                        ? GoalStatus.ACTIVE
+                        : GoalStatus.FAILED;
+        goal.unarchive(back);
+        return goals.save(refreshProgress(goal));
+    }
+
     @Transactional
     public void delete(UUID id, UUID userId) {
         Goal goal = requireOwned(id, userId);

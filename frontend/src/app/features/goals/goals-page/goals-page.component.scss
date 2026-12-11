@@ -133,3 +133,36 @@
   justify-content: flex-end;
   gap: var(--space-2);
 }
+
+.goals-page__hidden {
+  display: block;
+  margin-top: var(--space-2);
+}
+
+.goals-page__hidden-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.goals-page__hidden-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 44px;
+}
+
+.goals-page__hidden-title {
+  min-width: 0;
+  color: var(--ink-muted);
+}
+
+.goals-page__hidden-note {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}

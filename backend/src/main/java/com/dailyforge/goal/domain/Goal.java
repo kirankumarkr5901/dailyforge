@@ -176,6 +176,11 @@ public class Goal {
         this.status = GoalStatus.ARCHIVED;
     }
 
+    /** Brings a hidden goal back with the status it would have had. */
+    public void unarchive(GoalStatus status) {
+        this.status = status;
+    }
+
     public void extend(LocalDate newEndDate) {
         this.status = GoalStatus.ACTIVE;
         this.endDate = newEndDate;

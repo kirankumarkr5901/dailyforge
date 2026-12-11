@@ -192,6 +192,24 @@
   }
 }
 
+@if (session.isAuthenticated() && hiddenGoals().length > 0) {
+  <df-disclosure class="goals-page__hidden" [heading]="'Hidden (' + hiddenGoals().length + ')'">
+    <ul class="goals-page__hidden-list">
+      @for (goal of hiddenGoals(); track goal.id) {
+        <li class="goals-page__hidden-item">
+          <span class="goals-page__hidden-title">{{ goal.title }}</span>
+          @if (session.editingEnabled()) {
+            <button dfButton type="button" variant="ghost" (click)="unhide(goal)">Unhide</button>
+          }
+        </li>
+      }
+    </ul>
+    @if (!session.editingEnabled()) {
+      <p class="goals-page__hidden-note">Turn on "Enable edit" in Settings to unhide a goal.</p>
+    }
+  </df-disclosure>
+}
+
 <df-goal-planner-sheet [open]="plannerOpen()" [today]="todayDate()" (closed)="plannerOpen.set(false)" (created)="onPlanned()" />
 
 <df-goal-form-sheet
