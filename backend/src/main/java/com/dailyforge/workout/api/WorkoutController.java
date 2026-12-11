@@ -184,7 +184,8 @@ public class WorkoutController {
                                                 be.swappedFrom() == null ? null : be.swappedFrom().getId(),
                                                 be.swappedFrom() == null ? null : be.swappedFrom().getName(),
                                                 be.superset() == null ? null : be.superset().exerciseId(),
-                                                be.superset() != null && be.superset().inPlan()))
+                                                be.superset() != null && be.superset().inPlan(),
+                                                be.planSwaps()))
                         .toList();
         return new SessionResponse(
                 session.getId(),

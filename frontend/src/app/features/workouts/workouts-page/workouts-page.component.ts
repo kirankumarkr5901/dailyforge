@@ -724,6 +724,11 @@ export class WorkoutsPageComponent {
   /** The planned exercise being swapped; null when the sheet is closed. */
   protected readonly swapContext = signal<ExerciseBoardEntry | null>(null);
 
+  protected readonly swapTarget = computed(() => {
+    const e = this.swapContext();
+    return e ? { exerciseId: e.exerciseId, name: e.name, muscleGroups: e.muscleGroups, swaps: e.planSwaps ?? [] } : null;
+  });
+
   protected readonly onBoardIds = computed(() => (this.workoutSession()?.exercises ?? []).map((e) => e.exerciseId));
 
   /** A planned exercise not started yet (no sets, not finished) and not already a swap. */

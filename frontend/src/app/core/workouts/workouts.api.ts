@@ -233,6 +233,23 @@ export class WorkoutsApi {
     });
   }
 
+  /** A plan swap's exercise by name: theirs, the shared one, or a new one made like the original. */
+  resolveExercise(name: string, likeExerciseId: string): Observable<Exercise> {
+    return this.http.post<Exercise>(`${this.base}/exercises/resolve`, { name, likeExerciseId });
+  }
+
+  /** A plan exercise's two stand-ins, closest first. */
+  setPlanSwaps(planId: string, planExerciseId: string, swaps: string[]): Observable<PlanExercise> {
+    return this.http.put<PlanExercise>(`${this.base}/workout-plans/${planId}/exercises/${planExerciseId}/swaps`, { swaps });
+  }
+
+  /** Replaces the exercise in the plan, in place; the old one becomes the closest swap. */
+  replacePlanExercise(planId: string, planExerciseId: string, exerciseId: string): Observable<PlanExercise> {
+    return this.http.post<PlanExercise>(`${this.base}/workout-plans/${planId}/exercises/${planExerciseId}/replace`, {
+      exerciseId,
+    });
+  }
+
   /** Takes a swap back (by the planned or the swapped-in exercise). */
   unswapExercise(sessionId: string, exerciseId: string): Observable<void> {
     return this.http.delete<void>(`${this.base}/workouts/sessions/${sessionId}/exercises/${exerciseId}/swap`);

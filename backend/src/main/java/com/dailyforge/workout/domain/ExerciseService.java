@@ -132,6 +132,54 @@ public class ExerciseService {
         }
     }
 
+    /** The exercise's name, archived or not; null if there is none. */
+    @Transactional(readOnly = true)
+    public String findName(UUID id) {
+        return exercises.findById(id).map(Exercise::getName).orElse(null);
+    }
+
+    /**
+     * The exercise a swap names: the user's own of that name, else the shared one, else a new
+     * one of theirs that works like {@code likeId} (same kind, unit and muscles; equipment
+     * from the name when it says, e.g. "Dumbbell RDL", otherwise the original's).
+     */
+    @Transactional
+    public Exercise resolveLike(UUID userId, String name, UUID likeId) {
+        String n = Exercise.normalise(name);
+        if (n.isEmpty()) {
+            throw ApiException.outOfRange("name", "Name the exercise.");
+        }
+        Exercise like = requireVisible(likeId, userId);
+        List<Exercise> visible = exercises.findAllVisible(userId);
+        return visible.stream()
+                .filter(e -> e.isOwnedBy(userId) && Exercise.normalise(e.getName()).equals(n))
+                .findFirst()
+                .or(() -> visible.stream().filter(e -> Exercise.normalise(e.getName()).equals(n)).findFirst())
+                .orElseGet(() -> create(userId, name.trim(), like.getKind(), equipmentFor(n, like.getEquipment()),
+                        like.getMuscleGroups(), like.getSecondaryMuscles(), false, like.getMeasure()));
+    }
+
+    static Equipment equipmentFor(String name, Equipment fallback) {
+        if (name.contains("dumbbell")) {
+            return Equipment.DUMBBELL;
+        }
+        if (name.contains("cable") || name.contains("rope")) {
+            return Equipment.CABLE;
+        }
+        if (name.contains("smith") || name.contains("machine") || name.contains("hack") || name.contains("t-bar")
+                || name.contains("pulldown") || name.contains("leg press")) {
+            return Equipment.MACHINE;
+        }
+        if (name.contains("barbell") || name.contains("ez-bar") || name.contains("straight-bar")) {
+            return Equipment.BARBELL;
+        }
+        if (name.contains("band") || name.contains("plank") || name.contains("pull-up") || name.contains("hang")
+                || name.contains("crunch") || name.contains("bodyweight")) {
+            return Equipment.BODYWEIGHT;
+        }
+        return fallback;
+    }
+
     public Exercise requireVisible(UUID id, UUID userId) {
         Exercise exercise =
                 exercises.findByIdAndArchivedAtIsNull(id).orElseThrow(() -> ApiException.notFound("That exercise"));

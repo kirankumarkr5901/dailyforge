@@ -313,7 +313,7 @@
 <df-celebration [trigger]="celebrationTrigger()" label="Session complete!" />
 
 <df-swap-exercise-sheet
-  [entry]="swapContext()"
+  [entry]="swapTarget()"
   [onBoard]="onBoardIds()"
   (closed)="swapContext.set(null)"
   (picked)="swap($event)"

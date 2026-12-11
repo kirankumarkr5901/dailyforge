@@ -14,4 +14,8 @@ public final class TestStarter {
     public static WorkoutPlan giveFourPlusTwo(StarterPlanService starter, UUID userId) {
         return starter.giveFourPlusTwo(userId);
     }
+
+    public static int updateFourPlusTwo(StarterPlanService starter, UUID userId) {
+        return starter.updateFourPlusTwo(userId);
+    }
 }

@@ -55,6 +55,8 @@ export function rangeText(
   const range = hi && hi > lo ? `${lo}–${hi}` : `${lo}`;
   switch (measureOf(m)) {
     case 'TIME':
+      // A minute or more reads as a clock: a 15-minute walk is "15:00", not "900 s".
+      if (lo >= 60) return hi && hi > lo ? `${seconds(lo)}–${seconds(hi)}` : seconds(lo);
       return `${range} s`;
     case 'DISTANCE':
       return `${range} m`;

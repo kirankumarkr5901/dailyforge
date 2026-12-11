@@ -80,9 +80,14 @@
 }
 
 .plan-manager__exercise-targets,
-.plan-manager__exercise-notes {
+.plan-manager__exercise-notes,
+.plan-manager__exercise-swaps {
   color: var(--ink-muted);
   font-size: var(--text-xs);
+}
+
+.plan-manager__exercise-swaps {
+  color: var(--ink-faint);
 }
 
 .plan-manager__exercise-actions {

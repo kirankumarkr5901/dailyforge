@@ -197,6 +197,28 @@ public class WorkoutPlanController {
         plans.setSuperset(id, currentUser.require(), planExerciseId, request.partnerPlanExerciseId());
     }
 
+    /** The exercise's two stand-ins, closest first. */
+    @org.springframework.web.bind.annotation.PutMapping("/{id}/exercises/{planExerciseId}/swaps")
+    @StructuralChange
+    public PlanExerciseResponse setSwaps(
+            @PathVariable UUID id, @PathVariable UUID planExerciseId, @Valid @RequestBody WorkoutDtos.PlanSwapsRequest request) {
+        UUID userId = currentUser.require();
+        PlanExercise pe = plans.setSwaps(id, userId, planExerciseId, request.swaps());
+        return PlanExerciseResponse.of(pe, exercises.requireVisible(pe.getExerciseId(), userId));
+    }
+
+    /** Replaces the exercise in the plan, in place, keeping its targets; the old one becomes the closest swap. */
+    @PostMapping("/{id}/exercises/{planExerciseId}/replace")
+    @StructuralChange
+    public PlanExerciseResponse replace(
+            @PathVariable UUID id,
+            @PathVariable UUID planExerciseId,
+            @Valid @RequestBody WorkoutDtos.ReplacePlanExerciseRequest request) {
+        UUID userId = currentUser.require();
+        PlanExercise pe = plans.replaceExercise(id, userId, planExerciseId, request.exerciseId(), null);
+        return PlanExerciseResponse.of(pe, exercises.requireVisible(pe.getExerciseId(), userId));
+    }
+
     @PostMapping("/{id}/exercises/{planExerciseId}/move")
     @StructuralChange
     public PlanExerciseResponse moveExercise(

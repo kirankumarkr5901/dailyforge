@@ -7,6 +7,7 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -56,6 +57,13 @@ public class PlanExercise {
     /** Two plan rows of one day sharing a key are a superset. */
     @Column(name = "superset_key")
     private UUID supersetKey;
+
+    /** Stand-ins by name, closest first ("Swap 1", "Swap 2"); null when unset. */
+    @Column(name = "swap_1", length = 80)
+    private String swap1;
+
+    @Column(name = "swap_2", length = 80)
+    private String swap2;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -167,5 +175,30 @@ public class PlanExercise {
 
     public Integer getTargetRepsMax() {
         return targetRepsMax;
+    }
+
+    /** Up to two names, closest match first. */
+    public List<String> getSwaps() {
+        List<String> out = new java.util.ArrayList<>();
+        if (swap1 != null) {
+            out.add(swap1);
+        }
+        if (swap2 != null) {
+            out.add(swap2);
+        }
+        return out;
+    }
+
+    /** Trimmed, blanks and repeats dropped, the first two kept. */
+    public void setSwaps(List<String> names) {
+        List<String> clean = new java.util.ArrayList<>();
+        for (String n : names == null ? List.<String>of() : names) {
+            String t = n == null ? "" : n.trim();
+            if (!t.isEmpty() && clean.stream().noneMatch(c -> c.equalsIgnoreCase(t))) {
+                clean.add(t.length() > 80 ? t.substring(0, 80).trim() : t);
+            }
+        }
+        this.swap1 = clean.size() > 0 ? clean.get(0) : null;
+        this.swap2 = clean.size() > 1 ? clean.get(1) : null;
     }
 }
