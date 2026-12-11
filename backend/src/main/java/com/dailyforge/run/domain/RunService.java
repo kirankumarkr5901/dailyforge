@@ -56,7 +56,7 @@ public class RunService {
         runs.save(run);
 
         PointsResult result = points.reconcile(userId, new ReconcileScope.RunPr(userId));
-        return new RunWrite(run, result);
+        return new RunWrite(run, PointsResult.combine(List.of(result, points.reconcile(userId, new ReconcileScope.Benchmark(userId)))));
     }
 
     @Transactional
@@ -71,7 +71,7 @@ public class RunService {
         runs.save(run);
 
         PointsResult result = points.reconcile(userId, new ReconcileScope.RunPr(userId));
-        return new RunWrite(run, result);
+        return new RunWrite(run, PointsResult.combine(List.of(result, points.reconcile(userId, new ReconcileScope.Benchmark(userId)))));
     }
 
     @Transactional
@@ -80,7 +80,10 @@ public class RunService {
         requireEditableDate(userId, run.getOccurredOn());
         run.softDelete(java.time.Instant.now());
         runs.save(run);
-        return points.reconcile(userId, new ReconcileScope.RunPr(userId));
+        // The 5 km benchmark reads runs, so its rewards are re-checked too.
+        return PointsResult.combine(List.of(
+                points.reconcile(userId, new ReconcileScope.RunPr(userId)),
+                points.reconcile(userId, new ReconcileScope.Benchmark(userId))));
     }
 
     @Transactional(readOnly = true)

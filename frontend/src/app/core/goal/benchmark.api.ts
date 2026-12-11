@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { PointsEnvelope } from '../points/points.types';
 import { LogicalDate } from '../time/logical-date';
 
 export interface BenchmarkResult {
@@ -38,7 +39,16 @@ export class BenchmarkApi {
     return this.http.get<Benchmark[]>(`${this.base}/benchmarks`);
   }
 
-  record(key: string, value: number): Observable<void> {
-    return this.http.post<void>(`${this.base}/benchmarks/${key}/results`, { value });
+  /** Saves a hand-entered result; the envelope carries any benchmark points it earned. */
+  record(key: string, value: number): Observable<PointsEnvelope> {
+    return this.http.post<PointsEnvelope>(`${this.base}/benchmarks/${key}/results`, { value });
+  }
+
+  /**
+   * Brings benchmark points up to date: results from before the rewards existed, or a body
+   * weight logged since that moves a target. Sets and runs already do this as they're logged.
+   */
+  sync(): Observable<PointsEnvelope> {
+    return this.http.post<PointsEnvelope>(`${this.base}/benchmarks/sync`, {});
   }
 }

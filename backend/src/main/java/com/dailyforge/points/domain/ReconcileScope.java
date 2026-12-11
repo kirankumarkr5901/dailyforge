@@ -53,4 +53,6 @@ public sealed interface ReconcileScope {
 
     /** One day's steps against the steps target (owner request). */
     record StepsDay(UUID userId, LocalDate date) implements ReconcileScope {}
+    /** All of one user's benchmark tests: targets reached, new bests, re-tests on time. */
+    record Benchmark(UUID userId) implements ReconcileScope {}
 }
