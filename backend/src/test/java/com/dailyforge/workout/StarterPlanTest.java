@@ -95,8 +95,8 @@ class StarterPlanTest {
         assertThat(List.of(1, 2, 3, 4).stream().map(plan::labelFor).toList())
                 .containsExactly("Push", "Legs", "Pull", "Full body");
         List<PlanExercise> rows = plans.exercisesFor(plan.getId());
-        assertThat(rows).hasSize(38);
-        assertThat(rows.stream().filter(r -> r.getDayIndex() == 2)).hasSize(9);
+        assertThat(rows).hasSize(45);
+        assertThat(rows.stream().filter(r -> r.getDayIndex() == 2)).hasSize(10);
         assertThat(rows.stream().filter(r -> r.getDayIndex() == 4)).hasSize(13);
 
         // Same exercises as the 5-day plan, so logged weights carry straight over.
@@ -105,5 +105,73 @@ class StarterPlanTest {
         assertThat(fiveDayIds).contains(squat.getExerciseId());
         assertThat(squat.getNotes()).contains("48 h before Thursday");
         assertThat(rows).allMatch(r -> r.getNotes() != null && r.getNotes().length() <= 200);
+    }
+
+    @Test
+    void anOlderFourPlusTwoPlanIsBroughtUpToTheDocKeepingTheUsersOwnChanges() {
+        UUID user = TestUsers.create(users, settings);
+        TestStarter.give(starter, user); // the 5-day plan has a side plank
+        var plan = TestStarter.giveFourPlusTwo(starter, user);
+        UUID id = plan.getId();
+
+        // Make it the plan as it was before the update.
+        for (PlanExercise r : plans.exercisesFor(id)) {
+            String n = name(r);
+            if (List.of("Cable Y-raise", "Seated calf raise", "Passive dead hang", "Wall sit", "Scapular pull-ups",
+                    "Hanging knee raise", "Incline treadmill walk").contains(n)) {
+                plans.removeExercise(id, user, r.getId());
+            }
+            if (r.getSupersetKey() != null) {
+                plans.setSuperset(id, user, r.getId(), null);
+            }
+        }
+        PlanExercise carry = row(id, 3, "Suitcase carry");
+        UUID sidePlank = exercises.findAllVisible(user).stream()
+                .filter(e -> e.getName().equals("Side plank")).findFirst().orElseThrow().getId();
+        plans.replaceExercise(id, user, carry.getId(), sidePlank, 2);
+        PlanExercise curl = row(id, 4, "Lying leg curl");
+        plans.updateExercise(id, user, curl.getId(), 2, 10, 12, "old", 45);
+        // The user's own addition stays where they put it.
+        UUID mine = exerciseService.create(user, "Band pull-apart", ExerciseKind.STRENGTH, Equipment.BODYWEIGHT,
+                List.of("rear_delts"), false).getId();
+        plans.addExercise(id, user, mine, 1, 2, 15, null);
+
+        assertThat(TestStarter.updateFourPlusTwo(starter, user)).isPositive();
+
+        assertThat(names(id, 1)).endsWith("Cable external rotation", "Cable Y-raise", "Seated calf raise", "Dead bug",
+                "Passive dead hang", "Band pull-apart");
+        assertThat(names(id, 2)).endsWith("Pallof press", "Wall sit");
+        assertThat(names(id, 3)).startsWith("Scapular pull-ups", "Pull-ups");
+        assertThat(names(id, 3)).endsWith("Wrist curl + reverse wrist curl", "Hanging knee raise", "Suitcase carry");
+        assertThat(names(id, 3)).doesNotContain("Side plank");
+        assertThat(names(id, 0)).containsExactly("Incline treadmill walk");
+        PlanExercise walk = row(id, 0, "Incline treadmill walk");
+        assertThat(walk.getTargetReps()).isEqualTo(900);
+        assertThat(exercises.findById(walk.getExerciseId()).orElseThrow().getKind()).isEqualTo(ExerciseKind.CARDIO);
+        PlanExercise curlNow = row(id, 4, "Lying leg curl");
+        assertThat(curlNow.getRestSeconds()).isEqualTo(60);
+        assertThat(curlNow.getSupersetKey()).isNull();
+        assertThat(row(id, 4, "Face pull").getSupersetKey())
+                .isNotNull()
+                .isEqualTo(row(id, 4, "Single-arm cable lateral raise").getSupersetKey());
+        assertThat(row(id, 4, "Rope pushdown").getSupersetKey()).isEqualTo(row(id, 4, "Straight-bar curl").getSupersetKey());
+
+        // Given once: a second visit changes nothing.
+        int rows = plans.exercisesFor(id).size();
+        starter.ensure(user);
+        assertThat(plans.exercisesFor(id)).hasSize(rows);
+    }
+
+    private String name(PlanExercise r) {
+        return exercises.findById(r.getExerciseId()).orElseThrow().getName();
+    }
+
+    private List<String> names(UUID planId, int day) {
+        return plans.exercisesFor(planId).stream().filter(r -> r.getDayIndex() == day).map(this::name).toList();
+    }
+
+    private PlanExercise row(UUID planId, int day, String name) {
+        return plans.exercisesFor(planId).stream()
+                .filter(r -> r.getDayIndex() == day && name(r).equals(name)).findFirst().orElseThrow();
     }
 }

@@ -42,6 +42,14 @@ public class StarterPlanService {
     static final String FOUR_PLUS_TWO_NAME = "4+2 training plan";
     static final List<String> FOUR_PLUS_TWO_DAYS = List.of("Push", "Legs", "Pull", "Full body");
 
+    private static final String STANDING_CALF_NOTE =
+            "2 s pause at the bottom, 3 s lowering. Calves and Achilles absorb every running stride.";
+    private static final String FRIDAY_TIBIALIS_NOTE =
+            "Superset with back extension, 90 s per pair: the shins work while the back of the body rests.";
+    private static final String FRIDAY_ABDUCTION_NOTE = "Hip stability before Saturday's long run.";
+    private static final String FRIDAY_LEG_CURL_NOTE =
+            "Second hamstring hit; stop 2-3 reps short of failure before Saturday's long run.";
+
     /** One line of the plan. {@code alias}: the shared catalogue's name for the same exercise, if any. */
     record Line(
             int day,
@@ -58,12 +66,19 @@ public class StarterPlanService {
 
         ExerciseMeasure measure() {
             return switch (name) {
-                case "Side plank" -> ExerciseMeasure.TIME;
-                case "Farmer's carry" -> ExerciseMeasure.DISTANCE;
+                case "Side plank", "Wall sit", "Passive dead hang", "Incline treadmill walk" -> ExerciseMeasure.TIME;
+                case "Farmer's carry", "Suitcase carry" -> ExerciseMeasure.DISTANCE;
                 default -> ExerciseMeasure.REPS;
             };
         }
+
+        ExerciseKind kind() {
+            return name.equals("Incline treadmill walk") ? ExerciseKind.CARDIO : ExerciseKind.STRENGTH;
+        }
     }
+
+    /** Two exercises of one day done as a superset. */
+    record Pair(int day, String first, String second) {}
 
     private static Line l(int day, String name, Equipment eq, int sets, int reps, int max, int rest, String notes,
             List<String> main, List<String> helps) {
@@ -199,9 +214,18 @@ public class StarterPlanService {
             l(1, "Cable external rotation", Equipment.CABLE, 2, 12, 15, 45,
                     "Per arm. Keeps the rotator cuff strong for heavy pressing.",
                     List.of("rotator_cuff"), List.of("rear_delts")),
+            l(1, "Cable Y-raise", Equipment.CABLE, 2, 12, 15, 45,
+                    "Or incline prone Y-raise. Lower traps and serratus tip the shoulder blade up for full overhead reach: handstands, safe pressing.",
+                    List.of("mid_back"), List.of("rear_delts", "rotator_cuff")),
+            l(1, "Seated calf raise", Equipment.MACHINE, 3, 12, 15, 60,
+                    "3 s lowering. Soleus and Achilles carry the biggest running load; Monday leaves three days before Thursday's run.",
+                    List.of("calves"), List.of()),
             l(1, "Dead bug", Equipment.BODYWEIGHT, 2, 8, 8, 45,
                     "8 per side. Keeps the trunk stiff while limbs move, as in running.",
                     List.of("abs"), List.of("hip_flexors")),
+            l(1, "Passive dead hang", Equipment.BODYWEIGHT, 2, 30, 60, 60,
+                    "Shoulders relaxed, hang long. Opens the shoulders after pressing, builds overhead range, loads the finger tendons gently.",
+                    List.of("forearms"), List.of("lats")),
             // Day 2: Legs (Tuesday), heavy squat and hinge
             a(2, "Back squat", "Squat", Equipment.BARBELL, 4, 5, 8, 180,
                     "Main lower-body strength lift; first while fresh. 48 h before Thursday's hard run.",
@@ -219,7 +243,7 @@ public class StarterPlanService {
                     "Inner thighs; lowers groin-strain risk.",
                     List.of("adductors"), List.of()),
             l(2, "Standing calf raise", Equipment.MACHINE, 3, 8, 12, 75,
-                    "2 s pause at the bottom. Calves absorb every running stride.",
+                    STANDING_CALF_NOTE,
                     List.of("calves"), List.of()),
             l(2, "Tibialis raise", Equipment.BODYWEIGHT, 2, 15, 20, 45,
                     "Back against a wall. Strong shins guard against shin splints.",
@@ -230,7 +254,13 @@ public class StarterPlanService {
             l(2, "Pallof press", Equipment.CABLE, 2, 10, 10, 30,
                     "10 per side. Trains the trunk to resist twisting, as it does on every stride.",
                     List.of("obliques"), List.of("abs")),
+            l(2, "Wall sit", Equipment.BODYWEIGHT, 3, 30, 45, 60,
+                    "Or Spanish squat with a strap; last in the session. Long heavy holds strengthen the patellar tendon, which every stride pounds.",
+                    List.of("quads"), List.of()),
             // Day 3: Pull (Wednesday)
+            l(3, "Scapular pull-ups", Equipment.BODYWEIGHT, 2, 8, 8, 45,
+                    "Warm-up: active hang, 8 pulls with straight arms (shoulder blades down), then a 20 s hold. Pull-ups start from the shoulder blades.",
+                    List.of("lats"), List.of("mid_back", "forearms")),
             l(3, "Pull-ups", Equipment.BODYWEIGHT, 4, 6, 10, 150,
                     "Main back-width lift. Add weight past 10 reps; band-assist below 6.",
                     List.of("lats"), List.of("biceps", "mid_back", "forearms")),
@@ -252,9 +282,12 @@ public class StarterPlanService {
             l(3, "Wrist curl + reverse wrist curl", Equipment.DUMBBELL, 2, 15, 20, 45,
                     "Superset, 45 s per pair. Grip for RDLs and pull-ups; balanced forearms protect elbows.",
                     List.of("forearms"), List.of()),
-            l(3, "Side plank", Equipment.BODYWEIGHT, 2, 30, 45, 30,
-                    "Per side. Side-to-side trunk strength keeps your hips level when running.",
-                    List.of("obliques"), List.of("lower_back", "glute_med")),
+            l(3, "Hanging knee raise", Equipment.BODYWEIGHT, 3, 8, 12, 75,
+                    "Straight legs once 12 is easy. Hip flexors drive the knee forward on every stride; also trains grip.",
+                    List.of("hip_flexors"), List.of("abs", "forearms")),
+            l(3, "Suitcase carry", Equipment.DUMBBELL, 2, 30, 40, 60,
+                    "Per side, one heavy dumbbell. Side-to-side trunk strength like a side plank, plus grip and posture under real load.",
+                    List.of("obliques"), List.of("lower_back", "forearms", "upper_traps")),
             // Day 4: Full body, upper-focused (Friday); legs stay 2-3 reps short of failure
             a(4, "Incline dumbbell press", "Incline dumbbell press", Equipment.DUMBBELL, 4, 6, 10, 150,
                     "30° bench. Second chest day, upper-chest angle.",
@@ -277,14 +310,14 @@ public class StarterPlanService {
             l(4, "45° back extension", Equipment.BODYWEIGHT, 3, 10, 15, 90,
                     "Superset with tibialis raise. Glute focus in place of hip thrusts: back rounded, feet out.",
                     List.of("glutes"), List.of("hamstrings", "lower_back")),
-            l(4, "Tibialis raise", Equipment.BODYWEIGHT, 3, 15, 20, 45,
-                    "Superset with back extension: the shins work while the back of the body rests.",
+            l(4, "Tibialis raise", Equipment.BODYWEIGHT, 3, 15, 20, 90,
+                    FRIDAY_TIBIALIS_NOTE,
                     List.of("tibialis"), List.of()),
             l(4, "Hip abduction machine", Equipment.MACHINE, 2, 15, 20, 45,
-                    "Superset with lying leg curl. Hip stability before Saturday's long run.",
+                    FRIDAY_ABDUCTION_NOTE,
                     List.of("glute_med"), List.of()),
-            l(4, "Lying leg curl", Equipment.MACHINE, 2, 10, 12, 45,
-                    "Superset with hip abduction. Second hamstring hit, 2-3 reps short of failure.",
+            l(4, "Lying leg curl", Equipment.MACHINE, 2, 10, 12, 60,
+                    FRIDAY_LEG_CURL_NOTE,
                     List.of("hamstrings"), List.of()),
             l(4, "Straight-bar curl", Equipment.BARBELL, 2, 10, 12, 60,
                     "Superset with rope pushdown, 60 s per pair. Second arm hit, done quickly.",
@@ -294,7 +327,31 @@ public class StarterPlanService {
                     List.of("triceps"), List.of()),
             l(4, "Ab-wheel rollout", Equipment.BODYWEIGHT, 2, 8, 10, 60,
                     "Strongest anti-extension core move.",
-                    List.of("abs"), List.of("lats", "obliques")));
+                    List.of("abs"), List.of("lats", "obliques")),
+            // Spare (day 0): extras, owner request
+            l(0, "Incline treadmill walk", Equipment.MACHINE, 1, 900, 900, 0,
+                    "Optional, after Push or Pull: 15 min brisk on an incline. Extra fat burn that doesn't tire your running legs.",
+                    List.of("calves"), List.of("glutes")));
+
+    /** The doc's supersets that are two exercises (wrist curl + reverse wrist curl is one). */
+    static final List<Pair> FOUR_PLUS_TWO_PAIRS = List.of(
+            new Pair(4, "Single-arm cable lateral raise", "Face pull"),
+            new Pair(4, "45° back extension", "Tibialis raise"),
+            new Pair(4, "Straight-bar curl", "Rope pushdown"));
+
+    /**
+     * The plan doc's December update, for 4+2 plans built before it: lines the doc added,
+     * side plank swapped for the suitcase carry, the lines below re-targeted, the
+     * treadmill walk on the Spare day and the supersets paired. Given once, like the plan.
+     */
+    static final String FOUR_PLUS_TWO_UPDATE_CODE = "four-plus-two-2026-12-update-1";
+
+    /** Rows an old 4+2 plan gets re-targeted to these lines: (day, name). */
+    private static final List<Map.Entry<Integer, String>> RETARGETED = List.of(
+            Map.entry(2, "Standing calf raise"),
+            Map.entry(4, "Tibialis raise"),
+            Map.entry(4, "Hip abduction machine"),
+            Map.entry(4, "Lying leg curl"));
 
     private final JdbcTemplate jdbc;
     private final WorkoutPlanService plans;
@@ -330,12 +387,143 @@ public class StarterPlanService {
             log.info("Gave the 5-day plan to user {}", userId);
             given = true;
         }
-        if (claim(userId, FOUR_PLUS_TWO_CODE)) {
+        boolean freshFourPlusTwo = claim(userId, FOUR_PLUS_TWO_CODE);
+        if (freshFourPlusTwo) {
             giveFourPlusTwo(userId);
             log.info("Gave the 4+2 plan to user {}", userId);
             given = true;
         }
+        // A plan built just now is already up to date; the claim only marks it done.
+        if (claim(userId, FOUR_PLUS_TWO_UPDATE_CODE) && !freshFourPlusTwo) {
+            int changed = updateFourPlusTwo(userId);
+            log.info("Updated the 4+2 plan of user {}: {} changes", userId, changed);
+            given |= changed > 0;
+        }
         return given;
+    }
+
+    /**
+     * Brings each of the user's 4+2 plans (found by name) up to {@link #FOUR_PLUS_TWO}
+     * without rebuilding it, so logs, the user's own extra exercises and their order stay.
+     * Only the doc's changes are applied: missing lines are added after the line before
+     * them, side plank becomes the suitcase carry in place, {@link #RETARGETED} rows take
+     * the new targets, and the supersets are paired unless either is already paired.
+     * Returns how many changes were made.
+     */
+    int updateFourPlusTwo(UUID userId) {
+        int changed = 0;
+        for (WorkoutPlan plan : plans.listActive(userId)) {
+            if (FOUR_PLUS_TWO_NAME.equals(plan.getName()) && plan.getDayCount() == FOUR_PLUS_TWO_DAYS.size()) {
+                changed += update(userId, plan);
+            }
+        }
+        return changed;
+    }
+
+    private int update(UUID userId, WorkoutPlan plan) {
+        UUID planId = plan.getId();
+        Map<String, Exercise> mine = new HashMap<>();
+        Map<String, Exercise> shared = new HashMap<>();
+        Map<UUID, String> nameOf = new HashMap<>();
+        for (Exercise e : exercises.findAllVisible(userId)) {
+            (e.isOwnedBy(userId) ? mine : shared).putIfAbsent(Exercise.normalise(e.getName()), e);
+            nameOf.put(e.getId(), Exercise.normalise(e.getName()));
+        }
+        int changed = 0;
+        for (int day = 0; day <= FOUR_PLUS_TWO_DAYS.size(); day++) {
+            final int d = day;
+            List<Line> lines = FOUR_PLUS_TWO.stream().filter(l -> l.day() == d).toList();
+            List<PlanExercise> rows = new java.util.ArrayList<>(
+                    plans.exercisesFor(planId).stream().filter(r -> r.getDayIndex() == d).toList());
+
+            // Side plank becomes the suitcase carry, in its place, so its old logs stay its own.
+            if (d == 3 && find(rows, nameOf, "Suitcase carry") == null) {
+                PlanExercise plank = find(rows, nameOf, "Side plank");
+                Line carry = line(3, "Suitcase carry");
+                if (plank != null) {
+                    UUID carryId = exerciseFor(userId, carry, mine, shared);
+                    nameOf.put(carryId, Exercise.normalise(carry.name()));
+                    PlanExercise swapped = plans.replaceExercise(planId, userId, plank.getId(), carryId, carry.sets());
+                    retarget(userId, planId, swapped, carry);
+                    rows.set(rows.indexOf(plank), swapped);
+                    changed++;
+                }
+            }
+
+            boolean added = false;
+            for (int i = 0; i < lines.size(); i++) {
+                Line line = lines.get(i);
+                if (matching(rows, nameOf, line) != null) {
+                    continue;
+                }
+                UUID exerciseId = exerciseFor(userId, line, mine, shared);
+                nameOf.put(exerciseId, Exercise.normalise(line.name()));
+                if (rows.stream().anyMatch(r -> r.getExerciseId().equals(exerciseId))) {
+                    continue; // already on this day under another name
+                }
+                PlanExercise pe = plans.addExercise(planId, userId, exerciseId, d, line.sets(), line.reps(), line.notes());
+                pe = retarget(userId, planId, pe, line);
+                // Right after the nearest earlier line of the plan that this day has, else first.
+                int at = 0;
+                for (int j = i - 1; j >= 0; j--) {
+                    PlanExercise before = matching(rows, nameOf, lines.get(j));
+                    if (before != null) {
+                        at = rows.indexOf(before) + 1;
+                        break;
+                    }
+                }
+                rows.add(at, pe);
+                added = true;
+                changed++;
+            }
+            if (added) {
+                plans.reorderDay(planId, userId, d, rows.stream().map(PlanExercise::getId).toList());
+            }
+
+            for (Map.Entry<Integer, String> r : RETARGETED) {
+                PlanExercise row = r.getKey() == d ? find(rows, nameOf, r.getValue()) : null;
+                if (row != null) {
+                    retarget(userId, planId, row, line(d, r.getValue()));
+                    changed++;
+                }
+            }
+        }
+        changed += pairUp(userId, planId, nameOf);
+        return changed;
+    }
+
+    /** Pairs the plan's supersets where both are on their day and neither is paired yet. */
+    private int pairUp(UUID userId, UUID planId, Map<UUID, String> nameOf) {
+        int paired = 0;
+        for (Pair p : FOUR_PLUS_TWO_PAIRS) {
+            List<PlanExercise> rows = plans.exercisesFor(planId).stream().filter(r -> r.getDayIndex() == p.day()).toList();
+            PlanExercise first = find(rows, nameOf, p.first());
+            PlanExercise second = find(rows, nameOf, p.second());
+            if (first != null && second != null && first.getSupersetKey() == null && second.getSupersetKey() == null) {
+                plans.setSuperset(planId, userId, first.getId(), second.getId());
+                paired++;
+            }
+        }
+        return paired;
+    }
+
+    private PlanExercise retarget(UUID userId, UUID planId, PlanExercise pe, Line line) {
+        return plans.updateExercise(planId, userId, pe.getId(), line.sets(), line.reps(),
+                line.repsMax() > line.reps() ? line.repsMax() : null, line.notes(), line.rest());
+    }
+
+    private static Line line(int day, String name) {
+        return FOUR_PLUS_TWO.stream().filter(l -> l.day() == day && l.name().equals(name)).findFirst().orElseThrow();
+    }
+
+    private static PlanExercise matching(List<PlanExercise> rows, Map<UUID, String> nameOf, Line line) {
+        PlanExercise byName = find(rows, nameOf, line.name());
+        return byName != null || line.alias() == null ? byName : find(rows, nameOf, line.alias());
+    }
+
+    private static PlanExercise find(List<PlanExercise> rows, Map<UUID, String> nameOf, String name) {
+        String n = Exercise.normalise(name);
+        return rows.stream().filter(r -> n.equals(nameOf.get(r.getExerciseId()))).findFirst().orElse(null);
     }
 
     /**
@@ -366,6 +554,9 @@ public class StarterPlanService {
     /** The 4+2 plan, left inactive: the user switches to it when they're ready. */
     WorkoutPlan giveFourPlusTwo(UUID userId) {
         WorkoutPlan plan = build(userId, FOUR_PLUS_TWO_NAME, FOUR_PLUS_TWO_DAYS, FOUR_PLUS_TWO);
+        Map<UUID, String> nameOf = new HashMap<>();
+        exercises.findAllVisible(userId).forEach(e -> nameOf.put(e.getId(), Exercise.normalise(e.getName())));
+        pairUp(userId, plan.getId(), nameOf);
         return plans.update(plan.getId(), userId, null, false);
     }
 
@@ -406,7 +597,7 @@ public class StarterPlanService {
         if (common.isPresent()) {
             return common.get().getId();
         }
-        return exerciseService.create(userId, line.name(), ExerciseKind.STRENGTH, line.equipment(), line.main(), line.helps(),
+        return exerciseService.create(userId, line.name(), line.kind(), line.equipment(), line.main(), line.helps(),
                         false, line.measure())
                 .getId();
     }
