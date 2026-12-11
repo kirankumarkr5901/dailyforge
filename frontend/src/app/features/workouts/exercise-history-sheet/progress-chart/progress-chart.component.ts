@@ -8,6 +8,8 @@ interface Point {
   date: LogicalDate;
   value: number;
   reps: number;
+  /** The set behind the point (its weight), for the estimated max's readout. */
+  weight: number;
   x: number;
   y: number;
 }
@@ -30,6 +32,10 @@ function shortDate(date: LogicalDate): string {
  * to more reps). Bodyweight work with no added weight plots best reps instead, since its
  * weight would be a flat zero. A single series, so no legend; the history list under it
  * is the table view. Tap a point to read it.
+ *
+ * Weighted rep work can instead plot the estimated one-rep max (Epley: weight × (1 + reps
+ * ÷ 30)) of each session's best set, which shows strength rising even when the reps
+ * change: 80 kg × 5 and 75 kg × 8 are both about 93 kg.
  */
 @Component({
   selector: 'df-progress-chart',
@@ -47,6 +53,19 @@ export class ProgressChartComponent {
   protected readonly PAD = PAD;
 
   protected readonly selected = signal<number | null>(null);
+  /** What the line shows: the estimated one-rep max (default, where it applies) or the heaviest set. */
+  protected readonly mode = signal<'e1rm' | 'heaviest'>('e1rm');
+
+  /** Only weighted rep work has a one-rep max: not holds, carries or plain bodyweight. */
+  protected readonly e1rmAvailable = computed(
+    () => !this.byReps() && (this.measure() ?? 'REPS') === 'REPS' && this.equipment() !== 'BODYWEIGHT',
+  );
+  protected readonly showE1rm = computed(() => this.e1rmAvailable() && this.mode() === 'e1rm');
+
+  protected setMode(mode: 'e1rm' | 'heaviest'): void {
+    this.mode.set(mode);
+    this.selected.set(null);
+  }
 
   /**
    * Reps, seconds or metres when no set carries weight (plain bodyweight, an unweighted
@@ -68,16 +87,21 @@ export class ProgressChartComponent {
   }
 
   private readonly best = computed(() => {
-    const perDay = new Map<LogicalDate, { value: number; reps: number }>();
+    const e1rm = this.showE1rm();
+    const perDay = new Map<LogicalDate, { value: number; reps: number; weight: number }>();
     for (const e of this.entries()) {
-      const value = this.byReps() ? e.set.reps : e.set.totalWeightKg;
+      const value = e1rm
+        ? estimatedMax(e.set.totalWeightKg, e.set.reps)
+        : this.byReps()
+          ? e.set.reps
+          : e.set.totalWeightKg;
       const current = perDay.get(e.date);
       if (
         !current ||
         value > current.value ||
         (value === current.value && e.set.reps > current.reps)
       ) {
-        perDay.set(e.date, { value, reps: e.set.reps });
+        perDay.set(e.date, { value, reps: e.set.reps, weight: e.set.totalWeightKg });
       }
     }
     return [...perDay.entries()]
@@ -130,6 +154,9 @@ export class ProgressChartComponent {
     if (pts.length < 2) return '';
     const first = pts[0];
     const last = pts[pts.length - 1];
+    if (this.showE1rm()) {
+      return `Estimated one-rep max per session, from ${first.value} kg on ${shortDate(first.date)} to ${last.value} kg on ${shortDate(last.date)}.`;
+    }
     return `Best set per session, from ${this.valueText(first.value)} on ${shortDate(first.date)} to ${this.valueText(last.value)} on ${shortDate(last.date)}.`;
   });
 
@@ -142,6 +169,9 @@ export class ProgressChartComponent {
   });
 
   protected label(p: Point): string {
+    if (this.showE1rm()) {
+      return `≈ ${p.value} kg max · from ${p.weight} kg × ${p.reps} · ${shortDate(p.date)}`;
+    }
     const m = this.measure();
     const timed = !!m && m !== 'REPS';
     const value = this.byReps()
@@ -155,4 +185,10 @@ export class ProgressChartComponent {
   protected toggle(i: number): void {
     this.selected.update((s) => (s === i ? null : i));
   }
+}
+
+/** Epley's estimate, to the nearest half kilo. One rep is the weight itself. */
+export function estimatedMax(weightKg: number, reps: number): number {
+  const est = reps <= 1 ? weightKg : weightKg * (1 + reps / 30);
+  return Math.round(est * 2) / 2;
 }

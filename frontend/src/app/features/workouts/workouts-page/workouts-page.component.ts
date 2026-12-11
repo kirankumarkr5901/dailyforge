@@ -55,6 +55,7 @@ import { DfCelebrationComponent } from '../../../shared/ui/df-celebration/df-cel
 import { DfMonthCalendarComponent } from '../../../shared/ui/df-month-calendar/df-month-calendar.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 import { ExerciseCardComponent } from '../exercise-card/exercise-card.component';
+import { WarmupStep, warmupFor } from '../warmup';
 import {
   ExerciseEditSheetComponent,
   ExerciseEditTarget,
@@ -214,6 +215,89 @@ export class WorkoutsPageComponent {
   }
 
   /** No signal: the sets wait on the phone. The rest timer still starts. */
+  /** The card whose "Same again" is saving. */
+  protected readonly sameAgainBusy = signal<string | null>(null);
+
+  /** Logs today's last set of this exercise once more, without the sheet. */
+  protected async sameAgain(entry: ExerciseBoardEntry): Promise<void> {
+    const last = entry.sets[entry.sets.length - 1];
+    const date = this.viewedDate();
+    if (!last || !date || this.sameAgainBusy()) return;
+    this.sameAgainBusy.set(entry.exerciseId);
+    this.editingSet.set(null);
+    // The saved/queued handlers read which exercise was logged from here.
+    this.logSheetContext.set({ id: entry.exerciseId, name: entry.name, equipment: entry.equipment, measure: entry.measure });
+    const bodyweight = entry.equipment === 'BODYWEIGHT';
+    const clientId = this.outbox.newId();
+    const payload = {
+      date,
+      exerciseId: entry.exerciseId,
+      planId: this.selectedPlan()?.id ?? null,
+      dayIndex: this.selectedPlan() ? this.selectedDayIndex() : null,
+      enteredWeight: bodyweight ? undefined : last.enteredWeight,
+      weightMode: last.weightMode,
+      addedWeight: bodyweight ? (last.addedWeight ?? 0) : undefined,
+      reps: last.reps,
+      clientId,
+    };
+    try {
+      const response = await firstValueFrom(this.api.logSet(payload));
+      await this.onSetSaved([response]);
+    } catch (error) {
+      if (isOffline(error)) {
+        this.outbox.enqueue({ kind: 'set', clientId, payload, label: `${entry.name}: same as last set` });
+        this.onSetsQueued(1);
+      } else {
+        this.logSheetContext.set(null);
+        this.toasts.show(this.serverMessage(error) ?? 'That did not save. Try again.', { tone: 'penalty' });
+      }
+    } finally {
+      this.sameAgainBusy.set(null);
+    }
+  }
+
+  /**
+   * The warm-up ramp goes on the day's first weighted lift, in plan order (the plan doc:
+   * "2–3 lighter sets on the first lift"). Not on a freeform session or the Spare day.
+   */
+  protected readonly warmupExerciseId = computed(() => {
+    const session = this.workoutSession();
+    const plan = this.selectedPlan();
+    if (!session?.planId || !plan || !session.dayIndex) return null;
+    const order = new Map(
+      plan.exercises.filter((e) => e.dayIndex === session.dayIndex).map((e) => [e.id, e.sortOrder] as const),
+    );
+    const first = session.exercises
+      .filter((e) => e.planExerciseId && order.has(e.planExerciseId) && e.equipment !== 'BODYWEIGHT' && !e.skipped)
+      .sort((a, b) => order.get(a.planExerciseId!)! - order.get(b.planExerciseId!)!)[0];
+    return first?.exerciseId ?? null;
+  });
+
+  protected warmupFor(entry: ExerciseBoardEntry): WarmupStep[] | null {
+    return entry.exerciseId === this.warmupExerciseId() ? warmupFor(entry) : null;
+  }
+
+  /** Ticked warm-up steps, per session and exercise; kept on this phone only. */
+  private readonly warmupTicks = signal<Record<string, number[]>>(loadWarmupTicks());
+
+  protected warmupDone(entry: ExerciseBoardEntry): number[] {
+    return this.warmupTicks()[`${this.workoutSession()?.id}:${entry.exerciseId}`] ?? [];
+  }
+
+  protected toggleWarmup(entry: ExerciseBoardEntry, step: number): void {
+    const key = `${this.workoutSession()?.id}:${entry.exerciseId}`;
+    this.warmupTicks.update((all) => {
+      const now = all[key] ?? [];
+      const next = { ...all, [key]: now.includes(step) ? now.filter((i) => i !== step) : [...now, step] };
+      try {
+        localStorage.setItem('dailyforge.warmups', JSON.stringify(next));
+      } catch {
+        // Ticks are a convenience; without storage they last until the page reloads.
+      }
+      return next;
+    });
+  }
+
   protected onSetsQueued(count: number): void {
     const entry = this.workoutSession()?.exercises.find(
       (e) => e.exerciseId === this.logSheetContext()?.id,
@@ -1094,5 +1178,15 @@ export class WorkoutsPageComponent {
       return 'session complete!';
     }
     return null;
+  }
+}
+
+/** Ticks from earlier today survive a reload; only the latest 10 exercises are kept. */
+function loadWarmupTicks(): Record<string, number[]> {
+  try {
+    const all = JSON.parse(localStorage.getItem('dailyforge.warmups') ?? '{}') as Record<string, number[]>;
+    return Object.fromEntries(Object.entries(all).slice(-10));
+  } catch {
+    return {};
   }
 }

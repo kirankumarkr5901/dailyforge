@@ -192,6 +192,10 @@
   }
 }
 
+@if (session.isAuthenticated()) {
+  <df-benchmarks [today]="todayDate()" />
+}
+
 @if (session.isAuthenticated() && hiddenGoals().length > 0) {
   <df-disclosure class="goals-page__hidden" [heading]="'Hidden (' + hiddenGoals().length + ')'">
     <ul class="goals-page__hidden-list">

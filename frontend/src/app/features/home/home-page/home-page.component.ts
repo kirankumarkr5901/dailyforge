@@ -31,7 +31,6 @@ import { WorkoutsApi } from '../../../core/workouts/workouts.api';
 import { WeeklyVolume } from '../../../core/workouts/workouts.types';
 import { WeeklyVolumeCardComponent } from '../../workouts/weekly-volume-card/weekly-volume-card.component';
 import { HomeRemindersComponent } from '../home-reminders/home-reminders.component';
-import { TodayChecklistComponent } from '../today-checklist/today-checklist.component';
 import { WaterCardComponent } from '../water-card/water-card.component';
 import { JournalNudgeComponent } from '../journal-nudge/journal-nudge.component';
 import { ScaleNudgeComponent } from '../scale-nudge/scale-nudge.component';
@@ -84,7 +83,6 @@ interface DayGroup {
     DayDetailSheetComponent,
     HeatmapComponent,
     WeeklyVolumeCardComponent,
-    TodayChecklistComponent,
     WaterCardComponent,
     JournalNudgeComponent,
     ScaleNudgeComponent,

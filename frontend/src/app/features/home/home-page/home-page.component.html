@@ -96,6 +96,22 @@
           }
         </df-card>
 
+      </div>
+
+      <div class="home-page__col-side">
+        @if (session.featureEnabled('JOURNAL')) {
+          <df-journal-nudge class="home-page__water" [today]="home.date" />
+        }
+        <df-scale-nudge class="home-page__water" [today]="home.date" />
+        @if (session.featureEnabled('NUTRITION')) {
+          <df-water-card class="home-page__water" />
+        }
+        <df-steps-card class="home-page__water" />
+        <df-card class="home-page__heatmap-card">
+          <h2 class="home-page__section-title">Activity</h2>
+          <df-heatmap [today]="home.date" (cellSelected)="openDay($event)" />
+        </df-card>
+
         @if (activeGoals().length > 0) {
           <df-card class="home-page__goals">
             <h2 class="home-page__section-title">Active goals</h2>
@@ -122,27 +138,10 @@
             </ul>
           </df-card>
         }
-      </div>
-
-      <div class="home-page__col-side">
-        @if (session.featureEnabled('JOURNAL')) {
-          <df-journal-nudge class="home-page__water" [today]="home.date" />
-        }
-        <df-scale-nudge class="home-page__water" [today]="home.date" />
-        @if (session.featureEnabled('NUTRITION')) {
-          <df-water-card class="home-page__water" />
-        }
-        <df-steps-card class="home-page__water" />
-        <df-card class="home-page__heatmap-card">
-          <h2 class="home-page__section-title">Activity</h2>
-          <df-heatmap [today]="home.date" (cellSelected)="openDay($event)" />
-        </df-card>
 
         @if (weeklyVolume(); as volume) {
           <df-weekly-volume-card class="home-page__volume" [volume]="volume" />
         }
-
-        <df-today-checklist class="home-page__today" [date]="home.date" />
       </div>
     </div>
 
