@@ -12,4 +12,8 @@ public interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, 
             UUID userId, LocalDate occurredOn, UUID planId, Integer dayIndex);
 
     Optional<WorkoutSession> findByIdAndUserId(UUID id, UUID userId);
+
+    /** Earlier sessions of the same plan day, latest first: the summary compares with the last one trained. */
+    java.util.List<WorkoutSession> findTop5ByUserIdAndPlanIdAndDayIndexAndOccurredOnBeforeOrderByOccurredOnDesc(
+            UUID userId, UUID planId, Integer dayIndex, java.time.LocalDate before);
 }

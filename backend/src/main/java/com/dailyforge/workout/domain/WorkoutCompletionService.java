@@ -43,6 +43,7 @@ public class WorkoutCompletionService {
     private final PointsService points;
     private final PointsRuleConfigService ruleConfigs;
     private final com.dailyforge.workout.repo.WorkoutSetRepository sets;
+    private final SessionPlanService sessionPlan;
 
     public WorkoutCompletionService(
             WorkoutExerciseCompletionRepository completions,
@@ -50,13 +51,15 @@ public class WorkoutCompletionService {
             PlanExerciseRepository planExercises,
             PointsService points,
             PointsRuleConfigService ruleConfigs,
-            com.dailyforge.workout.repo.WorkoutSetRepository sets) {
+            com.dailyforge.workout.repo.WorkoutSetRepository sets,
+            SessionPlanService sessionPlan) {
         this.completions = completions;
         this.sessions = sessions;
         this.planExercises = planExercises;
         this.points = points;
         this.ruleConfigs = ruleConfigs;
         this.sets = sets;
+        this.sessionPlan = sessionPlan;
     }
 
     /**
@@ -92,10 +95,9 @@ public class WorkoutCompletionService {
         if (session.getPlanId() == null || session.getDayIndex() == null || session.getDayIndex() == 0) {
             throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT, "Only an exercise of a plan day can be skipped.");
         }
-        Set<UUID> planned =
-                planExercises.findAllByPlanIdAndDayIndexOrderBySortOrderAsc(session.getPlanId(), session.getDayIndex()).stream()
-                        .map(PlanExercise::getExerciseId)
-                        .collect(Collectors.toSet());
+        Set<UUID> planned = sessionPlan.slots(session).stream()
+                .map(SessionPlanService.Slot::exerciseId)
+                .collect(Collectors.toSet());
         if (!planned.contains(exerciseId)) {
             throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT, "That exercise isn't on today's plan.");
         }
@@ -149,10 +151,10 @@ public class WorkoutCompletionService {
         if (!config.enabled()) {
             return zeroResult(session.getUserId());
         }
-        Set<UUID> required =
-                planExercises.findAllByPlanIdAndDayIndexOrderBySortOrderAsc(session.getPlanId(), session.getDayIndex()).stream()
-                        .map(PlanExercise::getExerciseId)
-                        .collect(Collectors.toSet());
+        // Today's plan with any swap applied: a substitute stands in for its planned exercise.
+        Set<UUID> required = sessionPlan.slots(session).stream()
+                .map(SessionPlanService.Slot::exerciseId)
+                .collect(Collectors.toSet());
         Set<UUID> done =
                 completions.findAllBySessionId(session.getId()).stream()
                         .map(WorkoutExerciseCompletion::getExerciseId)

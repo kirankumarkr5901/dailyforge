@@ -34,6 +34,7 @@ public class WorkoutBoardService {
     private final IdentityService identity;
     private final WorkoutExerciseCompletionRepository completions;
     private final DeloadService deload;
+    private final SessionPlanService sessionPlan;
 
     public WorkoutBoardService(
             WorkoutSetService setService,
@@ -42,7 +43,8 @@ public class WorkoutBoardService {
             DayService dayService,
             IdentityService identity,
             WorkoutExerciseCompletionRepository completions,
-            DeloadService deload) {
+            DeloadService deload,
+            SessionPlanService sessionPlan) {
         this.setService = setService;
         this.planExercises = planExercises;
         this.exercises = exercises;
@@ -50,6 +52,7 @@ public class WorkoutBoardService {
         this.identity = identity;
         this.completions = completions;
         this.deload = deload;
+        this.sessionPlan = sessionPlan;
     }
 
     /**
@@ -76,7 +79,11 @@ public class WorkoutBoardService {
             UUID planExerciseId,
             Integer restSeconds,
             /** No improvement in 4 weeks; never during or right after a deload week. */
-            boolean stalled) {}
+            boolean stalled,
+            /** Swapped in for today in place of this planned exercise; null when not a swap. */
+            Exercise swappedFrom,
+            /** Its superset partner today, or null. */
+            SessionPlanService.Partner superset) {}
 
     @Transactional(readOnly = true)
     public List<BoardExercise> board(UUID userId, WorkoutSession session) {
@@ -93,14 +100,16 @@ public class WorkoutBoardService {
 
         Set<UUID> exerciseIds = new LinkedHashSet<>();
         Map<UUID, PlanExercise> planned = new java.util.HashMap<>();
-        if (session.getPlanId() != null && session.getDayIndex() != null) {
-            planExercises
-                    .findAllByPlanIdAndDayIndexOrderBySortOrderAsc(session.getPlanId(), session.getDayIndex())
-                    .forEach(pe -> {
-                        exerciseIds.add(pe.getExerciseId());
-                        planned.put(pe.getExerciseId(), pe);
-                    });
+        Map<UUID, UUID> swappedFrom = new java.util.HashMap<>();
+        // Today's plan, with any swap applied: the substitute takes the slot and its targets.
+        for (SessionPlanService.Slot slot : sessionPlan.slots(session)) {
+            exerciseIds.add(slot.exerciseId());
+            planned.put(slot.exerciseId(), slot.planExercise());
+            if (slot.swappedFrom() != null) {
+                swappedFrom.put(slot.exerciseId(), slot.swappedFrom());
+            }
         }
+        Map<UUID, SessionPlanService.Partner> partners = sessionPlan.partners(session);
         loggedSets.forEach(s -> exerciseIds.add(s.getExerciseId()));
 
         List<BoardExercise> board = new ArrayList<>();
@@ -138,7 +147,9 @@ public class WorkoutBoardService {
                                             .orElse(null),
                             pe == null ? null : pe.getId(),
                             pe == null ? null : pe.getRestSeconds(),
-                            checkStalls && setService.stalled(userId, exercise, session.getOccurredOn())));
+                            checkStalls && setService.stalled(userId, exercise, session.getOccurredOn()),
+                            swappedFrom.containsKey(exerciseId) ? exercises.findById(swappedFrom.get(exerciseId)).orElse(null) : null,
+                            partners.get(exerciseId)));
         }
         return board;
     }

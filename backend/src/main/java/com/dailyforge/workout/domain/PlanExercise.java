@@ -53,6 +53,10 @@ public class PlanExercise {
     @Column(name = "rest_seconds")
     private Integer restSeconds;
 
+    /** Two plan rows of one day sharing a key are a superset. */
+    @Column(name = "superset_key")
+    private UUID supersetKey;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -151,6 +155,14 @@ public class PlanExercise {
 
     public Integer getRestSeconds() {
         return restSeconds;
+    }
+
+    public UUID getSupersetKey() {
+        return supersetKey;
+    }
+
+    public void setSupersetKey(UUID supersetKey) {
+        this.supersetKey = supersetKey;
     }
 
     public Integer getTargetRepsMax() {

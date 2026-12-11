@@ -1,0 +1,29 @@
+<div class="session-summary">
+  <dl class="session-summary__stats">
+    @for (s of stats(); track s.label) {
+      <div class="session-summary__stat">
+        <dt>{{ s.label }}</dt>
+        <dd>
+          <span class="session-summary__value">{{ s.value }}</span>
+          @if (s.change) {
+            <span class="session-summary__change" [class.session-summary__change--up]="s.tone === 'up'" [class.session-summary__change--down]="s.tone === 'down'">{{ s.change }}</span>
+          }
+        </dd>
+      </div>
+    }
+  </dl>
+  <p class="session-summary__line">
+    {{ summary().today.exercises }} {{ summary().today.exercises === 1 ? 'exercise' : 'exercises' }}
+    @if (summary().skipped > 0) {
+      · {{ summary().skipped }} skipped
+    }
+    @if (previousLabel(); as prev) {
+      · compared with {{ prev }}
+    } @else {
+      · first time on this day
+    }
+  </p>
+  @if (summary().prs.length > 0) {
+    <p class="session-summary__prs">New best: {{ summary().prs.join(', ') }}</p>
+  }
+</div>

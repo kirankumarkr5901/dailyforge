@@ -226,6 +226,34 @@ export class WorkoutsApi {
     );
   }
 
+  /** Swaps a planned exercise for another, for this session only. */
+  swapExercise(sessionId: string, exerciseId: string, substituteExerciseId: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/workouts/sessions/${sessionId}/exercises/${exerciseId}/swap`, {
+      substituteExerciseId,
+    });
+  }
+
+  /** Takes a swap back (by the planned or the swapped-in exercise). */
+  unswapExercise(sessionId: string, exerciseId: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/workouts/sessions/${sessionId}/exercises/${exerciseId}/swap`);
+  }
+
+  /** Pairs two exercises as a superset for this session only. */
+  pairForToday(sessionId: string, firstExerciseId: string, secondExerciseId: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/workouts/sessions/${sessionId}/supersets`, { firstExerciseId, secondExerciseId });
+  }
+
+  unpairForToday(sessionId: string, exerciseId: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/workouts/sessions/${sessionId}/supersets/${exerciseId}`);
+  }
+
+  /** Pairs two exercises of a plan day, kept in the plan; null unpairs. */
+  setPlanSuperset(planId: string, planExerciseId: string, partnerPlanExerciseId: string | null): Observable<void> {
+    return this.http.post<void>(`${this.base}/workout-plans/${planId}/exercises/${planExerciseId}/superset`, {
+      partnerPlanExerciseId,
+    });
+  }
+
   /** Takes the mark back. */
   reopenExercise(sessionId: string, exerciseId: string): Observable<void> {
     return this.http.delete<void>(

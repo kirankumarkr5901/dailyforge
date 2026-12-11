@@ -98,6 +98,13 @@
     </div>
   }
 
+  @if (workoutSession()?.summary; as summary) {
+    <df-card class="workouts-page__summary">
+      <h2 class="workouts-page__summary-title">Session complete</h2>
+      <df-session-summary [summary]="summary" />
+    </df-card>
+  }
+
   @if (dayProgress().total > 0) {
     <div
       class="workouts-page__progress"
@@ -202,6 +209,12 @@
             (reopenRequested)="reopenExercise(entry)"
             [canSkip]="canSkip(entry)"
             (skipRequested)="skipExercise(entry, $event)"
+            [canSwap]="canSwap(entry)"
+            [canPair]="canPair()"
+            [supersetPartnerName]="partnerName(entry)"
+            (swapRequested)="swapContext.set(entry)"
+            (unswapRequested)="unswap(entry)"
+            (supersetRequested)="supersetContext.set(entry)"
             (targetsRequested)="openTargets(entry)"
           />
         }
@@ -298,3 +311,25 @@
 <df-rest-timer />
 
 <df-celebration [trigger]="celebrationTrigger()" label="Session complete!" />
+
+<df-swap-exercise-sheet
+  [entry]="swapContext()"
+  [onBoard]="onBoardIds()"
+  (closed)="swapContext.set(null)"
+  (picked)="swap($event)"
+/>
+
+<df-superset-sheet
+  [entry]="supersetContext()"
+  [exercises]="workoutSession()?.exercises ?? []"
+  [editingEnabled]="session.editingEnabled()"
+  (closed)="supersetContext.set(null)"
+  (paired)="pair($event)"
+  (unpaired)="unpair()"
+/>
+
+<df-sheet [open]="summaryOpen()" (openChange)="summaryOpen.set($event)" heading="Session complete">
+  @if (workoutSession()?.summary; as summary) {
+    <df-session-summary [summary]="summary" />
+  }
+</df-sheet>

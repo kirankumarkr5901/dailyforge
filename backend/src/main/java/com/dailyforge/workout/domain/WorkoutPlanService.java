@@ -172,8 +172,58 @@ public class WorkoutPlanService {
                         .max()
                         .orElse(-1)
                         + 1;
+        clearSuperset(planId, pe); // a superset is within one day
         pe.moveTo(toDayIndex, nextSort);
         return planExercises.save(pe);
+    }
+
+    /**
+     * Pairs two exercises of one plan day as a superset, kept in the plan; a null partner
+     * unpairs it (and its partner). Pairs only.
+     */
+    @Transactional
+    public void setSuperset(UUID planId, UUID userId, UUID planExerciseId, UUID partnerPlanExerciseId) {
+        requireOwned(planId, userId);
+        PlanExercise pe =
+                planExercises.findByIdAndPlanId(planExerciseId, planId).orElseThrow(() -> ApiException.notFound("That exercise"));
+        if (partnerPlanExerciseId == null) {
+            clearSuperset(planId, pe);
+            return;
+        }
+        PlanExercise partner =
+                planExercises.findByIdAndPlanId(partnerPlanExerciseId, planId).orElseThrow(() -> ApiException.notFound("That exercise"));
+        if (pe.getId().equals(partner.getId()) || pe.getDayIndex() != partner.getDayIndex()) {
+            throw ApiException.outOfRange("partnerPlanExerciseId", "Pair it with another exercise on the same day.");
+        }
+        if (isPaired(planId, pe) || isPaired(planId, partner)) {
+            throw ApiException.outOfRange("partnerPlanExerciseId", "One of them is already in a superset. Unpair it first.");
+        }
+        UUID key = UUID.randomUUID();
+        pe.setSupersetKey(key);
+        partner.setSupersetKey(key);
+        planExercises.save(pe);
+        planExercises.save(partner);
+    }
+
+    /** Paired: another row of the same day shares its key (a lone key left by a removed partner doesn't count). */
+    private boolean isPaired(UUID planId, PlanExercise pe) {
+        return pe.getSupersetKey() != null
+                && planExercises.findAllByPlanIdAndDayIndexOrderBySortOrderAsc(planId, pe.getDayIndex()).stream()
+                        .anyMatch(o -> !o.getId().equals(pe.getId()) && pe.getSupersetKey().equals(o.getSupersetKey()));
+    }
+
+    private void clearSuperset(UUID planId, PlanExercise pe) {
+        UUID key = pe.getSupersetKey();
+        if (key == null) {
+            return;
+        }
+        for (PlanExercise o : planExercises.findAllByPlanIdAndDayIndexOrderBySortOrderAsc(planId, pe.getDayIndex())) {
+            if (key.equals(o.getSupersetKey())) {
+                o.setSupersetKey(null);
+                planExercises.save(o);
+            }
+        }
+        pe.setSupersetKey(null);
     }
 
     @Transactional

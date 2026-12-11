@@ -126,4 +126,14 @@ public interface WorkoutSetRepository extends JpaRepository<WorkoutSet, UUID> {
             "select distinct s.exerciseId from WorkoutSet s, WorkoutSession sess "
                     + "where sess.id = s.sessionId and sess.userId = :userId and s.deletedAt is null")
     List<UUID> findLoggedExerciseIds(@Param("userId") UUID userId);
+
+    /** The best set of an exercise before a date: what a session's sets must beat to be a PR. */
+    @Query(
+            "select s from WorkoutSet s, WorkoutSession sess "
+                    + "where sess.id = s.sessionId and sess.userId = :userId and s.exerciseId = :exerciseId "
+                    + "and s.deletedAt is null and sess.occurredOn < :before "
+                    + "order by s.totalWeightKg desc, s.reps desc, sess.occurredOn asc")
+    List<WorkoutSet> findBestBefore(
+            @Param("userId") UUID userId, @Param("exerciseId") UUID exerciseId, @Param("before") LocalDate before,
+            org.springframework.data.domain.Pageable page);
 }
