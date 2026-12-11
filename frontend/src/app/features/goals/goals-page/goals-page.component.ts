@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
-import { Award, EyeOff, LucideAngularModule, Plus, SquarePen, Trash2 } from 'lucide-angular';
+import { Award, EyeOff, LucideAngularModule, Minus, Plus, SquarePen, Trash2 } from 'lucide-angular';
 import { AiStatusService } from '../../../core/ai/ai-status.service';
 import { GoalPlan, GoalPlannerApi } from '../../../core/goal/goal-planner.api';
 import { GoalPlannerSheetComponent } from '../goal-planner-sheet/goal-planner-sheet.component';
@@ -13,6 +13,7 @@ import { SessionStore } from '../../../core/auth/session.store';
 import { SyncStore } from '../../../core/sync/sync.store';
 import { GoalApi } from '../../../core/goal/goal.api';
 import { Goal, GoalStatus } from '../../../core/goal/goal.types';
+import { goalEndingText, goalPaceText, goalProgressText, isEndingShort } from '../../../core/goal/goal-format';
 import { PointsStore } from '../../../core/points/points.store';
 import { LogicalDate } from '../../../core/time/logical-date';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
@@ -54,6 +55,13 @@ export class GoalsPageComponent {
   protected readonly authSheet = inject(AuthSheetService);
 
   protected readonly plusIcon = Plus;
+  protected readonly minusIcon = Minus;
+  protected readonly progressText = goalProgressText;
+  protected readonly paceText = goalPaceText;
+  protected readonly endingText = goalEndingText;
+  protected readonly isEndingShort = isEndingShort;
+  /** The custom goal whose count is being saved, so a double tap does not count twice. */
+  protected readonly counting = signal<string | null>(null);
   protected readonly awardIcon = Award;
   protected readonly editIcon = SquarePen;
   protected readonly hideIcon = EyeOff;
@@ -164,8 +172,24 @@ export class GoalsPageComponent {
     this.toasts.show(wasEditing ? 'Goal updated.' : 'Goal created.');
   }
 
-  protected canClaim(goal: Goal): boolean {
-    return goal.targetValue != null && goal.currentValue >= goal.targetValue;
+  /** A custom goal's +/- buttons. Reaching the number completes it on the server. */
+  protected async count(goal: Goal, delta: number): Promise<void> {
+    if (this.counting()) {
+      return;
+    }
+    this.counting.set(goal.id);
+    try {
+      const updated = await firstValueFrom(this.api.adjustProgress(goal.id, delta));
+      this.goals.update((all) => all.map((g) => (g.id === updated.id ? updated : g)));
+      if (updated.status === 'COMPLETED') {
+        void this.points.refresh();
+        this.toasts.show(`+${goal.rewardPoints} pts — goal complete!`, { tone: 'earned' });
+      }
+    } catch {
+      this.toasts.show('Could not update that goal. Try again.', { tone: 'penalty' });
+    } finally {
+      this.counting.set(null);
+    }
   }
 
   protected async complete(goal: Goal): Promise<void> {
@@ -196,7 +220,9 @@ export class GoalsPageComponent {
     if (!this.todayDate()) {
       return;
     }
-    const newEndDate = this.addDays(this.todayDate()!, 7);
+    // A goal still running gets a week past its own end; a failed one, a week from today.
+    const from = goal.status === 'ACTIVE' && goal.endDate ? goal.endDate : this.todayDate()!;
+    const newEndDate = this.addDays(from, 7);
     try {
       await firstValueFrom(this.api.extend(goal.id, newEndDate));
       await this.refresh();

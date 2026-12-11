@@ -85,33 +85,69 @@
               </span>
             </div>
 
-            @if (goal.kind !== 'CUSTOM') {
+            @if (goal.targetValue != null) {
               <div class="goals-page__progress-track">
                 <div class="goals-page__progress-fill" [style.width.%]="goal.progressFraction * 100"></div>
               </div>
               <p class="goals-page__progress-label">
-                {{ goal.currentValue }} / {{ goal.targetValue }}
-                @if (goal.kind === 'HABIT_ADHERENCE') {
-                  day streak
+                <span>{{ progressText(goal) }}</span>
+                @if (paceText(goal); as pace) {
+                  <span
+                    class="goals-page__pace"
+                    [class.goals-page__pace--behind]="pace.includes('behind')"
+                  >{{ pace }}</span>
                 }
               </p>
+            }
+            @if (endingText(goal); as ending) {
+              <p class="goals-page__ending">{{ ending }}</p>
+            }
+
+            <div class="goals-page__goal-actions">
               @if (goal.kind === 'HABIT_ADHERENCE') {
                 <button
                   dfButton
                   type="button"
                   variant="secondary"
                   [fullWidth]="true"
-                  [disabled]="!canClaim(goal)"
+                  [disabled]="!goal.reached"
                   (click)="complete(goal)"
                 >
-                  {{ canClaim(goal) ? 'Claim' : 'Keep the streak going' }}
+                  {{ goal.reached ? 'Claim' : 'Keep the streak going' }}
+                </button>
+              } @else if (goal.kind === 'CUSTOM' && goal.targetValue != null) {
+                @if (session.editingEnabled()) {
+                  <button
+                    dfIconButton
+                    type="button"
+                    [label]="'One less for ' + goal.title"
+                    variant="outline"
+                    [icon]="minusIcon"
+                    [size]="18"
+                    [disabled]="goal.currentValue <= 0 || counting() === goal.id"
+                    (click)="count(goal, -1)"
+                  ></button>
+                  <button
+                    dfButton
+                    type="button"
+                    variant="secondary"
+                    [fullWidth]="true"
+                    [disabled]="counting() === goal.id"
+                    (click)="count(goal, 1)"
+                  >
+                    <lucide-icon [img]="plusIcon" [size]="16" aria-hidden="true" />
+                    Add one
+                  </button>
+                }
+              } @else if (goal.kind === 'CUSTOM') {
+                <button dfButton type="button" variant="secondary" [fullWidth]="true" (click)="complete(goal)">
+                  Mark complete
                 </button>
               }
-            } @else {
-              <button dfButton type="button" variant="secondary" [fullWidth]="true" (click)="complete(goal)">
-                Mark complete
-              </button>
-            }
+              @if (session.editingEnabled() && isEndingShort(goal)) {
+                <button dfButton type="button" variant="ghost" (click)="extend(goal)">Extend a week</button>
+              }
+            </div>
             @if (planFor(goal.id); as plan) {
               <df-goal-milestones [plan]="plan" [today]="todayDate()" (changed)="goalPlans.set($event)" />
             }

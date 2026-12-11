@@ -1,3 +1,4 @@
+import { goalEndingText } from '../../../core/goal/goal-format';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -120,6 +121,8 @@ export class HomePageComponent {
   // month total cannot answer that — it barely moves from one visit to the next.
   protected readonly selectedPeriod = signal<Period>('today');
 
+  /** "3 days left · 12 km to go" on a goal ending soon and still short. */
+  protected readonly goalEndingText = goalEndingText;
   protected readonly activeGoals = computed<Goal[]>(() => this.summary()?.activeGoals ?? []);
 
   protected readonly categoryBreakdown = computed(() => {

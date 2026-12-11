@@ -106,13 +106,16 @@
                     <span class="home-page__goal-title">{{ goal.title }}</span>
                     <span class="home-page__goal-reward">+{{ goal.rewardPoints }} pts</span>
                   </div>
-                  @if (goal.kind !== 'CUSTOM') {
+                  @if (goal.targetValue != null) {
                     <div class="home-page__goal-track">
                       <div
                         class="home-page__goal-fill"
                         [style.width.%]="goal.progressFraction * 100"
                       ></div>
                     </div>
+                  }
+                  @if (goalEndingText(goal); as ending) {
+                    <p class="home-page__goal-ending">{{ ending }}</p>
                   }
                 </li>
               }

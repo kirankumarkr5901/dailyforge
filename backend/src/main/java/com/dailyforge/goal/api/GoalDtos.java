@@ -25,7 +25,11 @@ public final class GoalDtos {
             Integer rewardPoints,
             UUID habitId,
             UUID exerciseId,
-            BigDecimal targetValue) {}
+            BigDecimal targetValue,
+            @Size(max = 20) String unit,
+            Goal.NutritionMetric nutritionMetric) {}
+
+    public record AdjustProgressRequest(@NotNull BigDecimal delta) {}
 
     public record ExtendGoalRequest(@NotNull LocalDate newEndDate) {}
 
@@ -37,6 +41,12 @@ public final class GoalDtos {
             Integer rewardPoints,
             BigDecimal targetValue) {}
 
+    /**
+     * {@code startValue}: a weight goal's starting weight ({@code lowering} when the target
+     * is below it). {@code reached}: a habit goal at its streak, waiting to be claimed.
+     * {@code expectedValue}: where an even pace would be by today, null where pace means
+     * nothing. {@code daysLeft}: counting today, so 1 on the last day.
+     */
     public record GoalResponse(
             UUID id,
             String title,
@@ -51,13 +61,16 @@ public final class GoalDtos {
             UUID exerciseId,
             BigDecimal targetValue,
             BigDecimal currentValue,
-            double progressFraction) {
+            double progressFraction,
+            BigDecimal startValue,
+            boolean lowering,
+            boolean reached,
+            String unit,
+            Goal.NutritionMetric nutritionMetric,
+            BigDecimal expectedValue,
+            Integer daysLeft) {
 
-        public static GoalResponse of(Goal goal) {
-            double fraction =
-                    goal.getTargetValue() != null && goal.getTargetValue().signum() > 0
-                            ? Math.min(1.0, goal.getCurrentValue().divide(goal.getTargetValue(), 4, java.math.RoundingMode.HALF_UP).doubleValue())
-                            : (goal.getStatus() == GoalStatus.COMPLETED ? 1.0 : 0.0);
+        public static GoalResponse of(Goal goal, LocalDate today) {
             return new GoalResponse(
                     goal.getId(),
                     goal.getTitle(),
@@ -72,7 +85,14 @@ public final class GoalDtos {
                     goal.getExerciseId(),
                     goal.getTargetValue(),
                     goal.getCurrentValue(),
-                    fraction);
+                    goal.progressFraction(),
+                    goal.getStartValue(),
+                    goal.lowering(),
+                    goal.getKind() == GoalKind.HABIT_ADHERENCE && goal.getReachedOn() != null,
+                    goal.getUnit(),
+                    goal.getNutritionMetric(),
+                    goal.expectedValue(today),
+                    goal.daysLeft(today));
         }
     }
 }

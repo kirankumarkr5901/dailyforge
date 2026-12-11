@@ -30,6 +30,11 @@ export class GoalApi {
     return this.http.post<Goal>(`${this.base}/goals/${id}/complete`, {});
   }
 
+  /** A custom goal's +/- buttons. */
+  adjustProgress(id: string, delta: number): Observable<Goal> {
+    return this.http.post<Goal>(`${this.base}/goals/${id}/progress`, { delta });
+  }
+
   reopen(id: string): Observable<Goal> {
     return this.http.post<Goal>(`${this.base}/goals/${id}/reopen`, {});
   }

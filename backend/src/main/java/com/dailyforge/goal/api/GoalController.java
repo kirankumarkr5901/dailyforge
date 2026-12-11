@@ -2,13 +2,16 @@ package com.dailyforge.goal.api;
 
 import com.dailyforge.common.security.StructuralChange;
 import com.dailyforge.common.security.CurrentUser;
+import com.dailyforge.goal.api.GoalDtos.AdjustProgressRequest;
 import com.dailyforge.goal.api.GoalDtos.CreateGoalRequest;
 import com.dailyforge.goal.api.GoalDtos.ExtendGoalRequest;
 import com.dailyforge.goal.api.GoalDtos.UpdateGoalRequest;
 import com.dailyforge.goal.api.GoalDtos.GoalResponse;
+import com.dailyforge.goal.domain.Goal;
 import com.dailyforge.goal.domain.GoalService;
 import com.dailyforge.goal.domain.GoalStatus;
 import jakarta.validation.Valid;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -38,7 +41,13 @@ public class GoalController {
 
     @GetMapping
     public List<GoalResponse> list(@RequestParam(required = false) GoalStatus status) {
-        return goalService.list(currentUser.require(), status).stream().map(GoalResponse::of).toList();
+        UUID user = currentUser.require();
+        LocalDate today = goalService.today(user);
+        return goalService.list(user, status).stream().map(g -> GoalResponse.of(g, today)).toList();
+    }
+
+    private GoalResponse view(Goal goal) {
+        return GoalResponse.of(goal, goalService.today(goal.getUserId()));
     }
 
     @PostMapping
@@ -57,30 +66,37 @@ public class GoalController {
                         request.rewardPoints(),
                         request.habitId(),
                         request.exerciseId(),
-                        request.targetValue());
-        return GoalResponse.of(goal);
+                        request.targetValue(),
+                        request.unit(),
+                        request.nutritionMetric());
+        return view(goal);
     }
 
     @PostMapping("/{id}/complete")
     public GoalResponse complete(@PathVariable UUID id) {
-        return GoalResponse.of(goalService.complete(id, currentUser.require()));
+        return view(goalService.complete(id, currentUser.require()));
+    }
+
+    @PostMapping("/{id}/progress")
+    public GoalResponse adjustProgress(@PathVariable UUID id, @Valid @RequestBody AdjustProgressRequest request) {
+        return view(goalService.adjustProgress(id, currentUser.require(), request.delta()));
     }
 
     @PostMapping("/{id}/reopen")
     public GoalResponse reopen(@PathVariable UUID id) {
-        return GoalResponse.of(goalService.reopen(id, currentUser.require()));
+        return view(goalService.reopen(id, currentUser.require()));
     }
 
     @PostMapping("/{id}/extend")
     @StructuralChange
     public GoalResponse extend(@PathVariable UUID id, @Valid @RequestBody ExtendGoalRequest request) {
-        return GoalResponse.of(goalService.extend(id, currentUser.require(), request.newEndDate()));
+        return view(goalService.extend(id, currentUser.require(), request.newEndDate()));
     }
 
     @PatchMapping("/{id}")
     @StructuralChange
     public GoalResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateGoalRequest request) {
-        return GoalResponse.of(
+        return view(
                 goalService.update(
                         id,
                         currentUser.require(),
@@ -94,7 +110,7 @@ public class GoalController {
     @PatchMapping("/{id}/archive")
     @StructuralChange
     public GoalResponse archive(@PathVariable UUID id) {
-        return GoalResponse.of(goalService.archive(id, currentUser.require()));
+        return view(goalService.archive(id, currentUser.require()));
     }
 
     @DeleteMapping("/{id}")

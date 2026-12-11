@@ -49,6 +49,8 @@ class GoalServiceTest {
     @Autowired private UserRepository users;
     @Autowired private UserSettingsRepository settings;
     @Autowired private GoalClockTestConfig.MutableClock clock;
+    @Autowired private com.dailyforge.body.domain.BodyMetricService bodyMetrics;
+    @Autowired private com.dailyforge.activity.domain.StepsService steps;
 
     private static final LocalDate TODAY = LocalDate.of(2026, 3, 12);
 
@@ -170,5 +172,139 @@ class GoalServiceTest {
         Goal goal = goalService.create(userA, "Custom", null, GoalKind.CUSTOM, GoalPeriodType.WEEK, TODAY, null, 10, null, null, null);
 
         assertThatThrownBy(() -> goalService.requireOwned(goal.getId(), userB)).isInstanceOf(ApiException.class);
+    }
+
+    private Goal reload(UUID user, Goal goal) {
+        return goalService.list(user, null).stream().filter(g -> g.getId().equals(goal.getId())).findFirst().orElseThrow();
+    }
+
+    @Test
+    void aWeightGoalBelowTheStartingWeightIsALossAndDoesNotCompleteAtOnce() {
+        setToday(TODAY);
+        UUID user = TestUsers.create(users, settings);
+        bodyMetrics.setWeight(user, TODAY, new BigDecimal("80"));
+
+        Goal goal = goalService.create(user, "Lose to 75", null, GoalKind.BODY_METRIC, GoalPeriodType.MONTH, TODAY, null, 50, null, null, new BigDecimal("75"));
+
+        assertThat(goal.getStatus()).isEqualTo(GoalStatus.ACTIVE);
+        assertThat(goal.lowering()).isTrue();
+        assertThat(goal.progressFraction()).isZero();
+
+        bodyMetrics.setWeight(user, TODAY, new BigDecimal("77"));
+        assertThat(reload(user, goal).progressFraction()).isCloseTo(0.6, org.assertj.core.data.Offset.offset(0.001));
+
+        bodyMetrics.setWeight(user, TODAY, new BigDecimal("74.8"));
+        assertThat(reload(user, goal).getStatus()).isEqualTo(GoalStatus.COMPLETED);
+    }
+
+    @Test
+    void aWeightGoalNeedsALoggedWeightToStartFrom() {
+        setToday(TODAY);
+        UUID user = TestUsers.create(users, settings);
+        assertThatThrownBy(() -> goalService.create(
+                        user, "Lose", null, GoalKind.BODY_METRIC, GoalPeriodType.MONTH, TODAY, null, 50, null, null, new BigDecimal("75")))
+                .isInstanceOf(ApiException.class);
+    }
+
+    @Test
+    void aReachedHabitGoalStaysClaimableAfterTheStreakBreaksAndTheWeekEnds() {
+        setToday(TODAY);
+        UUID user = TestUsers.create(users, settings);
+        var habit = habitService.create(user, "Read", "book", 10, HabitType.NORMAL, 0, 20, new BigDecimal("1.5"), 127, TODAY);
+        habitLogService.log(habit.getId(), user, TODAY);
+        Goal goal = goalService.create(
+                user, "Read 1 day", null, GoalKind.HABIT_ADHERENCE, GoalPeriodType.WEEK, TODAY, null, 75, habit.getId(), null, BigDecimal.ONE);
+        assertThat(goal.getReachedOn()).isEqualTo(TODAY);
+
+        // Days go by without a log, and the week closes.
+        setToday(TODAY.plusDays(8));
+        rolloverParticipant.onDayClosed(user, TODAY.plusDays(6));
+
+        Goal later = reload(user, goal);
+        assertThat(later.getStatus()).isEqualTo(GoalStatus.ACTIVE);
+        assertThat(later.isComplete()).isTrue();
+        assertThat(goalService.complete(goal.getId(), user).getStatus()).isEqualTo(GoalStatus.COMPLETED);
+    }
+
+    @Test
+    void aCustomGoalWithANumberCompletesWhenTheCountReachesIt() {
+        setToday(TODAY);
+        UUID user = TestUsers.create(users, settings);
+        Goal goal = goalService.create(user, "Read 3 books", null, GoalKind.CUSTOM, GoalPeriodType.MONTH, TODAY, null, 30, null, null,
+                new BigDecimal("3"), "books", null);
+        assertThat(goal.getUnit()).isEqualTo("books");
+
+        goalService.adjustProgress(goal.getId(), user, BigDecimal.ONE);
+        goalService.adjustProgress(goal.getId(), user, BigDecimal.ONE);
+        assertThat(goalService.adjustProgress(goal.getId(), user, BigDecimal.ONE.negate()).getCurrentValue()).isEqualByComparingTo("1");
+        goalService.adjustProgress(goal.getId(), user, BigDecimal.ONE);
+        Goal done = goalService.adjustProgress(goal.getId(), user, BigDecimal.ONE);
+
+        assertThat(done.getStatus()).isEqualTo(GoalStatus.COMPLETED);
+        assertThat(entries.sumAmountForUser(user)).isEqualTo(30);
+    }
+
+    @Test
+    void aStepDaysGoalCountsDaysAtTheStepTargetFromItsStart() {
+        setToday(TODAY);
+        UUID user = TestUsers.create(users, settings);
+        steps.set(user, TODAY.minusDays(1), 12_000); // before the goal: does not count
+        steps.set(user, TODAY, 9_000);
+
+        Goal goal = goalService.create(user, "Steps 5 days", null, GoalKind.STEP_DAYS, GoalPeriodType.WEEK, TODAY, null, 40, null, null, new BigDecimal("5"));
+
+        assertThat(goal.getCurrentValue()).isEqualByComparingTo("1");
+    }
+
+    @Test
+    void aDayCountTargetCannotBeMoreDaysThanTheGoalHas() {
+        setToday(TODAY);
+        UUID user = TestUsers.create(users, settings);
+        assertThatThrownBy(() -> goalService.create(
+                        user, "Train 8 days", null, GoalKind.WORKOUT_DAYS, GoalPeriodType.WEEK, TODAY, null, 40, null, null, new BigDecimal("8")))
+                .isInstanceOf(ApiException.class);
+    }
+
+    @Test
+    void aShortActiveGoalCanBeExtendedOnlyInItsLastThreeDays() {
+        setToday(TODAY);
+        UUID user = TestUsers.create(users, settings);
+        Goal goal = goalService.create(user, "10 km", null, GoalKind.RUN_DISTANCE, GoalPeriodType.WEEK, TODAY, null, 50, null, null, BigDecimal.TEN);
+        LocalDate end = goal.getEndDate();
+
+        assertThatThrownBy(() -> goalService.extend(goal.getId(), user, end.plusDays(7))).isInstanceOf(ApiException.class);
+
+        setToday(end.minusDays(1));
+        Goal extended = goalService.extend(goal.getId(), user, end.plusDays(7));
+        assertThat(extended.getEndDate()).isEqualTo(end.plusDays(7));
+        assertThat(extended.getStatus()).isEqualTo(GoalStatus.ACTIVE);
+    }
+
+    @Test
+    void aGoalReachedOnItsLastDayCompletesAtRolloverEvenUnread() {
+        setToday(TODAY);
+        UUID user = TestUsers.create(users, settings);
+        Goal goal = goalService.create(user, "10 km", null, GoalKind.RUN_DISTANCE, GoalPeriodType.WEEK, TODAY, null, 50, null, null, BigDecimal.TEN);
+        LocalDate end = goal.getEndDate();
+
+        setToday(end);
+        runService.log(user, end, 10_000, 3000, com.dailyforge.run.domain.RunType.TEMPO, null, null);
+        setToday(end.plusDays(1));
+        rolloverParticipant.onDayClosed(user, end);
+
+        assertThat(goalService.requireOwned(goal.getId(), user).getStatus()).isEqualTo(GoalStatus.COMPLETED);
+    }
+
+    @Test
+    void theEndingSoonNudgeIsClaimedOncePerGoal() {
+        setToday(TODAY);
+        UUID user = TestUsers.create(users, settings);
+        Goal goal = goalService.create(user, "10 km", null, GoalKind.RUN_DISTANCE, GoalPeriodType.WEEK, TODAY, null, 50, null, null, BigDecimal.TEN);
+        assertThat(goalService.claimEndingSoon(user, TODAY)).isEmpty(); // 7 days left
+
+        LocalDate threeLeft = goal.getEndDate().minusDays(2);
+        setToday(threeLeft);
+        assertThat(goalService.claimEndingSoon(user, threeLeft)).extracting(Goal::getId).containsExactly(goal.getId());
+        assertThat(goalService.claimEndingSoon(user, threeLeft)).isEmpty();
     }
 }

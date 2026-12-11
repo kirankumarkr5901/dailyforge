@@ -245,7 +245,7 @@ public class GoalPlannerService {
         } catch (IllegalArgumentException e) {
             kind = GoalKind.CUSTOM;
         }
-        if (kind == GoalKind.HABIT_ADHERENCE) {
+        if (kind == GoalKind.HABIT_ADHERENCE || GoalService.isDayCount(kind)) {
             kind = GoalKind.CUSTOM;
         }
         double value = g.path("targetValue").asDouble(0);
@@ -358,7 +358,9 @@ public class GoalPlannerService {
                 kind = GoalKind.CUSTOM;
             }
         }
-        if (kind != GoalKind.CUSTOM && g.targetValue() == null) {
+        if (GoalService.isDayCount(kind)
+                || (kind != GoalKind.CUSTOM && g.targetValue() == null)
+                || (kind == GoalKind.BODY_METRIC && !goals.hasWeight(userId))) {
             kind = GoalKind.CUSTOM;
         }
         Goal goal = goals.create(userId, trim(g.title(), 80), trim(g.description(), 300), kind, GoalPeriodType.TARGET_DATE,

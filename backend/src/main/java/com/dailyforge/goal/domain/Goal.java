@@ -67,6 +67,32 @@ public class Goal {
     @Column(name = "current_value", nullable = false, precision = 10, scale = 2)
     private BigDecimal currentValue = BigDecimal.ZERO;
 
+    /** A weight goal's weight when it was set: a target below it means losing. */
+    @Column(name = "start_value", precision = 10, scale = 2)
+    private BigDecimal startValue;
+
+    /** The day a habit goal's streak reached its target. Once set it stays claimable. */
+    @Column(name = "reached_on")
+    private LocalDate reachedOn;
+
+    /** What a custom goal counts ("books"); null for a plain done/not-done goal. */
+    @Column(name = "unit", length = 20)
+    private String unit;
+
+    /** Which days a NUTRITION_DAYS goal counts. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "nutrition_metric", length = 10)
+    private NutritionMetric nutritionMetric;
+
+    /** The day the "ends soon" push went out. */
+    @Column(name = "nudged_on")
+    private LocalDate nudgedOn;
+
+    public enum NutritionMetric {
+        PROTEIN,
+        CALORIES
+    }
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -124,7 +150,12 @@ public class Goal {
         if (description != null) this.description = description;
         if (endDate != null) this.endDate = endDate;
         if (rewardPoints != null) this.rewardPoints = rewardPoints;
-        if (targetValue != null) this.targetValue = targetValue;
+        if (targetValue != null) {
+            if (kind == GoalKind.HABIT_ADHERENCE && targetValue.compareTo(this.targetValue) != 0) {
+                this.reachedOn = null; // a new streak length is reached afresh
+            }
+            this.targetValue = targetValue;
+        }
     }
 
     public void complete(Instant when) {
@@ -150,8 +181,98 @@ public class Goal {
         this.endDate = newEndDate;
     }
 
+    /** Sets what only some kinds have; called once, right after {@link #create}. */
+    public void setExtras(BigDecimal startValue, String unit, NutritionMetric nutritionMetric) {
+        this.startValue = startValue;
+        this.unit = unit;
+        this.nutritionMetric = nutritionMetric;
+    }
+
+    /** A weight goal set below the weight it started from: done when the weight comes down to it. */
+    public boolean lowering() {
+        return kind == GoalKind.BODY_METRIC && startValue != null && targetValue != null && targetValue.compareTo(startValue) < 0;
+    }
+
     public boolean isComplete() {
-        return targetValue != null && currentValue.compareTo(targetValue) >= 0;
+        if (kind == GoalKind.HABIT_ADHERENCE) {
+            return reachedOn != null;
+        }
+        if (targetValue == null) {
+            return false;
+        }
+        if (lowering()) {
+            return currentValue.signum() > 0 && currentValue.compareTo(targetValue) <= 0;
+        }
+        return currentValue.compareTo(targetValue) >= 0;
+    }
+
+    /** How far along, 0 to 1. A weight goal measures from where it started, either way. */
+    public double progressFraction() {
+        if (status == GoalStatus.COMPLETED || isComplete()) {
+            return 1.0;
+        }
+        if (targetValue == null || targetValue.signum() <= 0) {
+            return 0.0;
+        }
+        double current = currentValue.doubleValue();
+        double target = targetValue.doubleValue();
+        double fraction;
+        if (kind == GoalKind.BODY_METRIC && startValue != null) {
+            double start = startValue.doubleValue();
+            fraction = current <= 0 || target == start ? 0 : (current - start) / (target - start);
+        } else {
+            fraction = current / target;
+        }
+        return Math.max(0, Math.min(1, fraction));
+    }
+
+    /** Days left counting today: 1 on the last day, 0 or less once it has ended. Null without an end. */
+    public Integer daysLeft(LocalDate today) {
+        return endDate == null ? null : (int) (endDate.toEpochDay() - today.toEpochDay() + 1);
+    }
+
+    /**
+     * Where the goal would be by today at an even pace, or null where pace means nothing:
+     * a streak, a best lift, a goal without a number or an end, or one already done.
+     */
+    public BigDecimal expectedValue(LocalDate today) {
+        if (status != GoalStatus.ACTIVE || isComplete() || targetValue == null || endDate == null
+                || kind == GoalKind.HABIT_ADHERENCE || kind == GoalKind.EXERCISE_TARGET) {
+            return null;
+        }
+        if (kind == GoalKind.BODY_METRIC && startValue == null) {
+            return null;
+        }
+        // Only finished days count: today is still going, so on day one nothing is expected yet.
+        long total = endDate.toEpochDay() - startDate.toEpochDay() + 1;
+        long elapsed = Math.min(total, Math.max(0, today.toEpochDay() - startDate.toEpochDay()));
+        if (total <= 0 || elapsed == 0) {
+            return null;
+        }
+        double share = (double) elapsed / total;
+        if (kind == GoalKind.BODY_METRIC) {
+            double expected = startValue.doubleValue() + (targetValue.doubleValue() - startValue.doubleValue()) * share;
+            return BigDecimal.valueOf(expected).setScale(1, java.math.RoundingMode.HALF_UP);
+        }
+        double expected = targetValue.doubleValue() * share;
+        // Days and custom counts come whole: "2 days behind", not "1.4 days".
+        boolean whole = kind == GoalKind.STEP_DAYS || kind == GoalKind.NUTRITION_DAYS || kind == GoalKind.WORKOUT_DAYS
+                || kind == GoalKind.CUSTOM;
+        return whole
+                ? BigDecimal.valueOf(Math.floor(expected))
+                : BigDecimal.valueOf(expected).setScale(1, java.math.RoundingMode.HALF_UP);
+    }
+
+    public void markReached(LocalDate day) {
+        if (reachedOn == null) {
+            this.reachedOn = day;
+        }
+    }
+
+    /** A custom goal's own count, moved by the +/- buttons; never below zero. */
+    public void adjust(BigDecimal delta) {
+        BigDecimal next = currentValue.add(delta);
+        this.currentValue = next.signum() < 0 ? BigDecimal.ZERO : next;
     }
 
     @PrePersist
@@ -224,5 +345,25 @@ public class Goal {
 
     public BigDecimal getCurrentValue() {
         return currentValue;
+    }
+
+    public BigDecimal getStartValue() {
+        return startValue;
+    }
+
+    public LocalDate getReachedOn() {
+        return reachedOn;
+    }
+
+    public String getUnit() {
+        return unit;
+    }
+
+    public NutritionMetric getNutritionMetric() {
+        return nutritionMetric;
+    }
+
+    public LocalDate getNudgedOn() {
+        return nudgedOn;
     }
 }

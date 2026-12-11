@@ -102,6 +102,18 @@ public class StepsService {
     }
 
     /** Sets the day's steps (the phone's count for that day, not an addition). */
+    /** How many days between two dates, inclusive, reached the step target: a step-days goal's progress. */
+    @Transactional(readOnly = true)
+    public int daysReached(UUID userId, LocalDate from, LocalDate to) {
+        if (from.isAfter(to)) {
+            return 0;
+        }
+        Integer n = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM daily_steps WHERE user_id = ? AND occurred_on BETWEEN ? AND ? AND reached_on IS NOT NULL",
+                Integer.class, userId, from, to);
+        return n == null ? 0 : n;
+    }
+
     @Transactional
     public Write set(UUID userId, LocalDate date, int steps) {
         LocalDate today = today(userId);
