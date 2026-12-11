@@ -198,9 +198,9 @@
         @if (canSwap() || entry().swappedFromId || canSkip()) {
           <div class="exercise-card__actions exercise-card__actions--minor">
             @if (canSwap()) {
-              <button dfButton type="button" variant="ghost" (click)="swapRequested.emit()">
+              <button dfButton type="button" variant="ghost" aria-label="Swap for today" (click)="swapRequested.emit()">
                 <lucide-icon [img]="swapIcon" [size]="16" aria-hidden="true" />
-                Swap for today
+                Swap
               </button>
             }
             @if (entry().swappedFromId) {
@@ -210,9 +210,9 @@
               </button>
             }
             @if (canSkip()) {
-              <button dfButton type="button" variant="ghost" (click)="choosingSkip.set(true)">
+              <button dfButton type="button" variant="ghost" aria-label="Skip today" (click)="choosingSkip.set(true)">
                 <lucide-icon [img]="skipIcon" [size]="16" aria-hidden="true" />
-                Skip today
+                Skip
               </button>
             }
           </div>

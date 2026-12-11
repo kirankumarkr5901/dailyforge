@@ -403,7 +403,7 @@ public class StarterPlanService {
     }
 
     /**
-     * Brings each of the user's 4+2 plans (found by name) up to {@link #FOUR_PLUS_TWO}
+     * Brings each of the user's 4+2 plans (by name or by its days) up to {@link #FOUR_PLUS_TWO}
      * without rebuilding it, so logs, the user's own extra exercises and their order stay.
      * Only the doc's changes are applied: missing lines are added after the line before
      * them, side plank becomes the suitcase carry in place, {@link #RETARGETED} rows take
@@ -413,11 +413,27 @@ public class StarterPlanService {
     int updateFourPlusTwo(UUID userId) {
         int changed = 0;
         for (WorkoutPlan plan : plans.listActive(userId)) {
-            if (FOUR_PLUS_TWO_NAME.equals(plan.getName()) && plan.getDayCount() == FOUR_PLUS_TWO_DAYS.size()) {
+            if (isFourPlusTwo(plan)) {
                 changed += update(userId, plan);
             }
         }
         return changed;
+    }
+
+    /** By name, or, once renamed (owner: "4 day plan"), by its four days: Push, Legs, Pull, Full body. */
+    private static boolean isFourPlusTwo(WorkoutPlan plan) {
+        if (plan.getDayCount() != FOUR_PLUS_TWO_DAYS.size()) {
+            return false;
+        }
+        if (FOUR_PLUS_TWO_NAME.equals(plan.getName())) {
+            return true;
+        }
+        for (int i = 0; i < FOUR_PLUS_TWO_DAYS.size(); i++) {
+            if (!FOUR_PLUS_TWO_DAYS.get(i).equalsIgnoreCase(plan.labelFor(i + 1))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private int update(UUID userId, WorkoutPlan plan) {

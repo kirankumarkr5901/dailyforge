@@ -113,6 +113,7 @@ class StarterPlanTest {
         TestStarter.give(starter, user); // the 5-day plan has a side plank
         var plan = TestStarter.giveFourPlusTwo(starter, user);
         UUID id = plan.getId();
+        plans.update(id, user, "4 day plan", null); // renamed: still found by its days
 
         // Make it the plan as it was before the update.
         for (PlanExercise r : plans.exercisesFor(id)) {
