@@ -182,7 +182,7 @@ public class BodyMetricService {
 
     @Transactional(readOnly = true)
     public Summary summary(UUID userId) {
-        ZoneId zone = dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        ZoneId zone = identity.zoneOf(userId);
         LocalDate today = dayService.today(zone);
         List<BodyMetric> recent = metrics.findAllByUserIdAndOccurredOnBetweenOrderByOccurredOnAsc(userId, today.minusDays(89), today);
 

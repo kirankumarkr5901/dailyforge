@@ -1,7 +1,6 @@
 package com.dailyforge.activity.domain;
 
 import com.dailyforge.common.error.ApiException;
-import com.dailyforge.common.time.DayService;
 import com.dailyforge.identity.domain.IdentityService;
 import com.dailyforge.points.domain.DesiredEntry;
 import com.dailyforge.points.domain.PointsCategory;
@@ -44,7 +43,6 @@ public class StepsService {
     private final JdbcTemplate jdbc;
     private final PointsService points;
     private final PointsRuleConfigService ruleConfigs;
-    private final DayService days;
     private final IdentityService identity;
 
     private final com.dailyforge.nutrition.domain.TargetHistoryService targetHistory;
@@ -53,19 +51,17 @@ public class StepsService {
             JdbcTemplate jdbc,
             PointsService points,
             PointsRuleConfigService ruleConfigs,
-            DayService days,
             IdentityService identity,
             com.dailyforge.nutrition.domain.TargetHistoryService targetHistory) {
         this.targetHistory = targetHistory;
         this.jdbc = jdbc;
         this.points = points;
         this.ruleConfigs = ruleConfigs;
-        this.days = days;
         this.identity = identity;
     }
 
     public LocalDate today(UUID userId) {
-        return days.today(days.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        return identity.today(userId);
     }
 
     /** The person's own target (Settings), 8,000 unless changed, as it was on {@code date}. */

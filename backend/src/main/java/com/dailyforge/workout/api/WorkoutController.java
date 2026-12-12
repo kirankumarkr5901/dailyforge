@@ -2,7 +2,6 @@ package com.dailyforge.workout.api;
 
 import com.dailyforge.common.error.StaleWrite;
 import com.dailyforge.common.security.CurrentUser;
-import com.dailyforge.common.time.DayService;
 import com.dailyforge.identity.domain.IdentityService;
 import com.dailyforge.workout.api.WorkoutDtos.DeleteSetResponse;
 import com.dailyforge.workout.api.WorkoutDtos.ExerciseBoardEntry;
@@ -44,7 +43,6 @@ public class WorkoutController {
     private final WorkoutSetService setService;
     private final WorkoutBoardService board;
     private final CurrentUser currentUser;
-    private final DayService dayService;
     private final IdentityService identity;
     private final WorkoutCompletionService completionService;
     private final com.dailyforge.workout.domain.WeeklyVolumeService weeklyVolume;
@@ -60,7 +58,6 @@ public class WorkoutController {
             WorkoutSetService setService,
             WorkoutBoardService board,
             CurrentUser currentUser,
-            DayService dayService,
             IdentityService identity,
             WorkoutCompletionService completionService,
             com.dailyforge.workout.domain.WeeklyVolumeService weeklyVolume,
@@ -79,7 +76,6 @@ public class WorkoutController {
         this.setService = setService;
         this.board = board;
         this.currentUser = currentUser;
-        this.dayService = dayService;
         this.identity = identity;
         this.completionService = completionService;
         this.weeklyVolume = weeklyVolume;
@@ -92,7 +88,7 @@ public class WorkoutController {
     public com.dailyforge.workout.domain.WorkoutCoachService.Coaching coach(
             @RequestParam UUID planId, @RequestParam int dayIndex, @RequestParam(required = false) LocalDate date) {
         UUID userId = currentUser.require();
-        LocalDate resolved = date != null ? date : dayService.today(dayService.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        LocalDate resolved = date != null ? date : identity.today(userId);
         return coach.coach(userId, planId, dayIndex, resolved);
     }
 
@@ -113,7 +109,7 @@ public class WorkoutController {
     @GetMapping("/weekly-volume")
     public WorkoutDtos.WeeklyVolumeResponse weeklyVolume(@RequestParam(required = false) LocalDate date) {
         UUID userId = currentUser.require();
-        LocalDate resolved = date != null ? date : dayService.today(dayService.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        LocalDate resolved = date != null ? date : identity.today(userId);
         return volumeResponse(userId, resolved, muscleTargets.targets(userId, resolved));
     }
 
@@ -124,7 +120,7 @@ public class WorkoutController {
     public WorkoutDtos.WeeklyVolumeResponse setMuscleTarget(
             @PathVariable String muscle, @RequestBody MuscleTargetRequest request) {
         UUID userId = currentUser.require();
-        LocalDate today = dayService.today(dayService.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        LocalDate today = identity.today(userId);
         var targets = muscleTargets.set(userId, muscle, request.min(), request.max());
         points.reconcile(userId, new com.dailyforge.points.domain.ReconcileScope.MuscleWeek(
                 userId, com.dailyforge.workout.domain.WeeklyVolumeService.mondayOf(today)));
@@ -151,7 +147,7 @@ public class WorkoutController {
             @RequestParam(required = false) UUID planId,
             @RequestParam(required = false) Integer dayIndex) {
         UUID userId = currentUser.require();
-        LocalDate resolved = date != null ? date : dayService.today(dayService.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        LocalDate resolved = date != null ? date : identity.today(userId);
         WorkoutSession session = setService.getOrCreateSession(userId, resolved, planId, dayIndex);
         List<ExerciseBoardEntry> exercises =
                 board.board(userId, session).stream()

@@ -125,7 +125,7 @@ public class RunService {
     }
 
     private void requireEditableDate(UUID userId, LocalDate date) {
-        ZoneId zone = dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        ZoneId zone = identity.zoneOf(userId);
         var window = ruleConfigs.getSystemDefault("EDIT_WINDOW");
         int generalDays = window.getInt("generalDays");
         if (!dayService.isWithinEditWindow(date, zone, generalDays)) {

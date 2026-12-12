@@ -1,7 +1,6 @@
 package com.dailyforge.nutrition.domain;
 
 import com.dailyforge.body.domain.EnergyService;
-import com.dailyforge.common.time.DayService;
 import com.dailyforge.identity.domain.IdentityService;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -47,16 +46,14 @@ public class DietBreakService {
 
     private final JdbcTemplate jdbc;
     private final EnergyService energy;
-    private final DayService days;
     private final IdentityService identity;
     private final DietBreakBudget budget;
 
     public DietBreakService(
-            JdbcTemplate jdbc, EnergyService energy, DayService days, IdentityService identity, DietBreakBudget budget) {
+            JdbcTemplate jdbc, EnergyService energy, IdentityService identity, DietBreakBudget budget) {
         this.budget = budget;
         this.jdbc = jdbc;
         this.energy = energy;
-        this.days = days;
         this.identity = identity;
     }
 
@@ -160,7 +157,7 @@ public class DietBreakService {
     }
 
     private LocalDate today(UUID userId) {
-        return days.today(days.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        return identity.today(userId);
     }
 
     static LocalDate mondayOf(LocalDate date) {

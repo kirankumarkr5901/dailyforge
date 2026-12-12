@@ -168,7 +168,7 @@ public class BadgeService {
             throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT, "Badge points are switched off.");
         }
 
-        ZoneId zone = dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        ZoneId zone = identity.zoneOf(userId);
         BadgeAward award =
                 BadgeAward.create(userId, code, periodStart, periodEnd, badge.getPoints(), Instant.now());
         try {

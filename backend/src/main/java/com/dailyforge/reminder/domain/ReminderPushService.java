@@ -1,6 +1,5 @@
 package com.dailyforge.reminder.domain;
 
-import com.dailyforge.common.time.DayService;
 import com.dailyforge.identity.domain.IdentityService;
 import com.dailyforge.push.domain.PushSender;
 import java.time.Clock;
@@ -37,7 +36,6 @@ public class ReminderPushService {
 
     private final ReminderService reminders;
     private final PushSender sender;
-    private final DayService dayService;
     private final IdentityService identity;
     private final Clock clock;
 
@@ -49,10 +47,9 @@ public class ReminderPushService {
     private final Map<UUID, LocalDate> handled = new ConcurrentHashMap<>();
 
     public ReminderPushService(
-            ReminderService reminders, PushSender sender, DayService dayService, IdentityService identity, Clock clock) {
+            ReminderService reminders, PushSender sender, IdentityService identity, Clock clock) {
         this.reminders = reminders;
         this.sender = sender;
-        this.dayService = dayService;
         this.identity = identity;
         this.clock = clock;
     }
@@ -149,6 +146,6 @@ public class ReminderPushService {
     }
 
     private ZoneId zoneOf(UUID userId) {
-        return dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        return identity.zoneOf(userId);
     }
 }

@@ -240,7 +240,7 @@ public class SkillService {
         requireEditableDate(userId, date);
         UUID existing = logIdFor(userId, code, date);
         if (existing != null) {
-            return new Write(board(userId, date), zeroResult(userId));
+            return new Write(board(userId, date), points.nothing(userId));
         }
         int level = board(userId, date).skills().stream()
                 .filter(s -> s.skill().code().equals(code))
@@ -260,7 +260,7 @@ public class SkillService {
         var config = ruleConfigs.getSystemDefault(RULE_CODE);
         int amount = config.enabled() ? config.getInt("points") : 0;
         PointsResult paid = amount <= 0
-                ? zeroResult(userId)
+                ? points.nothing(userId)
                 : points.award(new AwardCommand(
                         userId,
                         date,
@@ -281,7 +281,7 @@ public class SkillService {
         requireEditableDate(userId, date);
         UUID logId = logIdFor(userId, code, date);
         if (logId == null) {
-            return new Write(board(userId, date), zeroResult(userId));
+            return new Write(board(userId, date), points.nothing(userId));
         }
         int before = points.snapshot(userId, zoneOf(userId)).total();
         points.reverseBySource(SOURCE_TYPE, logId, "Skill block unmarked");
@@ -307,12 +307,8 @@ public class SkillService {
                 .orElseThrow(() -> ApiException.notFound("That skill"));
     }
 
-    private PointsResult zeroResult(UUID userId) {
-        return new PointsResult(List.of(), 0, points.snapshot(userId, zoneOf(userId)).total(), List.of());
-    }
-
     private ZoneId zoneOf(UUID userId) {
-        return dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        return identity.zoneOf(userId);
     }
 
     private void requireEditableDate(UUID userId, LocalDate date) {

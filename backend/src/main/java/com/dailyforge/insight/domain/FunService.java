@@ -1,6 +1,5 @@
 package com.dailyforge.insight.domain;
 
-import com.dailyforge.common.time.DayService;
 import com.dailyforge.goal.domain.Goal;
 import com.dailyforge.goal.domain.GoalKind;
 import com.dailyforge.goal.domain.GoalStatus;
@@ -102,7 +101,6 @@ public class FunService {
     private final HabitLogRepository habitLogs;
     private final FrozenDays frozenDays;
     private final MilestoneService milestones;
-    private final DayService dayService;
     private final IdentityService identity;
     private final com.dailyforge.play.domain.FitnessAgeService fitnessAge;
 
@@ -114,7 +112,6 @@ public class FunService {
             HabitLogRepository habitLogs,
             FrozenDays frozenDays,
             MilestoneService milestones,
-            DayService dayService,
             IdentityService identity,
             com.dailyforge.play.domain.FitnessAgeService fitnessAge) {
         this.fitnessAge = fitnessAge;
@@ -125,12 +122,11 @@ public class FunService {
         this.habitLogs = habitLogs;
         this.frozenDays = frozenDays;
         this.milestones = milestones;
-        this.dayService = dayService;
         this.identity = identity;
     }
 
     public LocalDate today(UUID userId) {
-        return dayService.today(dayService.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        return identity.today(userId);
     }
 
     // ------------------------------------------------------------------ fun-sized totals

@@ -3,7 +3,6 @@ package com.dailyforge.goal.domain;
 import com.dailyforge.activity.domain.StepsService;
 import com.dailyforge.common.error.ApiException;
 import com.dailyforge.common.error.ErrorCode;
-import com.dailyforge.common.time.DayService;
 import com.dailyforge.body.domain.BodyMetricService;
 import com.dailyforge.goal.repo.GoalRepository;
 import com.dailyforge.habit.domain.HabitService;
@@ -44,7 +43,6 @@ public class GoalService {
     private final WorkoutSetService workoutSetService;
     private final RunService runService;
     private final BodyMetricService bodyMetricService;
-    private final DayService dayService;
     private final IdentityService identity;
     private final StepsService stepsService;
     private final NutritionHistoryService nutritionHistory;
@@ -61,7 +59,6 @@ public class GoalService {
             WorkoutSetService workoutSetService,
             RunService runService,
             BodyMetricService bodyMetricService,
-            DayService dayService,
             IdentityService identity,
             StepsService stepsService,
             NutritionHistoryService nutritionHistory,
@@ -74,7 +71,6 @@ public class GoalService {
         this.workoutSetService = workoutSetService;
         this.runService = runService;
         this.bodyMetricService = bodyMetricService;
-        this.dayService = dayService;
         this.identity = identity;
         this.stepsService = stepsService;
         this.nutritionHistory = nutritionHistory;
@@ -176,7 +172,7 @@ public class GoalService {
     }
 
     public LocalDate today(UUID userId) {
-        return dayService.today(dayService.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        return identity.today(userId);
     }
 
     private LocalDate resolveEndDate(GoalPeriodType periodType, LocalDate startDate, LocalDate targetDate) {
@@ -393,7 +389,7 @@ public class GoalService {
         points.award(
                 new AwardCommand(
                         goal.getUserId(),
-                        dayService.today(dayService.zoneOf(identity.requireSettings(goal.getUserId()).getTimeZone())),
+                        identity.today(goal.getUserId()),
                         PointsCategory.GOAL,
                         "GOAL_COMPLETE",
                         goal.getRewardPoints(),

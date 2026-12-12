@@ -145,7 +145,7 @@ public class JournalService {
     }
 
     private ZoneId zone(UUID userId) {
-        return dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        return identity.zoneOf(userId);
     }
 
     private List<Entry> query(String sql, Object... args) {

@@ -92,7 +92,7 @@ public class MilestoneService {
      */
     @Transactional(readOnly = true)
     public Recap recap(UUID userId, RecapPeriod period, LocalDate anchor, Integer firstDays) {
-        ZoneId zone = dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        ZoneId zone = identity.zoneOf(userId);
         LocalDate today = dayService.today(zone);
 
         LocalDate start = period == RecapPeriod.YEAR ? anchor.with(TemporalAdjusters.firstDayOfYear()) : anchor.withDayOfMonth(1);

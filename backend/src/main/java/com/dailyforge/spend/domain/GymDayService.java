@@ -145,7 +145,7 @@ public class GymDayService implements RolloverParticipant {
         jdbc.update("INSERT INTO gym_skip_day (id, user_id, skip_date, cost, created_at) VALUES (?, ?, ?, ?, ?)",
                 id, userId, Date.valueOf(date), cost, Timestamp.from(Instant.now()));
         if (cost == 0) {
-            return new PointsResult(List.of(), 0, points.snapshot(userId, zone).total(), List.of());
+            return points.nothing(userId);
         }
         return points.award(new AwardCommand(
                 userId, today, PointsCategory.WORKOUT, "GYM_SKIP", -cost, SKIP_SOURCE, id,
@@ -166,7 +166,7 @@ public class GymDayService implements RolloverParticipant {
         }
         points.reverseBySource(SKIP_SOURCE, ids.get(0), "Gym skip taken back");
         jdbc.update("DELETE FROM gym_skip_day WHERE id = ?", ids.get(0));
-        return new PointsResult(List.of(), 0, points.snapshot(userId, zone(userId)).total(), List.of());
+        return points.nothing(userId);
     }
 
     @Override
@@ -228,6 +228,6 @@ public class GymDayService implements RolloverParticipant {
     }
 
     private ZoneId zone(UUID userId) {
-        return dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        return identity.zoneOf(userId);
     }
 }

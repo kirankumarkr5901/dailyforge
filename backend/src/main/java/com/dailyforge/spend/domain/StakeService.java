@@ -164,7 +164,7 @@ public class StakeService implements RolloverParticipant {
             }
         }
         if (paid.isEmpty()) {
-            return new PointsResult(List.of(), 0, points.snapshot(userId, zone(userId)).total(), List.of());
+            return points.nothing(userId);
         }
         return PointsResult.combine(paid);
     }
@@ -225,6 +225,6 @@ public class StakeService implements RolloverParticipant {
     }
 
     private ZoneId zone(UUID userId) {
-        return dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        return identity.zoneOf(userId);
     }
 }

@@ -2,7 +2,6 @@ package com.dailyforge.journal.domain;
 
 import com.dailyforge.common.error.ApiException;
 import com.dailyforge.common.error.ErrorCode;
-import com.dailyforge.common.time.DayService;
 import com.dailyforge.identity.domain.IdentityService;
 import java.sql.Date;
 import java.sql.Timestamp;
@@ -29,12 +28,10 @@ public class LetterService {
     private record Row(UUID id, String body, LocalDate writtenOn, LocalDate openOn, Instant openedAt) {}
 
     private final JdbcTemplate jdbc;
-    private final DayService dayService;
     private final IdentityService identity;
 
-    public LetterService(JdbcTemplate jdbc, DayService dayService, IdentityService identity) {
+    public LetterService(JdbcTemplate jdbc, IdentityService identity) {
         this.jdbc = jdbc;
-        this.dayService = dayService;
         this.identity = identity;
     }
 
@@ -118,6 +115,6 @@ public class LetterService {
     }
 
     private LocalDate today(UUID userId) {
-        return dayService.today(dayService.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        return identity.today(userId);
     }
 }

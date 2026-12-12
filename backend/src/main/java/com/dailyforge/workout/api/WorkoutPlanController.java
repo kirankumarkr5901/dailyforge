@@ -164,7 +164,7 @@ public class WorkoutPlanController {
     public java.util.Map<String, Object> suggestedDay(@PathVariable UUID id, @RequestParam(required = false) LocalDate date) {
         UUID userId = currentUser.require();
         // No date: today, in the user's own time zone (only the server knows it for sure).
-        LocalDate resolved = date != null ? date : dayService.today(dayService.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        LocalDate resolved = date != null ? date : identity.today(userId);
         return java.util.Map.of("dayIndex", plans.suggestedDay(id, userId, resolved), "date", resolved);
     }
 

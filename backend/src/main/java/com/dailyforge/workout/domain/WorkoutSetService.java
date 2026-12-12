@@ -148,7 +148,7 @@ public class WorkoutSetService {
         if (clientId != null) {
             var already = sets.findByUserIdAndClientId(userId, clientId);
             if (already.isPresent()) {
-                return new SetWrite(already.get(), zeroResult(userId));
+                return new SetWrite(already.get(), points.nothing(userId));
             }
         }
         requireEditableDate(userId, date);
@@ -221,7 +221,7 @@ public class WorkoutSetService {
     private PointsResult benchmarks(UUID userId, String exerciseName) {
         return com.dailyforge.goal.domain.BenchmarkService.feedsBenchmark(exerciseName)
                 ? points.reconcile(userId, new ReconcileScope.Benchmark(userId))
-                : zeroResult(userId);
+                : points.nothing(userId);
     }
 
     /** The weekly sets-per-muscle targets for the week a set falls in. */
@@ -240,7 +240,7 @@ public class WorkoutSetService {
      */
     private PointsResult completeOnTarget(WorkoutSession session, UUID exerciseId, int setNumber, UUID userId) {
         if (session.getPlanId() == null || session.getDayIndex() == null) {
-            return zeroResult(userId);
+            return points.nothing(userId);
         }
         boolean deloadWeek = deload.isDeload(userId, session.getOccurredOn());
         // A swapped-in exercise works to its slot's targets.
@@ -252,7 +252,7 @@ public class WorkoutSetService {
                                 : slot.planExercise().getTargetSets())
                         .anyMatch(target -> target == setNumber);
         // Finishing this exercise can finish the session, so its result carries that celebration.
-        return reachedTarget ? completions.markComplete(session.getId(), exerciseId, userId) : zeroResult(userId);
+        return reachedTarget ? completions.markComplete(session.getId(), exerciseId, userId) : points.nothing(userId);
     }
 
     /** The add-weight hint for an exercise on {@code date}, judged on the last day it was done before that. */
@@ -334,10 +334,6 @@ public class WorkoutSetService {
         return set.getWeightMode() == WeightMode.SINGLE;
     }
 
-    private PointsResult zeroResult(UUID userId) {
-        return new PointsResult(List.of(), 0, points.snapshot(userId, ZoneId.of("UTC")).total(), List.of());
-    }
-
     private static CardioDetails cardioFor(Exercise exercise, CardioDetails cardio) {
         if (cardio == null || !CardioDetails.appliesTo(exercise)) return CardioDetails.NONE;
         cardio.check();
@@ -371,7 +367,7 @@ public class WorkoutSetService {
     }
 
     private void requireEditableDate(UUID userId, LocalDate date) {
-        ZoneId zone = dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        ZoneId zone = identity.zoneOf(userId);
         var window = ruleConfigs.getSystemDefault("EDIT_WINDOW");
         int generalDays = window.getInt("generalDays");
         if (!dayService.isWithinEditWindow(date, zone, generalDays)) {

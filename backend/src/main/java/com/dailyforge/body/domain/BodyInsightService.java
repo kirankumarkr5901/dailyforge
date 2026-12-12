@@ -7,7 +7,6 @@ import static com.dailyforge.ai.GeminiClient.string;
 
 import com.dailyforge.ai.GeminiClient;
 import com.dailyforge.common.error.ApiException;
-import com.dailyforge.common.time.DayService;
 import com.dailyforge.identity.domain.IdentityService;
 import com.dailyforge.workout.domain.WeeklyVolumeService;
 import com.dailyforge.workout.domain.WorkoutSet;
@@ -55,7 +54,6 @@ public class BodyInsightService {
     private final GeminiClient gemini;
     private final WorkoutSetRepository sets;
     private final WeeklyVolumeService volume;
-    private final DayService dayService;
     private final IdentityService identity;
     private final ScaleReadingService scale;
     private final Map<String, Direction> today = new ConcurrentHashMap<>();
@@ -66,7 +64,6 @@ public class BodyInsightService {
             GeminiClient gemini,
             WorkoutSetRepository sets,
             WeeklyVolumeService volume,
-            DayService dayService,
             IdentityService identity,
             ScaleReadingService scale) {
         this.scale = scale;
@@ -75,7 +72,6 @@ public class BodyInsightService {
         this.gemini = gemini;
         this.sets = sets;
         this.volume = volume;
-        this.dayService = dayService;
         this.identity = identity;
     }
 
@@ -151,7 +147,7 @@ public class BodyInsightService {
 
     /** "Am I heading the right way?", from the last eight weeks, kept for the day. */
     public Direction direction(UUID userId) {
-        LocalDate d = dayService.today(dayService.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        LocalDate d = identity.today(userId);
         String key = userId + "|" + d;
         Direction cached = today.get(key);
         if (cached != null) {

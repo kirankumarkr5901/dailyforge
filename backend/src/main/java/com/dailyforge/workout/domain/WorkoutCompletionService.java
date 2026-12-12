@@ -11,8 +11,6 @@ import com.dailyforge.workout.repo.PlanExerciseRepository;
 import com.dailyforge.workout.repo.WorkoutExerciseCompletionRepository;
 import com.dailyforge.workout.repo.WorkoutSessionRepository;
 import java.time.Instant;
-import java.time.ZoneId;
-import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -104,7 +102,7 @@ public class WorkoutCompletionService {
         var existing = completions.findBySessionIdAndExerciseId(sessionId, exerciseId);
         if (existing.isPresent()) {
             if (existing.get().isSkipped()) {
-                return zeroResult(userId); // a second tap
+                return points.nothing(userId); // a second tap
             }
             throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT, "That exercise is already finished.");
         }
@@ -145,11 +143,11 @@ public class WorkoutCompletionService {
         // The Spare day (day 0) is extra, not a plan day: it never "completes" (owner decision).
         if (session.isCompleted() || session.getPlanId() == null || session.getDayIndex() == null
                 || session.getDayIndex() == 0) {
-            return zeroResult(session.getUserId());
+            return points.nothing(session.getUserId());
         }
         var config = ruleConfigs.getSystemDefault("WORKOUT_SESSION_COMPLETE");
         if (!config.enabled()) {
-            return zeroResult(session.getUserId());
+            return points.nothing(session.getUserId());
         }
         // Today's plan with any swap applied: a substitute stands in for its planned exercise.
         Set<UUID> required = sessionPlan.slots(session).stream()
@@ -160,7 +158,7 @@ public class WorkoutCompletionService {
                         .map(WorkoutExerciseCompletion::getExerciseId)
                         .collect(Collectors.toSet());
         if (required.isEmpty() || !done.containsAll(required)) {
-            return zeroResult(session.getUserId());
+            return points.nothing(session.getUserId());
         }
 
         session.markCompleted(Instant.now());
@@ -174,10 +172,6 @@ public class WorkoutCompletionService {
                         config.getInt("points"),
                         "Session complete",
                         "workout-session-complete:" + session.getId()));
-    }
-
-    private PointsResult zeroResult(UUID userId) {
-        return new PointsResult(List.of(), 0, points.snapshot(userId, ZoneId.of("UTC")).total(), List.of());
     }
 
     private WorkoutSession requireOwnedSession(UUID sessionId, UUID userId) {

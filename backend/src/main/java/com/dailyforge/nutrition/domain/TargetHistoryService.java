@@ -1,6 +1,5 @@
 package com.dailyforge.nutrition.domain;
 
-import com.dailyforge.common.time.DayService;
 import com.dailyforge.identity.domain.IdentityService;
 import com.dailyforge.nutrition.domain.NutritionHistoryService.Metric;
 import java.sql.Date;
@@ -24,12 +23,10 @@ public class TargetHistoryService {
     static final LocalDate BEFORE_TRACKING = LocalDate.of(2000, 1, 1);
 
     private final JdbcTemplate jdbc;
-    private final DayService dayService;
     private final IdentityService identity;
 
-    public TargetHistoryService(JdbcTemplate jdbc, DayService dayService, IdentityService identity) {
+    public TargetHistoryService(JdbcTemplate jdbc, IdentityService identity) {
         this.jdbc = jdbc;
-        this.dayService = dayService;
         this.identity = identity;
     }
 
@@ -38,7 +35,7 @@ public class TargetHistoryService {
         if (before == after) {
             return;
         }
-        LocalDate today = dayService.today(dayService.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        LocalDate today = identity.today(userId);
         if (changes(userId, metric).isEmpty()) {
             insert(userId, metric, BEFORE_TRACKING, before);
         }

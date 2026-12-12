@@ -1,6 +1,5 @@
 package com.dailyforge.insight.domain;
 
-import com.dailyforge.common.time.DayService;
 import com.dailyforge.goal.domain.Goal;
 import com.dailyforge.goal.domain.GoalService;
 import com.dailyforge.goal.domain.GoalStatus;
@@ -31,7 +30,6 @@ public class HomeSummaryService {
     private final PointsService points;
     private final PointsEntryRepository entries;
     private final GoalService goalService;
-    private final DayService dayService;
     private final IdentityService identity;
 
     public HomeSummaryService(
@@ -39,13 +37,11 @@ public class HomeSummaryService {
             PointsService points,
             PointsEntryRepository entries,
             GoalService goalService,
-            DayService dayService,
             IdentityService identity) {
         this.quotes = quotes;
         this.points = points;
         this.entries = entries;
         this.goalService = goalService;
-        this.dayService = dayService;
         this.identity = identity;
     }
 
@@ -54,7 +50,7 @@ public class HomeSummaryService {
 
     @Transactional(readOnly = true)
     public HomeSummary summary(UUID userId, LocalDate date) {
-        ZoneId zone = dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        ZoneId zone = identity.zoneOf(userId);
         Quote quote = quotes.forDate(userId, date);
         ScoreSnapshot score = points.snapshot(userId, zone);
         // Goals switched off: not read at all, so none auto-completes and pays from Home.

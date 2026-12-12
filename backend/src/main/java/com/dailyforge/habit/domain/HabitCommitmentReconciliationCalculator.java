@@ -64,7 +64,7 @@ public class HabitCommitmentReconciliationCalculator
             return List.of();
         }
 
-        ZoneId zone = dayService.zoneOf(identity.requireSettings(scope.userId()).getTimeZone());
+        ZoneId zone = identity.zoneOf(scope.userId());
         LocalDate today = dayService.today(zone);
         if (scope.date().isAfter(today)) {
             return List.of(); // cannot assess a day that has not arrived yet

@@ -1,7 +1,6 @@
 package com.dailyforge.insight.api;
 
 import com.dailyforge.common.security.CurrentUser;
-import com.dailyforge.common.time.DayService;
 import com.dailyforge.identity.domain.IdentityService;
 import com.dailyforge.insight.api.InsightDtos.HomeSummaryResponse;
 import com.dailyforge.insight.domain.HomeSummaryService;
@@ -19,13 +18,11 @@ public class HomeController {
 
     private final HomeSummaryService summaryService;
     private final CurrentUser currentUser;
-    private final DayService dayService;
     private final IdentityService identity;
 
-    public HomeController(HomeSummaryService summaryService, CurrentUser currentUser, DayService dayService, IdentityService identity) {
+    public HomeController(HomeSummaryService summaryService, CurrentUser currentUser, IdentityService identity) {
         this.summaryService = summaryService;
         this.currentUser = currentUser;
-        this.dayService = dayService;
         this.identity = identity;
     }
 
@@ -33,7 +30,7 @@ public class HomeController {
     @GetMapping("/summary")
     public HomeSummaryResponse summary(@RequestParam(required = false) LocalDate date) {
         UUID userId = currentUser.require();
-        LocalDate resolved = date != null ? date : dayService.today(dayService.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        LocalDate resolved = date != null ? date : identity.today(userId);
         return HomeSummaryResponse.of(summaryService.summary(userId, resolved));
     }
 }

@@ -17,6 +17,11 @@ public record PointsResult(
         celebrations = List.copyOf(celebrations);
     }
 
+    /** Nothing was paid or taken: zero delta at the account's current total. */
+    public static PointsResult none(int currentTotal) {
+        return new PointsResult(List.of(), 0, currentTotal, List.of());
+    }
+
     /** Combines several results from one logical action (e.g. a habit tick that also hits a streak). */
     public static PointsResult combine(List<PointsResult> results) {
         List<PointsEntry> entries = new ArrayList<>();

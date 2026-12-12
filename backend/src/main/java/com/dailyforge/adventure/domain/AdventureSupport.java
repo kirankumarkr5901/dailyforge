@@ -34,7 +34,7 @@ public class AdventureSupport {
     }
 
     public ZoneId zone(UUID userId) {
-        return dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        return identity.zoneOf(userId);
     }
 
     public LocalDate today(UUID userId) {
@@ -76,7 +76,7 @@ public class AdventureSupport {
     }
 
     public PointsResult none(UUID userId) {
-        return new PointsResult(List.of(), 0, points.snapshot(userId, zone(userId)).total(), List.of());
+        return points.nothing(userId);
     }
 
     public static PointsResult combine(UUID userId, List<PointsResult> results, AdventureSupport support) {

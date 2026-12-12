@@ -1,7 +1,6 @@
 package com.dailyforge.insight.api;
 
 import com.dailyforge.common.security.CurrentUser;
-import com.dailyforge.common.time.DayService;
 import com.dailyforge.identity.domain.IdentityService;
 import com.dailyforge.insight.api.InsightDtos.MilestoneRecapResponse;
 import com.dailyforge.insight.domain.MilestoneService;
@@ -22,20 +21,17 @@ public class MilestoneController {
 
     private final MilestoneService milestones;
     private final CurrentUser currentUser;
-    private final DayService dayService;
     private final IdentityService identity;
     private final CollectionService collection;
 
     public MilestoneController(
             MilestoneService milestones,
             CurrentUser currentUser,
-            DayService dayService,
             IdentityService identity,
             CollectionService collection) {
         this.collection = collection;
         this.milestones = milestones;
         this.currentUser = currentUser;
-        this.dayService = dayService;
         this.identity = identity;
     }
 
@@ -47,7 +43,7 @@ public class MilestoneController {
             /** Only the period's first this-many days, to compare like with like. */
             @RequestParam(required = false) Integer days) {
         UUID userId = currentUser.require();
-        LocalDate resolved = date != null ? date : dayService.today(dayService.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        LocalDate resolved = date != null ? date : identity.today(userId);
         return MilestoneRecapResponse.of(milestones.recap(userId, period, resolved, days));
     }
 

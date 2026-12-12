@@ -49,7 +49,7 @@ public class HabitBoardService {
 
     @Transactional(readOnly = true)
     public HabitBoard board(UUID userId, LocalDate date) {
-        ZoneId zone = dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        ZoneId zone = identity.zoneOf(userId);
         LocalDate today = dayService.today(zone);
 
         List<Habit> active =

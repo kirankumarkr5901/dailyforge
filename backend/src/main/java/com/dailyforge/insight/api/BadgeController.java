@@ -1,7 +1,6 @@
 package com.dailyforge.insight.api;
 
 import com.dailyforge.common.security.CurrentUser;
-import com.dailyforge.common.time.DayService;
 import com.dailyforge.identity.domain.IdentityService;
 import com.dailyforge.insight.api.InsightDtos.BadgeClaimResponse;
 import com.dailyforge.insight.api.InsightDtos.BadgeResponse;
@@ -31,13 +30,11 @@ public class BadgeController {
 
     private final BadgeService badges;
     private final CurrentUser currentUser;
-    private final DayService dayService;
     private final IdentityService identity;
 
-    public BadgeController(BadgeService badges, CurrentUser currentUser, DayService dayService, IdentityService identity) {
+    public BadgeController(BadgeService badges, CurrentUser currentUser, IdentityService identity) {
         this.badges = badges;
         this.currentUser = currentUser;
-        this.dayService = dayService;
         this.identity = identity;
     }
 
@@ -63,6 +60,6 @@ public class BadgeController {
     }
 
     private LocalDate anchor(UUID userId, LocalDate date) {
-        return date != null ? date : dayService.today(dayService.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        return date != null ? date : identity.today(userId);
     }
 }

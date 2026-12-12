@@ -39,7 +39,7 @@ public class DailySummaryService {
 
     @Transactional(readOnly = true)
     public List<DailySummary> heatmap(UUID userId, LocalDate from, LocalDate to) {
-        ZoneId zone = dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        ZoneId zone = identity.zoneOf(userId);
         LocalDate today = dayService.today(zone);
         LocalDate accountStart = dayService.toLocalDate(identity.requireUser(userId).getCreatedAt(), zone);
 

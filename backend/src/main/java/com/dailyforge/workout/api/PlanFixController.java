@@ -1,7 +1,6 @@
 package com.dailyforge.workout.api;
 
 import com.dailyforge.common.security.CurrentUser;
-import com.dailyforge.common.time.DayService;
 import com.dailyforge.identity.domain.IdentityService;
 import com.dailyforge.workout.domain.PlanFixService;
 import java.time.LocalDate;
@@ -20,13 +19,11 @@ public class PlanFixController {
 
     private final PlanFixService fixes;
     private final CurrentUser currentUser;
-    private final DayService dayService;
     private final IdentityService identity;
 
-    public PlanFixController(PlanFixService fixes, CurrentUser currentUser, DayService dayService, IdentityService identity) {
+    public PlanFixController(PlanFixService fixes, CurrentUser currentUser, IdentityService identity) {
         this.fixes = fixes;
         this.currentUser = currentUser;
-        this.dayService = dayService;
         this.identity = identity;
     }
 
@@ -37,7 +34,7 @@ public class PlanFixController {
         UUID userId = currentUser.require();
         LocalDate date = request != null && request.date() != null
                 ? request.date()
-                : dayService.today(dayService.zoneOf(identity.requireSettings(userId).getTimeZone()));
+                : identity.today(userId);
         return fixes.suggest(userId, date);
     }
 

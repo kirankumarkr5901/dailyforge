@@ -135,7 +135,7 @@ public class PointsServiceImpl implements PointsService {
         // Idempotent on its own terms: this key can only ever exist as the reversal of
         // exactly this entry, so finding it already present means the work is done.
         if (entries.findByUserIdAndIdempotencyKey(original.getUserId(), key).isPresent()) {
-            return zeroResult(original.getUserId());
+            return nothing(original.getUserId());
         }
 
         PointsEntry reversal =
@@ -152,7 +152,7 @@ public class PointsServiceImpl implements PointsService {
                         key);
 
         if (entries.insertIfAbsent(reversal) == 0) {
-            return zeroResult(original.getUserId()); // a concurrent call already wrote this exact reversal
+            return nothing(original.getUserId()); // a concurrent call already wrote this exact reversal
         }
         reversal = entries.findById(reversal.getId()).orElseThrow();
 
@@ -173,9 +173,10 @@ public class PointsServiceImpl implements PointsService {
         return new PointsResult(List.of(reversal), -original.getAmount(), newTotal, List.of());
     }
 
-    private PointsResult zeroResult(UUID userId) {
-        int currentTotal = caches.findById(userId).map(UserScoreCache::getTotalPoints).orElse(0);
-        return new PointsResult(List.of(), 0, currentTotal, List.of());
+    @Override
+    @Transactional(readOnly = true)
+    public PointsResult nothing(UUID userId) {
+        return PointsResult.none(caches.findById(userId).map(UserScoreCache::getTotalPoints).orElse(0));
     }
 
     @Override
@@ -194,7 +195,7 @@ public class PointsServiceImpl implements PointsService {
             // A scope with nothing registered against it is not an error — it is every
             // scope, until its owning module exists.
             log.debug("No reconciliation calculator registered for {}", scope.getClass().getSimpleName());
-            return zeroResult(userId);
+            return nothing(userId);
         }
 
         String sourceType = calculator.sourceType();
@@ -253,7 +254,7 @@ public class PointsServiceImpl implements PointsService {
             }
         }
 
-        return changes.isEmpty() ? zeroResult(userId) : PointsResult.combine(changes);
+        return changes.isEmpty() ? nothing(userId) : PointsResult.combine(changes);
     }
 
     private record ReconcileKey(UUID sourceId, String ruleCode) {}

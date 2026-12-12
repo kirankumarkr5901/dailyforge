@@ -90,7 +90,7 @@ public class RunPlanService {
         if (plans == null || plans == 0 || given.isEmpty()) {
             return null;
         }
-        ZoneId zone = dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        ZoneId zone = identity.zoneOf(userId);
         LocalDate today = dayService.today(zone);
         LocalDate startsOn = firstMondayFrom(given.get(0).toInstant().atZone(zone).toLocalDate());
         return weekOf(startsOn, today, d -> !runs.list(userId, d, d).isEmpty());
