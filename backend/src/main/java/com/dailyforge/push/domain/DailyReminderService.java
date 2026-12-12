@@ -311,7 +311,7 @@ public class DailyReminderService {
         List<String> parts = new ArrayList<>();
 
         var running = challenges.list(userId).stream()
-                .filter(c -> c.status() == ChallengeService.Status.ACTIVE && !c.doneToday())
+                .filter(c -> c.status() == ChallengeService.Status.ACTIVE && !c.doneToday() && !c.restToday())
                 .toList();
         Set<UUID> challengeHabits = running.stream().map(ChallengeService.View::habitId).collect(Collectors.toSet());
         running.forEach(c -> parts.add(c.title() + " (day " + c.dayNumber() + ")"));

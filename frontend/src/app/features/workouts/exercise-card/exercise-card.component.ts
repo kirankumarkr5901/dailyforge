@@ -17,7 +17,7 @@ import {
 } from 'lucide-angular';
 
 import { ExerciseBoardEntry, SKIP_REASON_LABELS, SkipReason, WorkoutSet } from '../../../core/workouts/workouts.types';
-import { amount, rangeText, setText } from '../../../core/workouts/measure';
+import { amount, cardioText, rangeText, setText } from '../../../core/workouts/measure';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
 import { DfChipComponent } from '../../../shared/ui/df-chip/df-chip.component';
@@ -235,11 +235,13 @@ export class ExerciseCardComponent {
   protected setLabel(set: WorkoutSet): string {
     const perHand = set.weightMode === 'SINGLE' && this.entry().equipment !== 'BODYWEIGHT';
     const total = perHand ? set.enteredWeight * 2 : set.totalWeightKg;
-    return setText(
+    const text = setText(
       this.weightPart(total, perHand, set.addedWeight),
       set.reps,
       this.entry().measure,
     );
+    const cardio = cardioText(set);
+    return cardio ? `${text} · ${cardio}` : text;
   }
 }
 

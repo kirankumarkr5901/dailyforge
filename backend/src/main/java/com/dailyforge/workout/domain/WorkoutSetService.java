@@ -128,6 +128,23 @@ public class WorkoutSetService {
             BigDecimal addedWeight,
             int reps,
             UUID clientId) {
+        return logSet(userId, date, exerciseId, planId, dayIndex, enteredWeight, weightMode, addedWeight, reps, clientId, null);
+    }
+
+    /** As above, with treadmill details, which are kept only on a treadmill or incline exercise. */
+    @Transactional
+    public SetWrite logSet(
+            UUID userId,
+            LocalDate date,
+            UUID exerciseId,
+            UUID planId,
+            Integer dayIndex,
+            BigDecimal enteredWeight,
+            WeightMode weightMode,
+            BigDecimal addedWeight,
+            int reps,
+            UUID clientId,
+            CardioDetails cardio) {
         if (clientId != null) {
             var already = sets.findByUserIdAndClientId(userId, clientId);
             if (already.isPresent()) {
@@ -144,6 +161,7 @@ public class WorkoutSetService {
         WorkoutSet set =
                 WorkoutSet.log(session.getId(), exerciseId, exercise.getEquipment(), setNumber, enteredWeight, weightMode, addedWeight, reps);
         set.assignClientId(clientId);
+        set.applyCardio(cardioFor(exercise, cardio));
         sets.save(set);
 
         PointsResult reconciled = points.reconcile(userId, new ReconcileScope.ExercisePr(userId, exerciseId));
@@ -156,6 +174,14 @@ public class WorkoutSetService {
     @Transactional
     public SetWrite updateSet(
             UUID userId, UUID setId, BigDecimal enteredWeight, WeightMode weightMode, BigDecimal addedWeight, int reps) {
+        return updateSet(userId, setId, enteredWeight, weightMode, addedWeight, reps, null);
+    }
+
+    /** As above; null treadmill details leave the saved ones as they are. */
+    @Transactional
+    public SetWrite updateSet(
+            UUID userId, UUID setId, BigDecimal enteredWeight, WeightMode weightMode, BigDecimal addedWeight, int reps,
+            CardioDetails cardio) {
         WorkoutSet set = requireOwned(setId, userId);
         WorkoutSession session = requireSession(set.getSessionId());
         requireEditableDate(userId, session.getOccurredOn());
@@ -164,6 +190,9 @@ public class WorkoutSetService {
 
         set.apply(exercise.getEquipment(), enteredWeight, weightMode, addedWeight);
         set.updateReps(reps);
+        if (cardio != null) {
+            set.applyCardio(cardioFor(exercise, cardio));
+        }
         sets.save(set);
 
         PointsResult result = points.reconcile(userId, new ReconcileScope.ExercisePr(userId, set.getExerciseId()));
@@ -307,6 +336,12 @@ public class WorkoutSetService {
 
     private PointsResult zeroResult(UUID userId) {
         return new PointsResult(List.of(), 0, points.snapshot(userId, ZoneId.of("UTC")).total(), List.of());
+    }
+
+    private static CardioDetails cardioFor(Exercise exercise, CardioDetails cardio) {
+        if (cardio == null || !CardioDetails.appliesTo(exercise)) return CardioDetails.NONE;
+        cardio.check();
+        return cardio;
     }
 
     private void checkSanityLimits(Exercise exercise, BigDecimal enteredWeight, BigDecimal addedWeight, int reps) {

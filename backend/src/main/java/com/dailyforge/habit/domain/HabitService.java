@@ -42,6 +42,12 @@ public class HabitService {
         return habits.findAllByUserIdAndArchivedAtIsNullOrderBySortOrderAsc(userId);
     }
 
+    /** Active habits the person sees and ticks: without the hidden ones exercise challenges own. */
+    @Transactional(readOnly = true)
+    public List<Habit> listVisible(UUID userId) {
+        return listActive(userId).stream().filter(h -> !h.isHidden()).toList();
+    }
+
     /** Including archived ones — a habit archived last week must not erase last month's
      * recap of what it earned while still active (exposed for the milestone recap). */
     @Transactional(readOnly = true)

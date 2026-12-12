@@ -4,7 +4,9 @@
   [heading]="(isEditing() ? 'Edit set — ' : 'Log — ') + exerciseName()"
 >
   <div class="log-set">
-    @if (!isBodyweight()) {
+    @if (treadmill()) {
+      <!-- A treadmill: no weight, just what the machine's screen says. -->
+    } @else if (!isBodyweight()) {
       <div class="log-set__mode">
         <button
           type="button"
@@ -48,17 +50,34 @@
       />
     }
 
-    <p class="log-set__total">{{ computedTotal() }} kg total</p>
+    @if (!treadmill()) {
+      <p class="log-set__total">{{ computedTotal() }} kg total</p>
+    }
 
-    <df-stepper-input
-      [label]="field().label"
-      [suffix]="field().suffix"
-      [min]="0"
-      [max]="field().max"
-      [step]="field().step"
-      [ngModel]="reps()"
-      (ngModelChange)="reps.set($event)"
-    />
+    @if (isTimed()) {
+      <div class="log-set__pair">
+        <df-stepper-input label="Minutes" suffix="min" [min]="0" [max]="240" [ngModel]="minutes()" (ngModelChange)="setMinutes($event)" />
+        <df-stepper-input label="Seconds" suffix="s" [min]="0" [max]="59" [step]="5" [ngModel]="secondsPart()" (ngModelChange)="setSeconds($event)" />
+      </div>
+    } @else {
+      <df-stepper-input
+        [label]="field().label"
+        [suffix]="field().suffix"
+        [min]="0"
+        [max]="field().max"
+        [step]="field().step"
+        [ngModel]="reps()"
+        (ngModelChange)="reps.set($event)"
+      />
+    }
+
+    @if (treadmill()) {
+      <div class="log-set__pair">
+        <df-stepper-input label="Incline" suffix="%" hint="Optional" [min]="0" [max]="40" [step]="0.5" [decimals]="1" [ngModel]="incline() ?? 0" (ngModelChange)="incline.set($event)" />
+        <df-stepper-input label="Speed" suffix="km/h" hint="Optional" [min]="0" [max]="30" [step]="0.1" [decimals]="1" [ngModel]="speed() ?? 0" (ngModelChange)="speed.set($event)" />
+      </div>
+      <df-stepper-input label="Distance" suffix="km" hint="Optional, from the treadmill's screen." [min]="0" [max]="200" [step]="0.1" [decimals]="2" [ngModel]="distance() ?? 0" (ngModelChange)="distance.set($event)" />
+    }
 
     @if (!isEditing()) {
       <df-stepper-input

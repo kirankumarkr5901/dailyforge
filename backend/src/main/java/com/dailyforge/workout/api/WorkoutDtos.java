@@ -176,10 +176,15 @@ public final class WorkoutDtos {
             BigDecimal addedWeight,
             @NotNull Integer reps,
             /** The phone's own id for this set, so a resent offline set is saved once. */
-            UUID clientId) {}
+            UUID clientId,
+            /** Treadmill details, all optional (only kept on a treadmill or incline exercise). */
+            BigDecimal inclinePct,
+            BigDecimal speedKmh,
+            BigDecimal distanceKm) {}
 
     public record UpdateSetRequest(
-            BigDecimal enteredWeight, @NotNull WeightMode weightMode, BigDecimal addedWeight, @NotNull Integer reps) {}
+            BigDecimal enteredWeight, @NotNull WeightMode weightMode, BigDecimal addedWeight, @NotNull Integer reps,
+            BigDecimal inclinePct, BigDecimal speedKmh, BigDecimal distanceKm) {}
 
     public record PrResponse(BigDecimal totalWeightKg, int reps, LocalDate achievedOn, boolean perHand) {
         public static PrResponse of(PrView view) {
@@ -197,7 +202,10 @@ public final class WorkoutDtos {
             int reps,
             BigDecimal totalWeightKg,
             /** Sent back on edit as If-Match so a stale device cannot overwrite a newer one. */
-            long version) {
+            long version,
+            BigDecimal inclinePct,
+            BigDecimal speedKmh,
+            BigDecimal distanceKm) {
 
         public static SetResponse of(WorkoutSet set) {
             return new SetResponse(
@@ -209,7 +217,10 @@ public final class WorkoutDtos {
                     set.getAddedWeight(),
                     set.getReps(),
                     set.getTotalWeightKg(),
-                    set.getVersion());
+                    set.getVersion(),
+                    set.getInclinePct(),
+                    set.getSpeedKmh(),
+                    set.getDistanceKm());
         }
     }
 

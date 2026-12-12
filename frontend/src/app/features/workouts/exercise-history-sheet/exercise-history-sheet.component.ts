@@ -11,7 +11,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { formatLong } from '../../../core/time/logical-date';
 import { Equipment, ExerciseHistoryEntry } from '../../../core/workouts/workouts.types';
-import { ExerciseMeasure, setText } from '../../../core/workouts/measure';
+import { ExerciseMeasure, cardioText, setText } from '../../../core/workouts/measure';
 import { WorkoutsApi } from '../../../core/workouts/workouts.api';
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
 import { DfSkeletonComponent } from '../../../shared/ui/df-skeleton/df-skeleton.component';
@@ -74,7 +74,9 @@ export class ExerciseHistorySheetComponent {
     } else {
       weight = entry.set.totalWeightKg > 0 ? `${entry.set.totalWeightKg} kg` : null;
     }
-    return setText(weight, entry.set.reps, m);
+    const text = setText(weight, entry.set.reps, m);
+    const cardio = cardioText(entry.set);
+    return cardio ? `${text} · ${cardio}` : text;
   }
 
   protected close(): void {

@@ -246,6 +246,9 @@ export class WorkoutsPageComponent {
       addedWeight: bodyweight ? (last.addedWeight ?? 0) : undefined,
       reps: last.reps,
       clientId,
+      inclinePct: last.inclinePct ?? null,
+      speedKmh: last.speedKmh ?? null,
+      distanceKm: last.distanceKm ?? null,
     };
     try {
       const response = await firstValueFrom(this.api.logSet(payload));

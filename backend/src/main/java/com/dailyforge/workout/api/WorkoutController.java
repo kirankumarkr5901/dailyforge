@@ -13,6 +13,7 @@ import com.dailyforge.workout.api.WorkoutDtos.SetResponse;
 import com.dailyforge.workout.api.WorkoutDtos.SetWriteResponse;
 import com.dailyforge.workout.api.WorkoutDtos.UpdateSetRequest;
 import com.dailyforge.points.domain.PointsResult;
+import com.dailyforge.workout.domain.CardioDetails;
 import com.dailyforge.workout.domain.WorkoutBoardService;
 import com.dailyforge.workout.domain.WorkoutCompletionService;
 import com.dailyforge.workout.domain.WorkoutSession;
@@ -266,7 +267,8 @@ public class WorkoutController {
                         request.weightMode(),
                         request.addedWeight(),
                         request.reps(),
-                        request.clientId());
+                        request.clientId(),
+                        new CardioDetails(request.inclinePct(), request.speedKmh(), request.distanceKm()));
         return SetWriteResponse.of(write.set(), write.points());
     }
 
@@ -278,7 +280,8 @@ public class WorkoutController {
         UUID userId = currentUser.require();
         StaleWrite.check(ifMatch, setService.requireOwned(id, userId).getVersion(), "That set");
         var write =
-                setService.updateSet(userId, id, request.enteredWeight(), request.weightMode(), request.addedWeight(), request.reps());
+                setService.updateSet(userId, id, request.enteredWeight(), request.weightMode(), request.addedWeight(), request.reps(),
+                        new CardioDetails(request.inclinePct(), request.speedKmh(), request.distanceKm()));
         return SetWriteResponse.of(write.set(), write.points());
     }
 

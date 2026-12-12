@@ -4,7 +4,14 @@ import { firstValueFrom } from 'rxjs';
 import { CircleCheck, LucideAngularModule, Plus, Trophy } from 'lucide-angular';
 
 import { SessionStore } from '../../../core/auth/session.store';
-import { Challenge, ChallengesApi } from '../../../core/challenges/challenges.api';
+import {
+  CHALLENGE_EXERCISES,
+  Challenge,
+  ChallengeExercise,
+  ChallengeKind,
+  ChallengesApi,
+} from '../../../core/challenges/challenges.api';
+import { ExerciseChallengeCardComponent } from '../exercise-challenge-card/exercise-challenge-card.component';
 import { HabitsApi } from '../../../core/habits/habits.api';
 import { PointsStore } from '../../../core/points/points.store';
 import { LogicalDate } from '../../../core/time/logical-date';
@@ -30,6 +37,7 @@ import { ToastService } from '../../../shared/ui/df-toast/toast.service';
     DfInputComponent,
     DfSheetComponent,
     DfStepperInputComponent,
+    ExerciseChallengeCardComponent,
   ],
   templateUrl: './challenges-section.component.html',
   styleUrl: './challenges-section.component.scss',
@@ -69,6 +77,9 @@ export class ChallengesSectionComponent {
   protected readonly habitPoints = signal(10);
   protected readonly bonusPoints = signal(100);
   protected readonly creating = signal(false);
+  protected readonly formKind = signal<ChallengeKind>('EXERCISE');
+  protected readonly exercises = CHALLENGE_EXERCISES;
+  protected readonly exercise = signal<ChallengeExercise>('PLANK');
 
   constructor() {
     effect(() => {
@@ -82,6 +93,26 @@ export class ChallengesSectionComponent {
       this.challenges.set(await firstValueFrom(this.api.list()));
     } catch {
       // A side section: the habit board below still works without it.
+    }
+  }
+
+  protected reload(): void {
+    void this.load();
+    this.habitsChanged.emit();
+  }
+
+  protected async createExercise(): Promise<void> {
+    if (this.creating()) return;
+    this.creating.set(true);
+    try {
+      const c = await firstValueFrom(this.api.createExercise(this.exercise()));
+      this.formOpen.set(false);
+      await this.load();
+      this.toasts.show(`${c.title}: day 1 is your max test. Go!`);
+    } catch {
+      this.toasts.show('Could not start that challenge. Try again.', { tone: 'penalty' });
+    } finally {
+      this.creating.set(false);
     }
   }
 
@@ -144,6 +175,8 @@ export class ChallengesSectionComponent {
     this.lengthDays.set(30);
     this.habitPoints.set(10);
     this.bonusPoints.set(100);
+    this.formKind.set('EXERCISE');
+    this.exercise.set('PLANK');
     this.formOpen.set(true);
   }
 

@@ -190,7 +190,7 @@ public class FutureYouService {
             f.append("- Running: no runs\n");
         }
 
-        for (Habit h : habits.listActive(userId)) {
+        for (Habit h : habits.listVisible(userId)) {
             var streak = streaks.compute(h, from);
             long done = streak.doneDates().size();
             f.append(String.format(Locale.ROOT, "- Habit \"%s\": done %d of the last %d days, current streak %d, best %d%n",

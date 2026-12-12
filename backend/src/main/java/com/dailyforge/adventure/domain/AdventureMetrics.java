@@ -108,17 +108,25 @@ public class AdventureMetrics {
                 .count();
     }
 
-    /** Incline treadmill walk minutes turned into metres, plus metres logged by hand. */
+    /**
+     * Metres climbed on the treadmill plus metres logged by hand. A set with incline and
+     * distance climbs exactly that (distance x incline); without them, an exercise named
+     * "incline" falls back to the minutes estimate.
+     */
     public int climbMetres(UUID userId, LocalDate from, LocalDate to) {
         if (from.isAfter(to)) return 0;
-        Long seconds = jdbc.queryForObject(
-                "SELECT COALESCE(SUM(s.reps), 0) FROM workout_set s JOIN workout_session sess ON sess.id = s.session_id "
+        Number treadmill = jdbc.queryForObject(
+                "SELECT COALESCE(SUM(CASE WHEN s.incline_pct IS NOT NULL AND s.distance_km IS NOT NULL "
+                        + "THEN s.distance_km * 10 * s.incline_pct "
+                        + "WHEN LOWER(e.name) LIKE '%incline%' THEN s.reps * " + CLIMB_METRES_PER_MINUTE + " / 60.0 ELSE 0 END), 0) "
+                        + "FROM workout_set s JOIN workout_session sess ON sess.id = s.session_id "
                         + "JOIN exercise e ON e.id = s.exercise_id WHERE sess.user_id = ? AND s.deleted_at IS NULL "
-                        + "AND sess.occurred_on BETWEEN ? AND ? AND LOWER(e.name) LIKE '%incline%' AND e.kind = 'CARDIO'",
-                Long.class, userId, Date.valueOf(from), Date.valueOf(to));
+                        + "AND sess.occurred_on BETWEEN ? AND ? AND e.kind = 'CARDIO' "
+                        + "AND (LOWER(e.name) LIKE '%incline%' OR LOWER(e.name) LIKE '%treadmill%')",
+                Number.class, userId, Date.valueOf(from), Date.valueOf(to));
         Long manual = jdbc.queryForObject("SELECT COALESCE(SUM(metres), 0) FROM climb_log WHERE user_id = ? AND occurred_on BETWEEN ? AND ?",
                 Long.class, userId, Date.valueOf(from), Date.valueOf(to));
-        long fromTreadmill = (seconds == null ? 0 : seconds) * CLIMB_METRES_PER_MINUTE / 60;
+        long fromTreadmill = treadmill == null ? 0 : (long) Math.floor(treadmill.doubleValue());
         return (int) (fromTreadmill + (manual == null ? 0 : manual));
     }
 

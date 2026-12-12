@@ -53,7 +53,7 @@ public class HabitBoardService {
         LocalDate today = dayService.today(zone);
 
         List<Habit> active =
-                habits.listActive(userId).stream().filter(habit -> habit.isScheduledOn(date)).toList();
+                habits.listVisible(userId).stream().filter(habit -> habit.isScheduledOn(date)).toList();
 
         List<HabitBoardEntry> entries = new ArrayList<>();
         List<HintCandidate> hintCandidates = new ArrayList<>();

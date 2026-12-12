@@ -25,7 +25,8 @@ public enum ExerciseMeasure {
     public int maxPerSet(int maxReps) {
         return switch (this) {
             case REPS -> maxReps;
-            case TIME -> 3600;
+            // Four hours: a long treadmill walk or bike ride, not only a plank.
+            case TIME -> 14400;
             case DISTANCE -> 5000;
         };
     }

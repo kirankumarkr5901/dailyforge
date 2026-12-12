@@ -65,6 +65,10 @@ public class Habit {
     @Column(name = "archived_at")
     private Instant archivedAt;
 
+    /** A habit owned by an exercise challenge: ticked only from the challenge, so kept off the board. */
+    @Column(name = "hidden", nullable = false)
+    private boolean hidden;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -218,4 +222,12 @@ public class Habit {
         return version;
     }
 
+
+    public boolean isHidden() {
+        return hidden;
+    }
+
+    public void setHidden(boolean hidden) {
+        this.hidden = hidden;
+    }
 }

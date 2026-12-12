@@ -38,7 +38,8 @@ public class PointCostsService {
             new Editable("BUCKET_DONE", "points", "Bucket list item", "pts", 0, 1000),
             new Editable("EVENT_DONE", "points", "Seasonal event finished", "pts", 0, 5000),
             new Editable("PREDICT_WEEK", "exactPoints", "Week predicted spot on", "pts", 0, 1000),
-            new Editable("PREDICT_WEEK", "closePoints", "Week predicted closely", "pts", 0, 1000));
+            new Editable("PREDICT_WEEK", "closePoints", "Week predicted closely", "pts", 0, 1000),
+            new Editable("EXERCISE_CHALLENGE", "finishPoints", "30-day exercise challenge finished", "pts", 0, 5000));
 
     private final JdbcTemplate jdbc;
     private final PointsRuleConfigService rules;
