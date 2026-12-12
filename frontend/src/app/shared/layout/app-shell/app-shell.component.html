@@ -1,15 +1,16 @@
 <div class="shell">
   <header class="shell__header">
     <div class="shell__header-inner">
-      <a class="shell__wordmark" routerLink="/home" (click)="eggs.tapLogo()">DailyForge</a>
+      <div class="shell__brand">
+        <a class="shell__wordmark" routerLink="/home" (click)="eggs.tapLogo()">DailyForge</a>
+        <df-ember-flame />
+      </div>
 
       <div class="shell__header-right">
         <df-score-pill [total]="points.total()" />
 
         @if (session.isResolved()) {
-          @if (session.isAuthenticated()) {
-            <span class="shell__who">{{ session.displayName() }}</span>
-          } @else {
+          @if (!session.isAuthenticated()) {
             <button type="button" class="shell__signin" (click)="signIn()">
               {{ 'auth.signIn' | t }}
             </button>

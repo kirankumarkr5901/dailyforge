@@ -1,6 +1,9 @@
 @if (projection(); as p) {
   <df-card class="future">
-    <p class="future__eyebrow">Future you · 90 days at this pace</p>
+    <div class="future__top">
+      <p class="future__eyebrow">Future you · 90 days at this pace</p>
+      <df-collapse-toggle />
+    </div>
     <h2 class="future__headline">{{ p.headline }}</h2>
     @if (p.lines.length > 0) {
       <ul class="future__lines">

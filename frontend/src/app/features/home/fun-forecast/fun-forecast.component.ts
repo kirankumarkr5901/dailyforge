@@ -5,6 +5,7 @@ import { FunApi } from '../../../core/fun/fun.api';
 import { Forecast } from '../../../core/fun/fun.types';
 import { formatLong } from '../../../core/time/logical-date';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
+import { CollapseToggleComponent } from '../home-collapsible/collapse-toggle.component';
 
 /**
  * Strength forecast (fun idea 3): when each main lift's one-rep max reaches its next
@@ -12,12 +13,15 @@ import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
  */
 @Component({
   selector: 'df-fun-forecast',
-  imports: [DfCardComponent],
+  imports: [DfCardComponent, CollapseToggleComponent],
   template: `
     @if (forecast(); as f) {
       @if (f.lifts.length > 0) {
         <df-card>
-          <h2 class="fc__title">Strength forecast</h2>
+          <div class="fc__top">
+            <h2 class="fc__title">Strength forecast</h2>
+            <df-collapse-toggle />
+          </div>
           <ul class="fc__list">
             @for (l of f.lifts; track l.lift) {
               <li class="fc__row">
@@ -40,7 +44,8 @@ import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
   `,
   styles: `
     :host { display: block; }
-    .fc__title { margin: 0 0 var(--space-2); font-size: var(--text-base); }
+    .fc__top { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
+    .fc__title { margin: 0; font-size: var(--text-base); }
     .fc__list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
     .fc__row { display: grid; gap: 2px; }
     .fc__lift { font-weight: 600; }

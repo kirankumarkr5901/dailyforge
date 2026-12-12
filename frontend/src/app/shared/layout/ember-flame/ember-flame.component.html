@@ -1,0 +1,30 @@
+@if (ember(); as e) {
+  <button
+    type="button"
+    class="flame"
+    [style.--glow]="heat()"
+    [attr.data-mood]="mood().name"
+    [attr.aria-label]="'Forge: ' + mood().name + ', ' + e.activeDays + ' of the last 7 days'"
+    (click)="open.set(true)"
+  >
+    <span class="flame__halo" aria-hidden="true"></span>
+    <svg class="flame__svg" viewBox="0 0 48 64" aria-hidden="true">
+      <path
+        class="flame__outer"
+        d="M24 2c4 10 16 18 16 34a16 16 0 0 1-32 0c0-8 4-13 8-17 0 6 3 9 6 10-2-9 0-19 2-27z"
+      />
+      <path class="flame__inner" d="M24 30c2 5 8 9 8 16a8 8 0 0 1-16 0c0-5 4-8 5-11 1 3 2 4 3 5 0-4 0-7 0-10z" />
+    </svg>
+  </button>
+
+  <df-sheet [open]="open()" (openChange)="open.set($event)" heading="Your forge">
+    <div class="flame-sheet" [style.--glow]="heat()" [attr.data-mood]="mood().name">
+      <p class="flame-sheet__mood">{{ mood().name }}</p>
+      <p class="flame-sheet__line">{{ mood().line }}</p>
+      <p class="flame-sheet__meta">
+        {{ e.activeDays }} of the last 7 days · today {{ e.todayActive ? 'lit' : 'not yet' }}
+      </p>
+      <p class="flame-sheet__how">Any day something earns points counts. Six or seven days keeps it blazing.</p>
+    </div>
+  </df-sheet>
+}
