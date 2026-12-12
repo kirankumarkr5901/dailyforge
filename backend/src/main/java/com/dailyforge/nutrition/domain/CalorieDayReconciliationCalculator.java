@@ -1,6 +1,5 @@
 package com.dailyforge.nutrition.domain;
 
-import com.dailyforge.common.time.DayService;
 import com.dailyforge.identity.domain.IdentityService;
 import com.dailyforge.nutrition.repo.NutritionSettingsRepository;
 import com.dailyforge.nutrition.repo.ProteinLogRepository;
@@ -35,7 +34,6 @@ public class CalorieDayReconciliationCalculator implements ReconciliationCalcula
     private final ProteinLogRepository logs;
     private final NutritionSettingsRepository settings;
     private final PointsRuleConfigService ruleConfigs;
-    private final DayService dayService;
     private final IdentityService identity;
     private final DietBreakBudget dietBreaks;
     private final TargetHistoryService targetHistory;
@@ -44,7 +42,6 @@ public class CalorieDayReconciliationCalculator implements ReconciliationCalcula
             ProteinLogRepository logs,
             NutritionSettingsRepository settings,
             PointsRuleConfigService ruleConfigs,
-            DayService dayService,
             IdentityService identity,
             DietBreakBudget dietBreaks,
             TargetHistoryService targetHistory) {
@@ -53,7 +50,6 @@ public class CalorieDayReconciliationCalculator implements ReconciliationCalcula
         this.logs = logs;
         this.settings = settings;
         this.ruleConfigs = ruleConfigs;
-        this.dayService = dayService;
         this.identity = identity;
     }
 
@@ -75,7 +71,7 @@ public class CalorieDayReconciliationCalculator implements ReconciliationCalcula
     public List<DesiredEntry> desiredEntries(ReconcileScope.CalorieDay scope) {
         var config = ruleConfigs.getSystemDefault(RULE_CODE);
         int amount = config.enabled() ? config.getInt("points") : 0;
-        LocalDate today = dayService.today(dayService.zoneOf(identity.requireSettings(scope.userId()).getTimeZone()));
+        LocalDate today = identity.today(scope.userId());
         if (amount <= 0 || !scope.date().isBefore(today)) {
             return List.of();
         }

@@ -3,8 +3,11 @@ package com.dailyforge.identity.domain;
 import com.dailyforge.common.error.ApiException;
 import com.dailyforge.common.error.ErrorCode;
 import com.dailyforge.common.security.AccessTokenService;
+import com.dailyforge.common.time.DayService;
 import com.dailyforge.identity.repo.UserRepository;
 import com.dailyforge.identity.repo.UserSettingsRepository;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -33,6 +36,7 @@ public class IdentityService {
     private final AccessTokenService accessTokens;
     private final GoogleTokenVerifier googleVerifier;
     private final PasswordEncoder passwordEncoder;
+    private final DayService dayService;
 
     public IdentityService(
             UserRepository users,
@@ -40,7 +44,9 @@ public class IdentityService {
             RefreshTokenService refreshTokens,
             AccessTokenService accessTokens,
             GoogleTokenVerifier googleVerifier,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            DayService dayService) {
+        this.dayService = dayService;
         this.users = users;
         this.settings = settings;
         this.refreshTokens = refreshTokens;
@@ -151,6 +157,18 @@ public class IdentityService {
     @Transactional(readOnly = true)
     public UserSettings requireSettings(UUID userId) {
         return settings.findById(userId).orElseThrow(() -> ApiException.notFound("Those settings"));
+    }
+
+    /** The user's own time zone, from their settings: every "which day is it" starts here. */
+    @Transactional(readOnly = true)
+    public ZoneId zoneOf(UUID userId) {
+        return dayService.zoneOf(requireSettings(userId).getTimeZone());
+    }
+
+    /** Today, in the user's own time zone. */
+    @Transactional(readOnly = true)
+    public LocalDate today(UUID userId) {
+        return dayService.today(zoneOf(userId));
     }
 
     public boolean googleEnabled() {

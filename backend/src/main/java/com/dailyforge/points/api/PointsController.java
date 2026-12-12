@@ -1,7 +1,6 @@
 package com.dailyforge.points.api;
 
 import com.dailyforge.common.security.CurrentUser;
-import com.dailyforge.common.time.DayService;
 import com.dailyforge.identity.domain.IdentityService;
 import com.dailyforge.points.api.PointsDtos.LedgerEntryResponse;
 import com.dailyforge.points.api.PointsDtos.SnapshotResponse;
@@ -33,19 +32,16 @@ public class PointsController {
     private final PointsService points;
     private final PointsEntryRepository entries;
     private final IdentityService identity;
-    private final DayService dayService;
     private final CurrentUser currentUser;
 
     public PointsController(
             PointsService points,
             PointsEntryRepository entries,
             IdentityService identity,
-            DayService dayService,
             CurrentUser currentUser) {
         this.points = points;
         this.entries = entries;
         this.identity = identity;
-        this.dayService = dayService;
         this.currentUser = currentUser;
     }
 
@@ -97,6 +93,6 @@ public class PointsController {
     }
 
     private ZoneId zoneOf(UUID userId) {
-        return dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        return identity.zoneOf(userId);
     }
 }

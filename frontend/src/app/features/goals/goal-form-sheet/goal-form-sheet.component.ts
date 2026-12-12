@@ -1,9 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
-import { ApiError } from '../../../core/api/api.types';
 import { GoalApi } from '../../../core/goal/goal.api';
 import { Goal, GoalKind, GoalNutritionMetric, GoalPeriodType } from '../../../core/goal/goal.types';
 import { BodyApi } from '../../../core/body/body.api';
@@ -17,6 +15,7 @@ import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component
 import { DfStepperInputComponent } from '../../../shared/ui/df-stepper-input/df-stepper-input.component';
 import { DfSwitchComponent } from '../../../shared/ui/df-switch/df-switch.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
+import { errorMessage } from '../../../core/http/server-message';
 
 const KIND_OPTIONS: readonly DfSelectOption[] = [
   { value: 'HABIT_ADHERENCE', label: 'Habit streak' },
@@ -313,10 +312,6 @@ export class GoalFormSheetComponent {
   }
 
   private messageFor(error: unknown): string {
-    if (error instanceof HttpErrorResponse) {
-      const body = error.error as ApiError | null;
-      return body?.message ?? 'That did not save. Check your connection and try again.';
-    }
-    return 'That did not save. Check your connection and try again.';
+    return errorMessage(error);
   }
 }

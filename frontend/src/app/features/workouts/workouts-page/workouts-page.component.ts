@@ -20,10 +20,8 @@ import { AuthSheetService } from '../../../core/auth/auth-sheet.service';
 import { PendingActionService } from '../../../core/auth/pending-action.service';
 import { SessionStore } from '../../../core/auth/session.store';
 import { SyncStore } from '../../../core/sync/sync.store';
-import { HomeApi } from '../../../core/home/home.api';
 import { PointsStore } from '../../../core/points/points.store';
 import { Celebration, PointsCategory } from '../../../core/points/points.types';
-import { monthsAgoStart } from '../../../core/time/calendar-grid';
 import { LogicalDate } from '../../../core/time/logical-date';
 import { WorkoutsApi } from '../../../core/workouts/workouts.api';
 import {
@@ -32,8 +30,6 @@ import {
   ExerciseBoardEntry,
   SetWriteResponse,
   SkipReason,
-  WorkoutPlan,
-  WorkoutSession,
   WorkoutSet,
 } from '../../../core/workouts/workouts.types';
 import { SwapExerciseSheetComponent } from '../swap-exercise-sheet/swap-exercise-sheet.component';
@@ -79,72 +75,23 @@ import {
   WorkoutOutboxService,
   isOffline,
 } from '../../../core/workouts/workout-outbox.service';
-
-/** Where an exercise has got to today. */
-type ExerciseStatus = 'todo' | 'in-progress' | 'done';
-
-/**
- * Sets logged says the work started; only an explicit mark says it finished. No set
- * count can stand in for that — three sets is a full job for one lift and a warm-up for
- * another.
- */
-function statusOf(entry: ExerciseBoardEntry): ExerciseStatus {
-  if (entry.completedAt) {
-    return 'done';
-  }
-  return entry.sets.length > 0 ? 'in-progress' : 'todo';
-}
-
-/** A superset's second exercise moves up to sit right after its partner (within one list). */
-function keepPairsTogether(list: ExerciseBoardEntry[]): ExerciseBoardEntry[] {
-  const out: ExerciseBoardEntry[] = [];
-  const placed = new Set<string>();
-  for (const e of list) {
-    if (placed.has(e.exerciseId)) continue;
-    out.push(e);
-    placed.add(e.exerciseId);
-    const partner = e.supersetPartnerId ? list.find((p) => p.exerciseId === e.supersetPartnerId) : undefined;
-    if (partner && !placed.has(partner.exerciseId)) {
-      out.push(partner);
-      placed.add(partner.exerciseId);
-    }
-  }
-  return out;
-}
-
-/** In progress first, then what is left, then what is finished. */
-const RANK: Record<ExerciseStatus, number> = { 'in-progress': 0, todo: 1, done: 2 };
+import {
+  dayOptionsOf,
+  dayProgress,
+  filterByMuscle,
+  muscleGroupSections,
+  muscleGroupsOf,
+  sortByStatus,
+  statusSections,
+  timeEstimate,
+} from './workouts-board';
+import { WorkoutDayStore } from './workout-day.store';
 
 /**
  * The workout tracker (spec §8.3): a date, a plan day, and every exercise scheduled
  * for it as a log card. The board's own data decides everything shown — PRs, sets,
  * completion — this component only renders it and issues the writes.
  */
-/** Where a plan day picked by hand is remembered, for the date it was picked on. */
-const DAY_PICK_KEY = 'dailyforge.workout-day-pick';
-
-/** The warm-up before the first set: 8 minutes, as the plans ask. */
-const WARMUP_SECONDS = 8 * 60;
-/** Moving to the next station and setting it up, once per exercise. */
-const CHANGEOVER_SECONDS = 90;
-
-/**
- * How long one set takes to do: about 4 s a rep plus 10 s to get set, the held time for a
- * timed set, and twice that when the note says it's done per side, leg or arm.
- */
-function workSeconds(e: ExerciseBoardEntry): number {
-  const low = e.targetReps ?? 10;
-  const amount = e.targetRepsMax ? (low + e.targetRepsMax) / 2 : low;
-  const sides = /per (side|leg|arm)/i.test(e.notes ?? '') ? 2 : 1;
-  switch (e.measure) {
-    case 'TIME':
-      return amount * sides + 10;
-    case 'DISTANCE':
-      return 45;
-    default:
-      return Math.max(20, amount * 4) * sides + 10;
-  }
-}
 
 @Component({
   selector: 'df-workouts-page',
@@ -178,13 +125,15 @@ function workSeconds(e: ExerciseBoardEntry): number {
     SessionSummaryComponent,
     DfSheetComponent,
   ],
+  providers: [WorkoutDayStore],
   templateUrl: './workouts-page.component.html',
   styleUrl: './workouts-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorkoutsPageComponent {
+  /** The day being shown: plans, date, plan day and session, and how they load. */
+  private readonly day = inject(WorkoutDayStore);
   private readonly api = inject(WorkoutsApi);
-  private readonly homeApi = inject(HomeApi);
   private readonly points = inject(PointsStore);
   private readonly toasts = inject(ToastService);
   protected readonly restTimer = inject(RestTimerService);
@@ -203,9 +152,9 @@ export class WorkoutsPageComponent {
   /** Templates cannot call the global String() directly. */
   protected readonly String = String;
 
-  protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
-  protected readonly plans = signal<WorkoutPlan[]>([]);
+  protected readonly loading = this.day.loading;
+  protected readonly error = this.day.error;
+  protected readonly plans = this.day.plans;
   protected readonly targetsContext = signal<TargetsContext | null>(null);
   private readonly outbox = inject(WorkoutOutboxService);
 
@@ -320,11 +269,11 @@ export class WorkoutsPageComponent {
         : `No signal. ${count} sets saved on this phone; they send when you are back online.`,
     );
   }
-  protected readonly todayDate = signal<LogicalDate | null>(null);
-  protected readonly viewedDate = signal<LogicalDate | null>(null);
-  protected readonly selectedPlanId = signal<string | null>(null);
-  protected readonly selectedDayIndex = signal<number>(1);
-  protected readonly workoutSession = signal<WorkoutSession | null>(null);
+  protected readonly todayDate = this.day.todayDate;
+  protected readonly viewedDate = this.day.viewedDate;
+  protected readonly selectedPlanId = this.day.selectedPlanId;
+  protected readonly selectedDayIndex = this.day.selectedDayIndex;
+  protected readonly workoutSession = this.day.workoutSession;
   /** Lifts on today's board with no gain in 4 weeks; two or more offer a deload week. */
   protected readonly stalledNames = computed(() =>
     (this.workoutSession()?.exercises ?? []).filter((e) => e.stalled).map((e) => e.name),
@@ -357,22 +306,9 @@ export class WorkoutsPageComponent {
   /** null means "every muscle group" — the default, unfiltered view. */
   protected readonly muscleFilter = signal<string | null>(null);
 
-  protected readonly selectedPlan = computed(
-    () => this.plans().find((p) => p.id === this.selectedPlanId()) ?? null,
-  );
+  protected readonly selectedPlan = this.day.selectedPlan;
 
-  protected readonly dayOptions = computed<readonly DfSelectOption[]>(() => {
-    const plan = this.selectedPlan();
-    if (!plan) {
-      return [];
-    }
-    // Spare (day 0) last (owner request): the plan's extras, logged like any day but
-    // never a plan day, so it doesn't move the rotation.
-    return [
-      ...plan.dayLabels.map((label, i) => ({ value: String(i + 1), label })),
-      { value: '0', label: 'Spare' },
-    ];
-  });
+  protected readonly dayOptions = computed<readonly DfSelectOption[]>(() => dayOptionsOf(this.selectedPlan()));
 
   protected readonly planOptions = computed<readonly DfSelectOption[]>(() =>
     this.plans().map((p) => ({ value: p.id, label: p.name })),
@@ -383,14 +319,7 @@ export class WorkoutsPageComponent {
    * exercise scheduled. Counted per exercise rather than per set because the plan names
    * exercises, not set totals — "4 of 6 exercises" is a fact, "12 of ? sets" is not.
    */
-  protected readonly dayProgress = computed(() => {
-    const exercises = this.workoutSession()?.exercises ?? [];
-    // Finished, not merely started: the bar answers "how much of today is behind me",
-    // and an exercise you are one set into is not behind you.
-    const done = exercises.filter((e) => statusOf(e) === 'done').length;
-    const percent = exercises.length ? (done / exercises.length) * 100 : 0;
-    return { done, total: exercises.length, percent, percentLabel: `${Math.round(percent)}%` };
-  });
+  protected readonly dayProgress = computed(() => dayProgress(this.workoutSession()?.exercises ?? []));
 
   /**
    * How long the day's lifting takes, the Cut Block way: each set is about 40 seconds of
@@ -398,37 +327,15 @@ export class WorkoutsPageComponent {
    * no target sets counts as 3. "Left" counts only the sets not yet logged on exercises
    * not yet finished, and "done by" appears only while looking at today.
    */
-  protected readonly timeEstimate = computed(() => {
-    const exercises = this.workoutSession()?.exercises ?? [];
-    if (exercises.length === 0) {
-      return null;
-    }
-    const defaultRest = this.restTimer.defaultSeconds();
-    const rest = (e: ExerciseBoardEntry) =>
-      typeof e.restSeconds === 'number' ? e.restSeconds : defaultRest;
-    const planned = (e: ExerciseBoardEntry) => e.targetSets ?? 3;
-    // The whole session, not just the rests (owner request): each set's own time, the rests
-    // between sets, changing stations after each exercise, and the warm-up once.
-    const exerciseSeconds = (e: ExerciseBoardEntry, sets: number) =>
-      sets <= 0 ? 0 : sets * workSeconds(e) + (sets - 1) * rest(e) + CHANGEOVER_SECONDS;
-    const started = exercises.some((e) => e.sets.length > 0 || e.completedAt);
-    const total =
-      WARMUP_SECONDS + exercises.reduce((sum, e) => sum + exerciseSeconds(e, planned(e)), 0);
-    const left =
-      (started ? 0 : WARMUP_SECONDS) +
-      exercises
-        .filter((e) => !e.completedAt)
-        .reduce((sum, e) => sum + exerciseSeconds(e, Math.max(0, planned(e) - e.sets.length)), 0);
-    const minutes = (s: number) => Math.max(1, Math.round(s / 60));
-    let doneBy: string | null = null;
-    if (left > 0 && this.viewedDate() !== null && this.viewedDate() === this.todayDate()) {
-      const end = new Date(Date.now() + left * 1000);
-      doneBy = end.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    }
-    return { totalMinutes: minutes(total), leftMinutes: left > 0 ? minutes(left) : 0, doneBy };
-  });
+  protected readonly timeEstimate = computed(() =>
+    timeEstimate(
+      this.workoutSession()?.exercises ?? [],
+      this.restTimer.defaultSeconds(),
+      this.viewedDate() !== null && this.viewedDate() === this.todayDate(),
+      Date.now(),
+    ),
+  );
 
-  /** Unfinished cards first, done ones sink to the bottom (spec §8.3). */
   /**
    * The order the board is worked through: what you are in the middle of, then what is
    * left, then what is finished (owner request).
@@ -438,46 +345,19 @@ export class WorkoutsPageComponent {
    * exactly the wrong end. In progress now rises to the top and stays there until you
    * say you are done with it.
    */
-  protected readonly sortedExercises = computed<ExerciseBoardEntry[]>(() => {
-    const exercises = this.workoutSession()?.exercises ?? [];
-    return [...exercises].sort((a, b) => RANK[statusOf(a)] - RANK[statusOf(b)]);
-  });
+  protected readonly sortedExercises = computed<ExerciseBoardEntry[]>(() => sortByStatus(this.workoutSession()?.exercises ?? []));
 
   /** The three buckets, in working order, each dropped when it holds nothing. */
-  protected readonly statusSections = computed<
-    { status: ExerciseStatus; label: string; exercises: ExerciseBoardEntry[] }[]
-  >(() => {
-    const filtered = this.filteredExercises();
-    return [
-      { status: 'in-progress' as const, label: 'In progress' },
-      { status: 'todo' as const, label: 'To do' },
-      { status: 'done' as const, label: 'Completed' },
-    ]
-      .map((section) => ({
-        ...section,
-        exercises: keepPairsTogether(filtered.filter((e) => statusOf(e) === section.status)),
-      }))
-      .filter((section) => section.exercises.length > 0);
-  });
+  protected readonly statusSections = computed(() => statusSections(this.filteredExercises()));
 
   /** Every muscle group any exercise on today's board targets, for the filter chips —
    * membership, not just an exercise's primary (grouping) group, so filtering by
    * "triceps" still finds a chest-primary exercise that also works triceps. */
-  protected readonly availableMuscleGroups = computed<string[]>(() => {
-    const groups = new Set<string>();
-    for (const entry of this.sortedExercises()) {
-      for (const group of entry.muscleGroups) {
-        groups.add(group);
-      }
-    }
-    return [...groups].sort();
-  });
+  protected readonly availableMuscleGroups = computed<string[]>(() => muscleGroupsOf(this.sortedExercises()));
 
-  protected readonly filteredExercises = computed<ExerciseBoardEntry[]>(() => {
-    const filter = this.muscleFilter();
-    const exercises = this.sortedExercises();
-    return filter ? exercises.filter((entry) => entry.muscleGroups.includes(filter)) : exercises;
-  });
+  protected readonly filteredExercises = computed<ExerciseBoardEntry[]>(() =>
+    filterByMuscle(this.sortedExercises(), this.muscleFilter()),
+  );
 
   /** Grouped by primary muscle group (spec §11's "exercises grouped by muscle group,
    * each as a log card") — an exercise with several targets groups under its first one,
@@ -485,26 +365,7 @@ export class WorkoutsPageComponent {
    * exercises (no muscle data at all) land in a trailing "Other" section instead of
    * scattering wherever they first appear. Done-sinks-to-bottom is preserved within
    * each group, since the grouping only buckets the already-sorted list. */
-  protected readonly muscleGroupSections = computed<
-    { group: string; exercises: ExerciseBoardEntry[] }[]
-  >(() => {
-    const order: string[] = [];
-    const buckets = new Map<string, ExerciseBoardEntry[]>();
-    for (const entry of this.filteredExercises()) {
-      const group = entry.muscleGroups[0] ?? 'Other';
-      if (!buckets.has(group)) {
-        buckets.set(group, []);
-        order.push(group);
-      }
-      buckets.get(group)!.push(entry);
-    }
-    const otherIndex = order.indexOf('Other');
-    if (otherIndex !== -1 && otherIndex !== order.length - 1) {
-      order.splice(otherIndex, 1);
-      order.push('Other');
-    }
-    return order.map((group) => ({ group, exercises: buckets.get(group)! }));
-  });
+  protected readonly muscleGroupSections = computed(() => muscleGroupSections(this.filteredExercises()));
 
   protected setMuscleFilter(group: string | null): void {
     this.muscleFilter.set(group);
@@ -514,31 +375,12 @@ export class WorkoutsPageComponent {
    * "Workout calendar is not built in the workout page") — the same daily-summary data
    * the Home heatmap already reads, just filtered to hasWorkout and rendered as plain
    * marked/unmarked instead of the heatmap's multi-state colouring. */
-  protected readonly workoutDates = signal<ReadonlyMap<LogicalDate, number>>(new Map());
+  protected readonly workoutDates = this.day.workoutDates;
 
   /** Which day the history calendar has open, if any — its own sheet, not the page date. */
   protected readonly historyDay = signal<LogicalDate | null>(null);
   protected readonly workoutCategories: readonly PointsCategory[] = ['WORKOUT'];
 
-  private async loadWorkoutDates(today: LogicalDate): Promise<void> {
-    try {
-      const summaries = await firstValueFrom(
-        this.homeApi.heatmap(monthsAgoStart(today, 11), today),
-      );
-      // The day's workout points stand in for "how much was logged" — they scale with
-      // the sets actually done, and they are exactly what the day sheet then itemises,
-      // so the shade and the sheet can never tell different stories.
-      this.workoutDates.set(
-        new Map(
-          summaries
-            .filter((s) => s.hasWorkout)
-            .map((s) => [s.date, s.pointsByCategory.WORKOUT ?? 0]),
-        ),
-      );
-    } catch {
-      // The calendar just shows nothing marked; the rest of the page still works.
-    }
-  }
 
   protected openHistoryDay(date: LogicalDate): void {
     this.historyDay.set(date);
@@ -546,6 +388,26 @@ export class WorkoutsPageComponent {
 
   protected closeHistoryDay(): void {
     this.historyDay.set(null);
+  }
+
+  private loadAll(): Promise<void> {
+    return this.day.loadAll();
+  }
+
+  private refreshSession(date?: LogicalDate): Promise<void> {
+    return this.day.refreshSession(date);
+  }
+
+  private resolveDay(date?: LogicalDate): Promise<void> {
+    return this.day.resolveDay(date);
+  }
+
+  private saveDayPick(dayIndex: number): void {
+    this.day.saveDayPick(dayIndex);
+  }
+
+  protected setDeload(on: boolean): Promise<void> {
+    return this.day.setDeload(on);
   }
 
   constructor() {
@@ -578,106 +440,11 @@ export class WorkoutsPageComponent {
     this.outbox.flushed.pipe(takeUntilDestroyed()).subscribe(() => void this.refreshSession());
   }
 
-  private async loadAll(): Promise<void> {
-    this.loading.set(true);
-    this.error.set(null);
-    try {
-      const plans = await firstValueFrom(this.api.plans());
-      this.plans.set(plans);
-      const active = plans.find((p) => p.isActive) ?? plans[0] ?? null;
-      this.selectedPlanId.set(active?.id ?? null);
-      await this.resolveDay(this.viewedDate() ?? undefined);
-      await this.refreshSession();
-      if (this.todayDate()) {
-        void this.loadWorkoutDates(this.todayDate()!);
-      }
-    } catch {
-      this.error.set('Could not load your workouts. Check your connection and try again.');
-    } finally {
-      this.loading.set(false);
-    }
-  }
 
-  private async refreshSession(date?: LogicalDate): Promise<void> {
-    const plan = this.selectedPlan();
-    try {
-      const session = await firstValueFrom(
-        this.api.session(
-          date ?? this.viewedDate() ?? '',
-          plan?.id ?? null,
-          plan ? this.selectedDayIndex() : null,
-        ),
-      );
-      this.workoutSession.set(session);
-      if (this.todayDate() === null) {
-        this.todayDate.set(session.date);
-      }
-      this.viewedDate.set(session.date);
-    } catch {
-      this.toasts.show('Could not load this session. Check your connection.', { tone: 'penalty' });
-    }
-  }
 
-  /**
-   * Deload this week: every target on the board halves. The board is reloaded rather
-   * than patched, since the server owns the halving and the auto-complete that follows it.
-   */
-  protected async setDeload(on: boolean): Promise<void> {
-    const session = this.workoutSession();
-    if (!session) {
-      return;
-    }
-    this.workoutSession.set({ ...session, deload: on });
-    try {
-      await firstValueFrom(this.api.setDeload(session.date, on));
-      await this.refreshSession();
-    } catch {
-      this.workoutSession.set({ ...session, deload: !on });
-      this.toasts.show('That did not save. Check your connection and try again.');
-    }
-  }
 
-  /**
-   * Which plan day to show (owner request): a day picked by hand stays picked for that
-   * date; otherwise the server's suggestion, the day trained that date or the one after
-   * the last day trained. Rest days have no logs, so they never move it.
-   */
-  private async resolveDay(date?: LogicalDate): Promise<void> {
-    const plan = this.selectedPlan();
-    if (!plan) return;
-    try {
-      const suggestion = await firstValueFrom(this.api.suggestedDay(plan.id, date));
-      const pick = this.readDayPick();
-      const day =
-        pick && pick.planId === plan.id && pick.date === suggestion.date
-          ? pick.dayIndex
-          : suggestion.dayIndex;
-      // The Spare day (0) is only ever picked by hand, never suggested.
-      this.selectedDayIndex.set(day === 0 ? 0 : Math.min(Math.max(1, day), plan.dayCount));
-    } catch {
-      // No suggestion (offline): keep whatever day is showing.
-    }
-  }
 
-  private readDayPick(): { date: LogicalDate; planId: string; dayIndex: number } | null {
-    try {
-      const raw = localStorage.getItem(DAY_PICK_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  }
 
-  private saveDayPick(dayIndex: number): void {
-    const date = this.viewedDate();
-    const planId = this.selectedPlanId();
-    if (!date || !planId) return;
-    try {
-      localStorage.setItem(DAY_PICK_KEY, JSON.stringify({ date, planId, dayIndex }));
-    } catch {
-      // Storage blocked: the pick still holds for this visit.
-    }
-  }
 
   protected async changeDate(date: LogicalDate): Promise<void> {
     this.viewedDate.set(date);
@@ -1082,7 +849,7 @@ export class WorkoutsPageComponent {
     this.closeLogSheet();
     await this.refreshSession();
     if (this.todayDate()) {
-      void this.loadWorkoutDates(this.todayDate()!);
+      void this.day.loadWorkoutDates(this.todayDate()!);
     }
 
     // Between sets, each exercise rests for its own time when it has one. A set that

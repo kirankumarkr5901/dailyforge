@@ -215,6 +215,6 @@ public class StreakFreezeService {
     }
 
     private ZoneId zone(UUID userId) {
-        return dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        return identity.zoneOf(userId);
     }
 }

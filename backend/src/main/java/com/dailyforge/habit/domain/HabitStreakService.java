@@ -43,7 +43,7 @@ public class HabitStreakService {
 
     /** From {@code max(habit.activeFrom, from)} through the habit owner's local today. */
     public HabitStreakCalculator.Result compute(Habit habit, LocalDate from) {
-        ZoneId zone = dayService.zoneOf(identity.requireSettings(habit.getUserId()).getTimeZone());
+        ZoneId zone = identity.zoneOf(habit.getUserId());
         LocalDate today = dayService.today(zone);
         LocalDate start = from.isAfter(habit.getActiveFrom()) ? from : habit.getActiveFrom();
 

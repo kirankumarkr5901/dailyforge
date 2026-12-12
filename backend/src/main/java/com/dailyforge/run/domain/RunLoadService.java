@@ -1,6 +1,5 @@
 package com.dailyforge.run.domain;
 
-import com.dailyforge.common.time.DayService;
 import com.dailyforge.identity.domain.IdentityService;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -12,18 +11,16 @@ import org.springframework.transaction.annotation.Transactional;
 public class RunLoadService {
 
     private final RunService runs;
-    private final DayService dayService;
     private final IdentityService identity;
 
-    public RunLoadService(RunService runs, DayService dayService, IdentityService identity) {
+    public RunLoadService(RunService runs, IdentityService identity) {
         this.runs = runs;
-        this.dayService = dayService;
         this.identity = identity;
     }
 
     @Transactional(readOnly = true)
     public RunLoad.Load load(UUID userId) {
-        LocalDate today = dayService.today(dayService.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        LocalDate today = identity.today(userId);
         LocalDate from = RunLoad.mondayOf(today).minusWeeks(RunLoad.WEEKS - 1L);
         return RunLoad.compute(runs.list(userId, from, today.plusDays(6)), today);
     }

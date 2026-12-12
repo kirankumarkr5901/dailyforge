@@ -1,6 +1,5 @@
 package com.dailyforge.nutrition.domain;
 
-import com.dailyforge.common.time.DayService;
 import com.dailyforge.identity.domain.IdentityService;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -48,27 +47,24 @@ public class NutritionHistoryService {
     static final int MONTHS = 12;
 
     private final JdbcTemplate jdbc;
-    private final DayService dayService;
     private final IdentityService identity;
     private final ProteinService protein;
     private final TargetHistoryService targetHistory;
 
     public NutritionHistoryService(
             JdbcTemplate jdbc,
-            DayService dayService,
             IdentityService identity,
             ProteinService protein,
             TargetHistoryService targetHistory) {
         this.targetHistory = targetHistory;
         this.jdbc = jdbc;
-        this.dayService = dayService;
         this.identity = identity;
         this.protein = protein;
     }
 
     @Transactional
     public History history(UUID userId, Metric metric, Period period) {
-        LocalDate today = dayService.today(dayService.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        LocalDate today = identity.today(userId);
         LocalDate from = switch (period) {
             case DAY -> today.minusDays(DAYS - 1L);
             case WEEK -> mondayOf(today).minusWeeks(WEEKS - 1L);

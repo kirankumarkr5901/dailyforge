@@ -6,6 +6,7 @@ import { ChevronRight, Dices, LucideAngularModule, Mountain } from 'lucide-angul
 import { AdventureApi } from '../../../core/adventure/adventure.api';
 import { AdventureHomeCard } from '../../../core/adventure/adventure.types';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
+import { CollapseToggleComponent } from '../home-collapsible/collapse-toggle.component';
 
 /**
  * Home's one Adventure card (owner decision 2026-12-12): this weekend's dare while it can
@@ -13,10 +14,11 @@ import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
  */
 @Component({
   selector: 'df-adventure-home-card',
-  imports: [RouterLink, LucideAngularModule, DfCardComponent],
+  imports: [RouterLink, LucideAngularModule, DfCardComponent, CollapseToggleComponent],
   template: `
     @if (visible()) {
       <df-card class="ahc">
+        <df-collapse-toggle class="ahc__toggle" />
         <a class="ahc__link" routerLink="/adventure">
           @if (dareText(); as text) {
             <span class="ahc__row">
@@ -43,7 +45,9 @@ import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
   `,
   styles: `
     :host { display: block; }
-    .ahc__link { position: relative; display: grid; gap: var(--space-3); padding-right: var(--space-5);
+    .ahc { position: relative; }
+    .ahc__toggle { position: absolute; top: var(--space-1); right: var(--space-1); z-index: 1; margin: 0; }
+    .ahc__link { position: relative; display: grid; gap: var(--space-3); padding-right: var(--space-6);
       color: inherit; text-decoration: none; }
     .ahc__link:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 4px; }
     .ahc__row { display: flex; gap: var(--space-3); align-items: flex-start; }
@@ -51,7 +55,8 @@ import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
     .ahc__text { display: grid; gap: 2px; }
     .ahc__label { color: var(--ink-muted); font-size: var(--text-sm); }
     .ahc__main { font-weight: 600; }
-    .ahc__chev { position: absolute; top: 50%; right: 0; color: var(--ink-faint); transform: translateY(-50%); }
+    /* Bottom-right, clear of the collapse button in the top-right corner. */
+    .ahc__chev { position: absolute; right: 0; bottom: 0; color: var(--ink-faint); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

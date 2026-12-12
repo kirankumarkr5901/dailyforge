@@ -30,7 +30,7 @@ public class QuoteController {
     @GetMapping("/today")
     public QuoteResponse today() {
         UUID userId = currentUser.require();
-        var zone = dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        var zone = identity.zoneOf(userId);
         return QuoteResponse.of(quotes.forDate(userId, dayService.today(zone)));
     }
 }

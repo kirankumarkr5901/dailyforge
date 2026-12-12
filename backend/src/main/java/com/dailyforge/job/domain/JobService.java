@@ -181,7 +181,7 @@ public class JobService {
      */
     @Transactional(readOnly = true)
     public List<Referral> referrals(UUID userId) {
-        ZoneId zone = dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        ZoneId zone = identity.zoneOf(userId);
         LocalDate today = dayService.today(zone);
 
         return applications
@@ -334,7 +334,7 @@ public class JobService {
         Double avgDays = respondedWithTiming > 0 ? (double) totalDaysToFirstResponse / respondedWithTiming : null;
         double interviewsPerApplication = (double) totalInterviewEvents / apps.size();
 
-        var zone = dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        var zone = identity.zoneOf(userId);
         LocalDate today = dayService.today(zone);
         List<JobApplication> needsFollowUp = applications.findAllByUserIdAndNextFollowUpOnLessThanEqual(userId, today);
 

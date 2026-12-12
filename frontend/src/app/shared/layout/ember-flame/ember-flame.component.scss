@@ -1,0 +1,85 @@
+:host {
+  display: inline-flex;
+}
+
+/* A 40px tap target around a 20px flame, so it sits in the header without crowding it. */
+.flame {
+  --glow: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.flame:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* The halo grows and warms with the glow; a cold forge has none. */
+.flame__halo {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--heat-2) 0%, transparent 70%);
+  opacity: calc(var(--glow) * 0.5);
+  transform: scale(calc(0.6 + var(--glow) * 0.5));
+}
+
+.flame__svg {
+  position: relative;
+  width: 18px;
+  height: 24px;
+  transform-origin: 50% 100%;
+}
+
+.flame__outer {
+  fill: color-mix(in oklab, var(--heat-3) calc(var(--glow) * 100%), var(--ink-faint));
+}
+
+.flame__inner {
+  fill: color-mix(in oklab, var(--heat-1) calc(var(--glow) * 100%), var(--line));
+}
+
+/* Only a lit forge flickers. Reduced motion is handled globally in base.css. */
+.flame:not([data-mood='Cold']) .flame__svg {
+  animation: flame-flicker calc(1.6s - var(--glow) * 0.6s) ease-in-out infinite alternate;
+}
+
+@keyframes flame-flicker {
+  from {
+    transform: scale(1, 1) rotate(-1deg);
+  }
+  to {
+    transform: scale(1.05, 0.95) rotate(1.5deg);
+  }
+}
+
+.flame-sheet__mood {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 700;
+}
+
+.flame-sheet[data-mood='Blazing'] .flame-sheet__mood,
+.flame-sheet[data-mood='Glowing'] .flame-sheet__mood {
+  color: var(--heat-ink-2);
+}
+
+.flame-sheet__line,
+.flame-sheet__meta,
+.flame-sheet__how {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.flame-sheet__how {
+  margin-top: var(--space-3);
+}

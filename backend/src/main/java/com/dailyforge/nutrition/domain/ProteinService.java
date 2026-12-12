@@ -471,7 +471,7 @@ public class ProteinService {
     }
 
     private ZoneId zoneOf(UUID userId) {
-        return dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        return identity.zoneOf(userId);
     }
 
     private void requireEditableDate(UUID userId, LocalDate date) {

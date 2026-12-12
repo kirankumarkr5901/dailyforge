@@ -1,6 +1,5 @@
 package com.dailyforge.body.domain;
 
-import com.dailyforge.common.time.DayService;
 import com.dailyforge.identity.domain.IdentityService;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -75,20 +74,18 @@ public class EnergyService {
 
     private final JdbcTemplate jdbc;
     private final ScaleReadingService scale;
-    private final DayService days;
     private final IdentityService identity;
 
-    public EnergyService(JdbcTemplate jdbc, ScaleReadingService scale, DayService days, IdentityService identity) {
+    public EnergyService(JdbcTemplate jdbc, ScaleReadingService scale, IdentityService identity) {
         this.jdbc = jdbc;
         this.scale = scale;
-        this.days = days;
         this.identity = identity;
     }
 
     /** Null when there's no weight yet to work from. */
     @Transactional(readOnly = true)
     public Energy estimate(UUID userId) {
-        LocalDate today = days.today(days.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        LocalDate today = identity.today(userId);
         // Complete days only: today is still going.
         LocalDate to = today.minusDays(1);
         LocalDate from = today.minusDays(WINDOW_DAYS);

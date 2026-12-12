@@ -10,7 +10,6 @@ import com.dailyforge.points.domain.PointsRuleConfigService;
 import com.dailyforge.points.domain.ReconcileScope;
 import com.dailyforge.points.domain.ReconciliationCalculator;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -120,7 +119,7 @@ public class HabitReconciliationCalculator implements ReconciliationCalculator<R
     public Set<UUID> sourceIdsInScope(ReconcileScope.Habit scope) {
         Habit habit = habits.findById(scope.habitId()).orElseThrow(() -> ApiException.notFound("That habit"));
 
-        var zone = dayService.zoneOf(identity.requireSettings(habit.getUserId()).getTimeZone());
+        var zone = identity.zoneOf(habit.getUserId());
         LocalDate today = dayService.today(zone);
         LocalDate from = scope.fromDate().isAfter(habit.getActiveFrom()) ? scope.fromDate() : habit.getActiveFrom();
 

@@ -93,7 +93,7 @@ public class MobilityService {
                         today)
                 .isEmpty();
         if (already) {
-            return new Completion(board(userId), zeroResult(userId));
+            return new Completion(board(userId), points.nothing(userId));
         }
         UUID logId = UUID.randomUUID();
         jdbc.update(
@@ -107,7 +107,7 @@ public class MobilityService {
         var config = ruleConfigs.getSystemDefault(RULE_CODE);
         int amount = config.enabled() ? config.getInt("points") : 0;
         PointsResult paid = amount <= 0
-                ? zeroResult(userId)
+                ? points.nothing(userId)
                 : points.award(new AwardCommand(
                         userId,
                         today,
@@ -146,11 +146,7 @@ public class MobilityService {
         return dayService.today(zoneOf(userId));
     }
 
-    private PointsResult zeroResult(UUID userId) {
-        return new PointsResult(List.of(), 0, points.snapshot(userId, zoneOf(userId)).total(), List.of());
-    }
-
     private ZoneId zoneOf(UUID userId) {
-        return dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        return identity.zoneOf(userId);
     }
 }

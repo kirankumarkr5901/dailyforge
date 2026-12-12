@@ -56,7 +56,7 @@ public class PointsDebugController {
     @PostMapping("/award")
     public PointsEnvelope award(@Valid @RequestBody DebugAwardRequest request) {
         UUID userId = currentUser.require();
-        var zone = dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        var zone = identity.zoneOf(userId);
         var today = dayService.today(zone);
 
         PointsResult result =

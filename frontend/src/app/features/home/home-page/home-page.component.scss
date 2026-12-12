@@ -4,17 +4,31 @@
   font-size: var(--text-sm);
 }
 
-/* `display: contents` below the desktop breakpoint means this wrapper does not exist
- * as a box at all — its children lay out exactly as if they were direct children of
- * the page, the same single mobile column as before. Only at desktop width does it
- * become an actual two-column grid. */
+/* Phone first: one column, one even gap between cards. The two column wrappers are
+ * `display: contents`, so every card is a direct item of this column and its `--o`
+ * (set in the template) places it, letting side-column cards like water and steps sit
+ * between main-column ones. A card that renders nothing today is taken out entirely,
+ * so it leaves no doubled gap. At desktop width it becomes a two-column grid. */
 .home-page__grid {
-  display: contents;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
 }
 
 .home-page__col-main,
 .home-page__col-side {
   display: contents;
+}
+
+.home-page__col-main > *,
+.home-page__col-side > * {
+  order: var(--o, 99);
+}
+
+.home-page__col-main > :empty,
+.home-page__col-side > :empty {
+  display: none;
 }
 
 @media (min-width: 1024px) {
@@ -33,13 +47,6 @@
     gap: var(--space-4);
   }
 
-  .home-page__quote,
-  .home-page__score,
-  .home-page__goals,
-  .home-page__heatmap-card {
-    margin-bottom: 0;
-  }
-
   .home-page__col-side {
     position: sticky;
     top: calc(var(--header-height) + var(--safe-top) + var(--space-4));
@@ -50,13 +57,32 @@
  * small grey italics in a flat card (owner feedback: the quote should be highlighted).
  * It gets weight from typography and a steel accent rather than colour: the quote is
  * not something the user earned, and warm tone in this system means earned (spec §9). */
+/* The accent is an inset bar rather than a left border, which curved oddly along the
+ * card's rounded corners on a phone. */
 .home-page__quote {
   position: relative;
   overflow: hidden;
-  margin-bottom: var(--space-4);
   padding-left: var(--space-5);
   background: linear-gradient(135deg, var(--surface-raised), var(--surface-sunken));
-  border-left: 3px solid var(--ink);
+}
+
+.home-page__quote::before {
+  content: '';
+  position: absolute;
+  top: var(--space-3);
+  bottom: var(--space-3);
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--ink);
+}
+
+.home-page__quote-toggle {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  z-index: 1;
+  margin: 0;
 }
 
 /* An oversized glyph sunk into the corner as texture, not as an icon to read. */
@@ -73,6 +99,7 @@
 .home-page__quote-text {
   position: relative;
   margin: 0 0 var(--space-2);
+  padding-right: var(--space-6);
   color: var(--ink);
   font-size: var(--text-lg);
   font-style: italic;
@@ -89,10 +116,6 @@
   font-weight: 600;
   letter-spacing: var(--tracking-tight);
   text-transform: uppercase;
-}
-
-.home-page__score {
-  margin-bottom: var(--space-4);
 }
 
 .home-page__score-periods {
@@ -190,14 +213,6 @@
   font-size: var(--text-sm);
 }
 
-.home-page__heatmap-card {
-  margin-bottom: var(--space-4);
-}
-
-.home-page__goals {
-  margin-bottom: var(--space-4);
-}
-
 .home-page__goal-list {
   display: flex;
   flex-direction: column;
@@ -285,21 +300,6 @@
 .home-page__log-entry--reversed {
   color: var(--ink-faint);
   text-decoration: line-through;
-}
-
-.home-page__volume {
-  display: block;
-  margin-top: var(--space-4);
-}
-
-.home-page__review:not(:empty) {
-  display: block;
-  margin-bottom: var(--space-4);
-}
-
-.home-page__water {
-  display: block;
-  margin-bottom: var(--space-4);
 }
 
 /* Phone first: the two guest buttons side by side, the demo first. */

@@ -81,7 +81,7 @@ public class HabitController {
 
         // "today" for a brand-new habit's activeFrom must be the owner's own local date
         // (non-negotiable #5) — never the server's or a client-supplied one.
-        var zone = dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        var zone = identity.zoneOf(userId);
         LocalDate today = dayService.today(zone);
 
         Habit habit =
@@ -149,7 +149,7 @@ public class HabitController {
     @GetMapping("/habits/board")
     public BoardResponse getBoard(@RequestParam(required = false) LocalDate date) {
         UUID userId = currentUser.require();
-        LocalDate resolved = date != null ? date : dayService.today(dayService.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        LocalDate resolved = date != null ? date : identity.today(userId);
         return BoardResponse.of(board.board(userId, resolved));
     }
 

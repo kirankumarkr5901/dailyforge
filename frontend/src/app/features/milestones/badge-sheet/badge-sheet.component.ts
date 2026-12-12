@@ -7,17 +7,16 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { LucideAngularModule } from 'lucide-angular';
 
-import { ApiError } from '../../../core/api/api.types';
 import { MilestoneApi } from '../../../core/milestone/milestone.api';
 import { Badge } from '../../../core/milestone/badge.types';
 import { LogicalDate } from '../../../core/time/logical-date';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
 import { badgeIcon, badgeProgressLabel, badgeProgressPercent, badgeTitle } from '../badge-display';
+import { errorMessage } from '../../../core/http/server-message';
 
 /**
  * What a badge is, what it takes, and the one action it has.
@@ -106,12 +105,6 @@ export class BadgeSheetComponent {
   }
 
   private messageFor(error: unknown): string {
-    if (error instanceof HttpErrorResponse) {
-      const body = error.error as ApiError | null;
-      if (body?.message) {
-        return body.message;
-      }
-    }
-    return 'Could not claim that badge. Check your connection and try again.';
+    return errorMessage(error, 'Could not claim that badge. Check your connection and try again.');
   }
 }

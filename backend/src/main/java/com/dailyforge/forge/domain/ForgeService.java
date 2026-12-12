@@ -2,7 +2,6 @@ package com.dailyforge.forge.domain;
 
 import com.dailyforge.common.error.ApiException;
 import com.dailyforge.common.error.ErrorCode;
-import com.dailyforge.common.time.DayService;
 import com.dailyforge.forge.domain.ForgeProgressCalculator.Progress;
 import com.dailyforge.forge.domain.ForgeProgressCalculator.QuestFact;
 import com.dailyforge.forge.repo.ForgeProgramRepository;
@@ -45,7 +44,6 @@ public class ForgeService {
     private final ForgeQuestTemplateRepository templates;
     private final ForgeSettingsProvider settingsProvider;
     private final PointsService points;
-    private final DayService dayService;
     private final IdentityService identity;
     private final ObjectMapper objectMapper;
     private final ForgeAiPlanner ai;
@@ -65,7 +63,6 @@ public class ForgeService {
             ForgeQuestTemplateRepository templates,
             ForgeSettingsProvider settingsProvider,
             PointsService points,
-            DayService dayService,
             IdentityService identity,
             ObjectMapper objectMapper,
             ForgeAiPlanner ai,
@@ -79,7 +76,6 @@ public class ForgeService {
         this.templates = templates;
         this.settingsProvider = settingsProvider;
         this.points = points;
-        this.dayService = dayService;
         this.identity = identity;
         this.objectMapper = objectMapper;
         this.ai = ai;
@@ -597,7 +593,7 @@ public class ForgeService {
     }
 
     private LocalDate todayFor(UUID userId) {
-        return dayService.today(dayService.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        return identity.today(userId);
     }
 
     private static ApiException alreadyRunning() {

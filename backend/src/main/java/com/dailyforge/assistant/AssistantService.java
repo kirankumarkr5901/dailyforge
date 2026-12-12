@@ -10,7 +10,6 @@ import com.dailyforge.ai.GeminiClient;
 import com.dailyforge.body.domain.BodyMetric;
 import com.dailyforge.body.domain.BodyMetricService;
 import com.dailyforge.common.error.ApiException;
-import com.dailyforge.common.time.DayService;
 import com.dailyforge.goal.domain.Goal;
 import com.dailyforge.goal.domain.GoalService;
 import com.dailyforge.goal.domain.GoalStatus;
@@ -84,7 +83,6 @@ public class AssistantService {
     public record Reply(String answer, List<Action> actions) {}
 
     private final GeminiClient gemini;
-    private final DayService dayService;
     private final IdentityService identity;
     private final ProteinService protein;
     private final WorkoutSetRepository sets;
@@ -100,7 +98,6 @@ public class AssistantService {
 
     public AssistantService(
             GeminiClient gemini,
-            DayService dayService,
             IdentityService identity,
             ProteinService protein,
             WorkoutSetRepository sets,
@@ -114,7 +111,6 @@ public class AssistantService {
             BodyMetricService body,
             GoalService goals) {
         this.gemini = gemini;
-        this.dayService = dayService;
         this.identity = identity;
         this.protein = protein;
         this.sets = sets;
@@ -130,7 +126,7 @@ public class AssistantService {
     }
 
     private LocalDate today(UUID userId) {
-        return dayService.today(dayService.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        return identity.today(userId);
     }
 
     // ------------------------------------------------------------------ ask

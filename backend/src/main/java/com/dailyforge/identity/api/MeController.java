@@ -70,7 +70,7 @@ public class MeController {
     @GetMapping("/today")
     public java.util.Map<String, java.time.LocalDate> today() {
         UUID userId = currentUser.require();
-        var zone = dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        var zone = identity.zoneOf(userId);
         return java.util.Map.of("date", dayService.today(zone));
     }
 

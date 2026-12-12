@@ -7,6 +7,7 @@ import { AuthSheetService } from '../../../core/auth/auth-sheet.service';
 import { SessionStore } from '../../../core/auth/session.store';
 import { TPipe } from '../../../core/i18n/i18n.service';
 import { PointsStore } from '../../../core/points/points.store';
+import { EmberFlameComponent } from '../ember-flame/ember-flame.component';
 import { DfScorePillComponent } from '../../ui/df-score-pill/df-score-pill.component';
 import { NAV_ITEMS, PRIMARY_NAV } from './nav-items';
 import { EasterEggService, EasterEggsComponent } from '../easter-eggs/easter-eggs.component';
@@ -33,6 +34,7 @@ import { EasterEggService, EasterEggsComponent } from '../easter-eggs/easter-egg
     TPipe,
     DfScorePillComponent,
     AssistantComponent,
+    EmberFlameComponent,
   ],
   templateUrl: './app-shell.component.html',
   styleUrl: './app-shell.component.scss',

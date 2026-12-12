@@ -1,7 +1,6 @@
 package com.dailyforge.insight.domain;
 
 import com.dailyforge.body.domain.BodyMetricService;
-import com.dailyforge.common.time.DayService;
 import com.dailyforge.habit.domain.HabitLogService;
 import com.dailyforge.identity.domain.IdentityService;
 import com.dailyforge.nutrition.domain.NutritionSettings;
@@ -36,7 +35,6 @@ public class WeekReviewService {
     private final NutritionSettingsRepository nutritionSettings;
     private final BodyMetricService body;
     private final DailySummaryService summaries;
-    private final DayService dayService;
     private final IdentityService identity;
 
     private final com.dailyforge.nutrition.domain.DietBreakBudget dietBreaks;
@@ -51,7 +49,6 @@ public class WeekReviewService {
             NutritionSettingsRepository nutritionSettings,
             BodyMetricService body,
             DailySummaryService summaries,
-            DayService dayService,
             IdentityService identity,
             com.dailyforge.nutrition.domain.DietBreakBudget dietBreaks,
             com.dailyforge.nutrition.domain.TargetHistoryService targetHistory) {
@@ -64,7 +61,6 @@ public class WeekReviewService {
         this.nutritionSettings = nutritionSettings;
         this.body = body;
         this.summaries = summaries;
-        this.dayService = dayService;
         this.identity = identity;
     }
 
@@ -84,7 +80,7 @@ public class WeekReviewService {
             int points) {}
 
     public LocalDate today(UUID userId) {
-        return dayService.today(dayService.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        return identity.today(userId);
     }
 
     @Transactional(readOnly = true)

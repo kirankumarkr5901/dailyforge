@@ -1,7 +1,6 @@
 package com.dailyforge.demo;
 
 import com.dailyforge.body.domain.BodyMetricService;
-import com.dailyforge.common.time.DayService;
 import com.dailyforge.habit.domain.Habit;
 import com.dailyforge.habit.domain.HabitLogService;
 import com.dailyforge.habit.domain.HabitService;
@@ -46,7 +45,6 @@ public class DemoService {
 
     private final IdentityService identity;
     private final UserRepository users;
-    private final DayService dayService;
     private final HabitService habits;
     private final HabitLogService habitLogs;
     private final ExerciseService exerciseService;
@@ -60,7 +58,6 @@ public class DemoService {
     public DemoService(
             IdentityService identity,
             UserRepository users,
-            DayService dayService,
             HabitService habits,
             HabitLogService habitLogs,
             ExerciseService exerciseService,
@@ -72,7 +69,6 @@ public class DemoService {
             RunService runs) {
         this.identity = identity;
         this.users = users;
-        this.dayService = dayService;
         this.habits = habits;
         this.habitLogs = habitLogs;
         this.exerciseService = exerciseService;
@@ -109,7 +105,7 @@ public class DemoService {
     }
 
     void seed(UUID userId) {
-        LocalDate today = dayService.today(dayService.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        LocalDate today = identity.today(userId);
         step("habits", () -> seedHabits(userId, today));
         step("workouts", () -> seedWorkouts(userId, today));
         step("nutrition", () -> seedNutrition(userId, today));

@@ -9,7 +9,6 @@ import static com.dailyforge.ai.GeminiClient.string;
 
 import com.dailyforge.ai.GeminiClient;
 import com.dailyforge.common.error.ApiException;
-import com.dailyforge.common.time.DayService;
 import com.dailyforge.goal.repo.GoalRepository;
 import com.dailyforge.habit.domain.Habit;
 import com.dailyforge.habit.domain.HabitService;
@@ -95,7 +94,6 @@ public class GoalPlannerService {
     private final WorkoutPlanService plans;
     private final WorkoutPlanRepository planRepository;
     private final ExerciseRepository exercises;
-    private final DayService dayService;
     private final IdentityService identity;
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
@@ -109,7 +107,6 @@ public class GoalPlannerService {
             WorkoutPlanService plans,
             WorkoutPlanRepository planRepository,
             ExerciseRepository exercises,
-            DayService dayService,
             IdentityService identity,
             JdbcTemplate jdbc,
             ObjectMapper json) {
@@ -121,14 +118,13 @@ public class GoalPlannerService {
         this.plans = plans;
         this.planRepository = planRepository;
         this.exercises = exercises;
-        this.dayService = dayService;
         this.identity = identity;
         this.jdbc = jdbc;
         this.json = json;
     }
 
     private LocalDate today(UUID userId) {
-        return dayService.today(dayService.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        return identity.today(userId);
     }
 
     // ------------------------------------------------------------------ draft

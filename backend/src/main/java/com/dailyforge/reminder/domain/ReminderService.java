@@ -234,7 +234,7 @@ public class ReminderService {
         LocalDate today = today(userId);
         View v = view(r, lastHandled(id), false, today);
         if (v.dueOn() == null) {
-            return new Write(list(userId), zeroResult(userId)); // nothing due: a second tap is harmless
+            return new Write(list(userId), points.nothing(userId)); // nothing due: a second tap is harmless
         }
         UUID rowId = UUID.randomUUID();
         jdbc.update(
@@ -243,7 +243,7 @@ public class ReminderService {
         // The reminder's own points; switching the rule off still stops every payout.
         int amount = ruleConfigs.getSystemDefault(RULE_CODE).enabled() ? r.points() : 0;
         PointsResult paid = skipped || amount <= 0 || !r.rule().onTime(v.dueOn(), today)
-                ? zeroResult(userId)
+                ? points.nothing(userId)
                 : points.award(new AwardCommand(
                         userId, today, PointsCategory.HABIT, RULE_CODE, amount, SOURCE_TYPE, rowId,
                         "Reminder: " + r.title(), "reminder-done:" + rowId));
@@ -258,7 +258,7 @@ public class ReminderService {
                 "SELECT id FROM reminder_done WHERE reminder_id = ? AND done_on = ? AND skipped = FALSE ORDER BY due_on DESC",
                 UUID.class, id, Date.valueOf(today(userId)));
         if (rows.isEmpty()) {
-            return new Write(list(userId), zeroResult(userId));
+            return new Write(list(userId), points.nothing(userId));
         }
         int before = points.snapshot(userId, zoneOf(userId)).total();
         points.reverseBySource(SOURCE_TYPE, rows.get(0), "Reminder unticked");
@@ -319,11 +319,7 @@ public class ReminderService {
         return new Draft(title, notes, kept, d.remindAt().withSecond(0).withNano(0), points);
     }
 
-    private PointsResult zeroResult(UUID userId) {
-        return new PointsResult(List.of(), 0, points.snapshot(userId, zoneOf(userId)).total(), List.of());
-    }
-
     public ZoneId zoneOf(UUID userId) {
-        return dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        return identity.zoneOf(userId);
     }
 }

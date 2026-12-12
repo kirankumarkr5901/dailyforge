@@ -146,7 +146,7 @@ public class BodyForecastService {
         if (e == null) {
             return null;
         }
-        LocalDate today = days.today(days.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        LocalDate today = identity.today(userId);
         List<Integer> budgets = jdbc.queryForList(
                 "SELECT calorie_budget FROM nutrition_settings WHERE user_id = ?", Integer.class, userId);
         int budget = budgets.isEmpty() ? 2250 : budgets.get(0);

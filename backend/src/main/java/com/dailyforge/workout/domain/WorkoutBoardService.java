@@ -89,7 +89,7 @@ public class WorkoutBoardService {
 
     @Transactional(readOnly = true)
     public List<BoardExercise> board(UUID userId, WorkoutSession session) {
-        ZoneId zone = dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        ZoneId zone = identity.zoneOf(userId);
         LocalDate today = dayService.today(zone);
 
         List<WorkoutSet> loggedSets = setService.setsFor(session.getId());

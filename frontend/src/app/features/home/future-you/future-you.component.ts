@@ -14,6 +14,7 @@ import { environment } from '../../../../environments/environment';
 import { AiStatusService } from '../../../core/ai/ai-status.service';
 import { LogicalDate } from '../../../core/time/logical-date';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
+import { CollapseToggleComponent } from '../home-collapsible/collapse-toggle.component';
 
 interface Projection {
   month: LogicalDate;
@@ -30,7 +31,7 @@ interface Projection {
  */
 @Component({
   selector: 'df-future-you',
-  imports: [DfCardComponent],
+  imports: [DfCardComponent, CollapseToggleComponent],
   templateUrl: './future-you.component.html',
   styleUrl: './future-you.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

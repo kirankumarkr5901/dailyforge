@@ -152,7 +152,7 @@ public class RewardService {
      */
     @Transactional(readOnly = true)
     public List<RewardView> listWithAllowance(UUID userId) {
-        LocalDate today = dayService.today(dayService.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        LocalDate today = identity.today(userId);
         return list(userId).stream().map(reward -> view(reward, userId, today)).toList();
     }
 
@@ -178,7 +178,7 @@ public class RewardService {
                 .stream().filter(java.util.Objects::nonNull).findFirst()
                 .map(d -> d.toLocalDate().plusDays(1))
                 .orElseGet(() -> reward.getCreatedAt() == null ? today
-                        : reward.getCreatedAt().atZone(dayService.zoneOf(identity.requireSettings(userId).getTimeZone())).toLocalDate());
+                        : reward.getCreatedAt().atZone(identity.zoneOf(userId)).toLocalDate());
         return conditions.progress(
                 userId, RewardConditionService.Metric.valueOf(reward.getConditionMetric()), reward.getConditionTarget(),
                 reward.getConditionRef(), from, today);
@@ -222,7 +222,7 @@ public class RewardService {
         if (amount < 1 || amount > room) {
             throw ApiException.outOfRange("amount", room <= 0 ? "This reward is fully saved for." : "Put in between 1 and " + room + ".");
         }
-        ZoneId zone = dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        ZoneId zone = identity.zoneOf(userId);
         int balance = points.snapshot(userId, zone).total();
         if (amount > balance) {
             throw new ApiException(ErrorCode.OUT_OF_RANGE, HttpStatus.UNPROCESSABLE_CONTENT, "You have " + balance + ".");
@@ -239,9 +239,9 @@ public class RewardService {
     public PointsResult withdrawSavings(UUID rewardId, UUID userId) {
         Reward reward = requireOwned(rewardId, userId);
         int saved = saved(rewardId);
-        ZoneId zone = dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        ZoneId zone = identity.zoneOf(userId);
         if (saved <= 0) {
-            return new PointsResult(List.of(), 0, points.snapshot(userId, zone).total(), List.of());
+            return points.nothing(userId);
         }
         LocalDate today = dayService.today(zone);
         UUID id = insertSaving(rewardId, userId, -saved, today);
@@ -273,7 +273,7 @@ public class RewardService {
             throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT, "The mystery box is turned off.");
         }
         int price = rule.getInt("points");
-        ZoneId zone = dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        ZoneId zone = identity.zoneOf(userId);
         LocalDate today = dayService.today(zone);
         List<Reward> eligible = list(userId).stream()
                 .map(r -> view(r, userId, today))
@@ -316,7 +316,7 @@ public class RewardService {
             throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT, "That reward has already been redeemed.");
         }
 
-        ZoneId zone = dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        ZoneId zone = identity.zoneOf(userId);
         LocalDate today = dayService.today(zone);
 
         // Against this period's allowance, not a counter that drains once. Out of stock
@@ -364,7 +364,7 @@ public class RewardService {
                     ? points.award(new AwardCommand(userId, today, PointsCategory.REWARD, "REWARD_SAVE_BACK", leftOver,
                             SOURCE_TYPE, redemption.getId(), "Savings left over — " + reward.getName(),
                             "reward-leftover:" + redemption.getId()))
-                    : new PointsResult(List.of(), 0, currentTotal, List.of());
+                    : PointsResult.none(currentTotal);
             return new Redemption(redemption, result);
         }
 
@@ -395,7 +395,7 @@ public class RewardService {
             throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT, "That redemption was already refunded.");
         }
 
-        ZoneId zone = dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        ZoneId zone = identity.zoneOf(userId);
         LocalDate today = dayService.today(zone);
         if (!redemption.getOccurredOn().isEqual(today)) {
             throw new ApiException(ErrorCode.ENTRY_LOCKED, HttpStatus.FORBIDDEN, "This can only be undone on the day it happened.");

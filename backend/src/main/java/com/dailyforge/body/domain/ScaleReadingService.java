@@ -1,7 +1,6 @@
 package com.dailyforge.body.domain;
 
 import com.dailyforge.common.error.ApiException;
-import com.dailyforge.common.time.DayService;
 import com.dailyforge.identity.domain.IdentityService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -65,15 +64,13 @@ public class ScaleReadingService {
     private static final String COLUMNS = String.join(", ", FIELDS.stream().map(Field::column).toList());
 
     private final JdbcTemplate jdbc;
-    private final DayService days;
     private final IdentityService identity;
 
     private final BodyMetricService bodyMetrics;
 
-    public ScaleReadingService(JdbcTemplate jdbc, DayService days, IdentityService identity, BodyMetricService bodyMetrics) {
+    public ScaleReadingService(JdbcTemplate jdbc, IdentityService identity, BodyMetricService bodyMetrics) {
         this.bodyMetrics = bodyMetrics;
         this.jdbc = jdbc;
-        this.days = days;
         this.identity = identity;
     }
 
@@ -112,7 +109,7 @@ public class ScaleReadingService {
     /** Saves the day's reading, replacing one already there. */
     @Transactional
     public Reading save(UUID userId, Reading reading) {
-        LocalDate today = days.today(days.zoneOf(identity.requireSettings(userId).getTimeZone()));
+        LocalDate today = identity.today(userId);
         if (reading.date() == null || reading.date().isAfter(today)) {
             throw ApiException.outOfRange("date", "Pick today or an earlier day.");
         }

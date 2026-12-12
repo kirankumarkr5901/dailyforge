@@ -1,15 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
-import { PointsEnvelope } from '../../core/points/points.types';
-import { PointsStore } from '../../core/points/points.store';
+import { PointsEnvelope } from './points.types';
+import { PointsStore } from './points.store';
 import { ToastService } from '../../shared/ui/df-toast/toast.service';
+import { serverMessage } from '../http/server-message';
 
 /** The server's own message for a refused action, or the fallback. */
 export function errorMessage(error: unknown, fallback: string): string {
-  const body = error instanceof HttpErrorResponse ? error.error : (error as { error?: unknown })?.error;
-  const message = (body as { message?: string; detail?: string } | undefined)?.message
-    ?? (body as { detail?: string } | undefined)?.detail;
-  return typeof message === 'string' && message ? message : fallback;
+  const detail = error instanceof HttpErrorResponse ? (error.error as { detail?: unknown } | null)?.detail : null;
+  return serverMessage(error) ?? (typeof detail === 'string' && detail ? detail : fallback);
 }
 
 /**

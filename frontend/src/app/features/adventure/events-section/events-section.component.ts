@@ -80,6 +80,8 @@ import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
       font-size: var(--text-sm); }
     .ev__pay { margin-top: var(--space-2); }
     .ev__upcoming { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+    /* The name on its own line: Angular drops the space before the date, so inline they ran together. */
+    .ev__upcoming strong { display: block; }
     .ev__badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: var(--space-2);
       margin: 0; padding: 0; list-style: none; }
     .ev__badge { display: grid; justify-items: center; gap: 2px; padding: var(--space-3) var(--space-2);

@@ -18,6 +18,7 @@ import { DfInputComponent } from '../../../shared/ui/df-input/df-input.component
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
 import { DfStepperInputComponent } from '../../../shared/ui/df-stepper-input/df-stepper-input.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
+import { PointsFeedback } from '../../../core/points/points-feedback';
 
 /**
  * Challenges at the top of the Habits screen: "Plank · day 12 of 30", a progress bar,
@@ -45,6 +46,7 @@ export class ChallengesSectionComponent {
   private readonly api = inject(ChallengesApi);
   private readonly habitsApi = inject(HabitsApi);
   private readonly points = inject(PointsStore);
+  private readonly feedback = inject(PointsFeedback);
   private readonly toasts = inject(ToastService);
   protected readonly session = inject(SessionStore);
 
@@ -172,11 +174,7 @@ export class ChallengesSectionComponent {
       const result = await firstValueFrom(
         c.doneToday ? this.habitsApi.unlog(c.habitId, this.today()) : this.habitsApi.log(c.habitId, this.today()),
       );
-      this.points.applyEnvelope(result.points);
-      const delta = result.points.delta;
-      if (delta !== 0) {
-        this.toasts.show(`${delta > 0 ? '+' : ''}${delta} pts`, { tone: delta > 0 ? 'earned' : 'penalty', heatStep: 1 });
-      }
+      this.feedback.apply(result.points);
       await this.load();
       this.habitsChanged.emit();
     } catch {

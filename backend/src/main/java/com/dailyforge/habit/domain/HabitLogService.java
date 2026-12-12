@@ -112,7 +112,7 @@ public class HabitLogService {
 
     /** Exposed for the board, which needs to tell the frontend which cells are interactive. */
     public boolean isEditable(Habit habit, LocalDate date) {
-        ZoneId zone = dayService.zoneOf(identity.requireSettings(habit.getUserId()).getTimeZone());
+        ZoneId zone = identity.zoneOf(habit.getUserId());
         // Future dates are always writable (spec §4.3: "may be logged for future days").
         // Past and today follow the edit window (§4.3: "today and yesterday only").
         return dayService.isFuture(date, zone) || dayService.isWithinHabitEditWindow(date, zone);

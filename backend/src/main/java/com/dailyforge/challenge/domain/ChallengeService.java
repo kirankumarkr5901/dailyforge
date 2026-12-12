@@ -251,7 +251,7 @@ public class ChallengeService {
         }
         PointsResult paid = met && !v.doneToday()
                 ? habitLogService.log(v.habitId(), userId, today)
-                : new PointsResult(List.of(), 0, points.snapshot(userId, zoneOf(userId)).total(), List.of());
+                : points.nothing(userId);
         return new Attempt(view(userId, requireRow(userId, id), today), met, paid);
     }
 
@@ -282,7 +282,7 @@ public class ChallengeService {
                 Timestamp.from(Instant.now()),
                 id);
         PointsResult paid = v.bonusPoints() <= 0
-                ? new PointsResult(List.of(), 0, points.snapshot(userId, zoneOf(userId)).total(), List.of())
+                ? points.nothing(userId)
                 : points.award(new AwardCommand(
                         userId,
                         today,
@@ -422,6 +422,6 @@ public class ChallengeService {
     }
 
     private ZoneId zoneOf(UUID userId) {
-        return dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        return identity.zoneOf(userId);
     }
 }

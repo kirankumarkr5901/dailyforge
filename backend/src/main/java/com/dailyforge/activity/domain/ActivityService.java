@@ -4,7 +4,6 @@ import com.dailyforge.activity.repo.ActivityLogRepository;
 import com.dailyforge.activity.repo.ActivityTypeRepository;
 import com.dailyforge.common.error.ApiException;
 import com.dailyforge.common.error.ErrorCode;
-import com.dailyforge.common.time.DayService;
 import com.dailyforge.identity.domain.IdentityService;
 import com.dailyforge.points.domain.AwardCommand;
 import com.dailyforge.points.domain.PointsCategory;
@@ -34,19 +33,16 @@ public class ActivityService {
     private final ActivityTypeRepository types;
     private final ActivityLogRepository logs;
     private final PointsService points;
-    private final DayService dayService;
     private final IdentityService identity;
 
     public ActivityService(
             ActivityTypeRepository types,
             ActivityLogRepository logs,
             PointsService points,
-            DayService dayService,
             IdentityService identity) {
         this.types = types;
         this.logs = logs;
         this.points = points;
-        this.dayService = dayService;
         this.identity = identity;
     }
 
@@ -127,7 +123,7 @@ public class ActivityService {
         points.reverseBySource(SOURCE_TYPE, log.getId(), "Activity log removed");
         logs.delete(log);
 
-        ZoneId zone = dayService.zoneOf(identity.requireSettings(userId).getTimeZone());
+        ZoneId zone = identity.zoneOf(userId);
         int newTotal = points.snapshot(userId, zone).total();
         return new PointsResult(List.of(), -reversedAmount, newTotal, List.of());
     }

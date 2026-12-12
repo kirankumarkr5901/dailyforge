@@ -31,6 +31,9 @@ public interface PointsService {
 
     ScoreSnapshot snapshot(UUID userId, java.time.ZoneId zone);
 
+    /** "Nothing changed": what an action that paid nothing returns (zero delta, current total). */
+    PointsResult nothing(UUID userId);
+
     /** Rebuilds the cache from {@code SUM(amount)}. Always agrees with the ledger by construction. */
     void recalculate(UUID userId);
 }
