@@ -71,6 +71,7 @@ import {
 import { RestTimerComponent } from '../rest-timer/rest-timer.component';
 import { RestTimerService } from '../rest-timer/rest-timer.service';
 import { GymWeekComponent } from '../gym-week/gym-week.component';
+import { MysteryCardComponent } from '../mystery-card/mystery-card.component';
 import {
   PendingSet,
   WorkoutOutboxService,
@@ -147,6 +148,7 @@ function workSeconds(e: ExerciseBoardEntry): number {
   selector: 'df-workouts-page',
   imports: [
     GymWeekComponent,
+    MysteryCardComponent,
     WorkoutCoachComponent,
     FormsModule,
     LucideAngularModule,

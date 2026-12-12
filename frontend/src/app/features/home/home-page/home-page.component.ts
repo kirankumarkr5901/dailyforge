@@ -42,6 +42,7 @@ import { FunForecastComponent } from '../fun-forecast/fun-forecast.component';
 import { OnThisDayComponent } from '../on-this-day/on-this-day.component';
 import { LettersReadyComponent } from '../letters-ready/letters-ready.component';
 import { WrappedBannerComponent } from '../wrapped-banner/wrapped-banner.component';
+import { AdventureHomeCardComponent } from '../adventure-home-card/adventure-home-card.component';
 import { DfDisclosureComponent } from '../../../shared/ui/df-disclosure/df-disclosure.component';
 
 type Period = 'today' | 'thisWeek' | 'thisMonth';
@@ -99,6 +100,7 @@ interface DayGroup {
     OnThisDayComponent,
     LettersReadyComponent,
     WrappedBannerComponent,
+    AdventureHomeCardComponent,
     HomeRemindersComponent,
   ],
   templateUrl: './home-page.component.html',

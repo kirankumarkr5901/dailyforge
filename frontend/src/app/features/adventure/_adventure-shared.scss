@@ -1,0 +1,108 @@
+// Shared by every Adventure section; @use emits these rules into each component's own styles.
+:host {
+  display: block;
+}
+
+.adv__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.adv__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.adv__icon {
+  flex: none;
+  color: var(--heat-ink-2);
+}
+
+.adv__muted {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.adv__bar {
+  overflow: hidden;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+}
+
+.adv__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--heat-2);
+  transition: width 0.3s ease;
+}
+
+.adv__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.adv__list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adv__label {
+  display: block;
+  margin: var(--space-3) 0 var(--space-2);
+  font-weight: 600;
+}
+
+.adv__field {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control, 10px);
+  background: var(--surface-sunken);
+  color: var(--ink);
+  font: inherit;
+}
+
+.adv__field:focus-visible,
+.adv__link:focus-visible,
+.adv__icon-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.adv__link {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--heat-ink-2);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.adv__icon-btn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+}

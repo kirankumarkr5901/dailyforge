@@ -8,7 +8,7 @@ import { PointCost } from '../../../core/spend/spend.types';
 import { DfStepperInputComponent } from '../../../shared/ui/df-stepper-input/df-stepper-input.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 
-/** The penalties you can change (owner decision: start small, keep them editable). */
+/** The penalties and adventure payouts you can change (owner decision: start small, keep them editable). */
 @Component({
   selector: 'df-point-costs-settings',
   imports: [FormsModule, DfStepperInputComponent],

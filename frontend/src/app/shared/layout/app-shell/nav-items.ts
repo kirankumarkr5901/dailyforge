@@ -1,5 +1,6 @@
 import {
   Award,
+  Mountain,
   BellRing,
   Beef,
   PersonStanding,
@@ -110,6 +111,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     ready: true,
     feature: 'JOURNAL',
   },
+  { path: '/adventure', labelKey: 'nav.adventure', icon: Mountain, primary: false, ready: true },
   { path: '/rewards', labelKey: 'nav.rewards', icon: Gift, primary: false, ready: true },
   {
     path: '/milestones',

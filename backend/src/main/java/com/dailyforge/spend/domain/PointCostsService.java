@@ -13,7 +13,7 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * The penalties the user can change in Settings (owner decision 2026-12-12: start small,
+ * The penalties and adventure payouts the user can change in Settings (owner decision 2026-12-12: start small,
  * keep them editable). A change is written as the user's own override row in
  * {@code points_rule_config}, so the system default stays untouched.
  */
@@ -29,7 +29,14 @@ public class PointCostsService {
             new Editable("GYM_MISSED", "points", "Missed gym day", "pts", 0, 500),
             new Editable("GYM_SKIP", "points", "Paid skip", "pts", 0, 500),
             new Editable("GYM_SKIP", "freePerWeek", "Free rest swaps a week", "", 0, 7),
-            new Editable("GOAL_MISSED", "percent", "Missed goal deadline", "% of payout", 0, 100));
+            new Editable("GOAL_MISSED", "percent", "Missed goal deadline", "% of payout", 0, 100),
+            new Editable("DARE_DONE", "points", "Weekend dare done", "pts", 0, 1000),
+            new Editable("MYSTERY_FINISHER", "points", "Mystery finisher done", "pts", 0, 1000),
+            new Editable("EXPEDITION_CAMP", "points", "Expedition base camp", "pts", 0, 1000),
+            new Editable("EXPEDITION_SUMMIT", "points", "Expedition summit", "pts", 0, 5000),
+            new Editable("CAMPAIGN_CHAPTER", "points", "Campaign chapter", "pts", 0, 1000),
+            new Editable("BUCKET_DONE", "points", "Bucket list item", "pts", 0, 1000),
+            new Editable("EVENT_DONE", "points", "Seasonal event finished", "pts", 0, 5000));
 
     private final JdbcTemplate jdbc;
     private final PointsRuleConfigService rules;

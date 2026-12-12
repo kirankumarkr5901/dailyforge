@@ -154,6 +154,15 @@ export const routes: Routes = [
       },
 
       {
+        path: 'adventure',
+        title: 'Adventure — DailyForge',
+        loadComponent: () =>
+          import('./features/adventure/adventure-page/adventure-page.component').then(
+            (m) => m.AdventurePageComponent,
+          ),
+      },
+
+      {
         path: 'milestones',
         title: 'Milestones — DailyForge',
         loadComponent: () =>

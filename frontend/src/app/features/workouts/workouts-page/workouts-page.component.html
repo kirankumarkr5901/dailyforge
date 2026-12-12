@@ -54,6 +54,7 @@
 
   @if (viewedDate() === todayDate()) {
     <df-gym-week class="workouts-page__gym-week" [refreshKey]="workoutSession()" />
+    <df-mystery-card class="workouts-page__gym-week" />
   }
 
   @if (plans().length > 0) {
