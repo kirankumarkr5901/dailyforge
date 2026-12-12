@@ -5,7 +5,7 @@
     [style.--glow]="heat()"
     [attr.data-mood]="mood().name"
     [attr.aria-label]="'Forge: ' + mood().name + ', ' + e.activeDays + ' of the last 7 days'"
-    (click)="open.set(true)"
+    (click)="show()"
   >
     <span class="flame__halo" aria-hidden="true"></span>
     <svg class="flame__svg" viewBox="0 0 48 64" aria-hidden="true">
@@ -17,14 +17,18 @@
     </svg>
   </button>
 
-  <df-sheet [open]="open()" (openChange)="open.set($event)" heading="Your forge">
-    <div class="flame-sheet" [style.--glow]="heat()" [attr.data-mood]="mood().name">
-      <p class="flame-sheet__mood">{{ mood().name }}</p>
-      <p class="flame-sheet__line">{{ mood().line }}</p>
-      <p class="flame-sheet__meta">
+  <!-- A native modal dialog renders in the top layer, so the header's blur (which traps
+       fixed-position children inside the header box) can't clip it. -->
+  <dialog #dialog class="flame-dialog" aria-labelledby="flame-dialog-mood" (click)="onDialogClick($event)">
+    <div class="flame-dialog__panel" [attr.data-mood]="mood().name">
+      <p class="flame-dialog__eyebrow">Your forge</p>
+      <p class="flame-dialog__mood" id="flame-dialog-mood">{{ mood().name }}</p>
+      <p class="flame-dialog__line">{{ mood().line }}</p>
+      <p class="flame-dialog__meta">
         {{ e.activeDays }} of the last 7 days · today {{ e.todayActive ? 'lit' : 'not yet' }}
       </p>
-      <p class="flame-sheet__how">Any day something earns points counts. Six or seven days keeps it blazing.</p>
+      <p class="flame-dialog__how">Any day something earns points counts. Six or seven days keeps it blazing.</p>
+      <button dfButton type="button" variant="primary" [fullWidth]="true" (click)="dialog.close()">Close</button>
     </div>
-  </df-sheet>
+  </dialog>
 }

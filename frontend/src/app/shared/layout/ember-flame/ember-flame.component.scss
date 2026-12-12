@@ -61,25 +61,57 @@
   }
 }
 
-.flame-sheet__mood {
+/* Centred over a dim page, like the surprise messages. Esc closes it too. */
+.flame-dialog {
+  width: min(100% - 2 * var(--space-5), 22rem);
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+}
+
+.flame-dialog::backdrop {
+  background: color-mix(in srgb, var(--surface-sunken, #000) 70%, transparent);
+}
+
+.flame-dialog__panel {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-5) var(--space-5);
+  border: 1px solid var(--heat-3);
+  border-radius: var(--radius-lg, 16px);
+  background: var(--surface-raised);
+  text-align: center;
+}
+
+.flame-dialog__eyebrow {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.flame-dialog__mood {
   margin: 0;
   font-size: var(--text-xl);
   font-weight: 700;
 }
 
-.flame-sheet[data-mood='Blazing'] .flame-sheet__mood,
-.flame-sheet[data-mood='Glowing'] .flame-sheet__mood {
+.flame-dialog__panel[data-mood='Blazing'] .flame-dialog__mood,
+.flame-dialog__panel[data-mood='Glowing'] .flame-dialog__mood {
   color: var(--heat-ink-2);
 }
 
-.flame-sheet__line,
-.flame-sheet__meta,
-.flame-sheet__how {
-  margin: var(--space-1) 0 0;
+.flame-dialog__line,
+.flame-dialog__meta,
+.flame-dialog__how {
+  margin: 0;
   color: var(--ink-muted);
   font-size: var(--text-sm);
 }
 
-.flame-sheet__how {
-  margin-top: var(--space-3);
+.flame-dialog__how {
+  margin-bottom: var(--space-3);
 }

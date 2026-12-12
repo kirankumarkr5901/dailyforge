@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { FunApi } from '../../../core/fun/fun.api';
@@ -7,7 +7,7 @@ import { emberHeat, emberMood } from '../../../core/fun/ember-mood';
 import { Ember } from '../../../core/fun/fun.types';
 import { PointsStore } from '../../../core/points/points.store';
 import { SessionStore } from '../../../core/auth/session.store';
-import { DfSheetComponent } from '../../ui/df-sheet/df-sheet.component';
+import { DfButtonComponent } from '../../ui/df-button/df-button.component';
 
 /**
  * The forge's ember (fun idea 8), as a small flame beside the wordmark on every page. It
@@ -17,7 +17,7 @@ import { DfSheetComponent } from '../../ui/df-sheet/df-sheet.component';
  */
 @Component({
   selector: 'df-ember-flame',
-  imports: [DfSheetComponent],
+  imports: [DfButtonComponent],
   templateUrl: './ember-flame.component.html',
   styleUrl: './ember-flame.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,7 +28,7 @@ export class EmberFlameComponent {
   private readonly points = inject(PointsStore);
 
   protected readonly ember = signal<Ember | null>(null);
-  protected readonly open = signal(false);
+  private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
   protected readonly heat = computed(() => emberHeat(this.ember()?.activeDays ?? 0));
   protected readonly mood = computed(() => emberMood(this.ember()?.activeDays ?? 0));
 
@@ -50,6 +50,18 @@ export class EmberFlameComponent {
     };
     document.addEventListener('visibilitychange', onVisible);
     inject(DestroyRef).onDestroy(() => document.removeEventListener('visibilitychange', onVisible));
+  }
+
+  protected show(): void {
+    this.dialog()?.nativeElement.showModal();
+  }
+
+  /** A tap on the dim backdrop (the dialog itself, outside its panel) closes it. */
+  protected onDialogClick(event: MouseEvent): void {
+    const dialog = this.dialog()?.nativeElement;
+    if (event.target === dialog) {
+      dialog.close();
+    }
   }
 
   private load(): void {
