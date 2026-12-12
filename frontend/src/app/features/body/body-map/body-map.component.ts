@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
@@ -20,6 +19,7 @@ import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 import { MUSCLES, muscleLabel } from '../../workouts/muscle-groups';
 import { ANATOMY, BACK, BASE, DAY_COLOURS, FRONT, MIRROR, Shape } from './body-map-shapes';
+import { serverMessage } from '../../../core/http/server-message';
 
 /** Where a muscle is this week: none, below target, in range, over max, or no target at all. */
 type MuscleState = 'none' | 'low' | 'ok' | 'over' | 'free';
@@ -409,8 +409,3 @@ export class BodyMapComponent {
   }
 }
 
-function serverMessage(e: unknown): string | null {
-  return e instanceof HttpErrorResponse && typeof e.error?.message === 'string'
-    ? e.error.message
-    : null;
-}

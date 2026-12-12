@@ -12,7 +12,7 @@ import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.compon
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
-import { runAction } from '../adventure-action';
+import { runAction } from '../../../core/points/run-action';
 
 /**
  * Bucket list (fun idea 12): life adventures, ticked off with a date, an optional progress

@@ -1,9 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
-import { ApiError } from '../../../core/api/api.types';
 import { RewardApi } from '../../../core/reward/reward.api';
 import { Reward, RewardConditionMetric, RewardTier } from '../../../core/reward/reward.types';
 import { BenchmarkApi } from '../../../core/goal/benchmark.api';
@@ -15,6 +13,7 @@ import { DfSelectComponent, DfSelectOption } from '../../../shared/ui/df-select/
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
 import { DfStepperInputComponent } from '../../../shared/ui/df-stepper-input/df-stepper-input.component';
 import { DfSwitchComponent } from '../../../shared/ui/df-switch/df-switch.component';
+import { errorMessage } from '../../../core/http/server-message';
 
 const TIER_OPTIONS: readonly DfSelectOption[] = [
   { value: 'MICRO', label: 'Micro — daily' },
@@ -206,10 +205,6 @@ export class RewardFormSheetComponent {
   }
 
   private messageFor(error: unknown): string {
-    if (error instanceof HttpErrorResponse) {
-      const body = error.error as ApiError | null;
-      return body?.message ?? 'That did not save. Check your connection and try again.';
-    }
-    return 'That did not save. Check your connection and try again.';
+    return errorMessage(error);
   }
 }

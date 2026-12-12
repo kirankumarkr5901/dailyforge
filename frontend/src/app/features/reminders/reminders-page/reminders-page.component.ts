@@ -13,7 +13,6 @@ import { BellRing, LucideAngularModule, Plus } from 'lucide-angular';
 
 import { AuthSheetService } from '../../../core/auth/auth-sheet.service';
 import { SessionStore } from '../../../core/auth/session.store';
-import { PointsStore } from '../../../core/points/points.store';
 import { PushService } from '../../../core/push/push.service';
 import {
   Reminder,
@@ -30,6 +29,7 @@ import { DfEmptyStateComponent } from '../../../shared/ui/df-empty-state/df-empt
 import { DfSkeletonComponent } from '../../../shared/ui/df-skeleton/df-skeleton.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 import { ReminderFormSheetComponent } from '../reminder-form-sheet/reminder-form-sheet.component';
+import { PointsFeedback } from '../../../core/points/points-feedback';
 
 /**
  * Reminders (owner request): things to do now and then, like every weekday, every other
@@ -54,7 +54,7 @@ import { ReminderFormSheetComponent } from '../reminder-form-sheet/reminder-form
 export class RemindersPageComponent {
   private readonly api = inject(RemindersApi);
   private readonly toasts = inject(ToastService);
-  private readonly points = inject(PointsStore);
+  private readonly feedback = inject(PointsFeedback);
   private readonly push = inject(PushService);
   private readonly sync = inject(SyncStore);
   private readonly authSheet = inject(AuthSheetService);
@@ -146,14 +146,7 @@ export class RemindersPageComponent {
     try {
       const result: ReminderWrite = await firstValueFrom(call);
       this.show(result.board);
-      this.points.applyEnvelope(result.points);
-      const delta = result.points.delta;
-      if (delta !== 0) {
-        this.toasts.show(`${delta > 0 ? '+' : ''}${delta} pts`, {
-          tone: delta > 0 ? 'earned' : 'penalty',
-          heatStep: 1,
-        });
-      }
+      this.feedback.apply(result.points);
     } catch {
       this.toasts.show('That did not save. Check your connection and try again.', {
         tone: 'penalty',

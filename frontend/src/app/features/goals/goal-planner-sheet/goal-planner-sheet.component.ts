@@ -10,7 +10,6 @@ import {
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
 import { GoalPlanDraft, GoalPlannerApi } from '../../../core/goal/goal-planner.api';
@@ -19,6 +18,7 @@ import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.compon
 import { DfInputComponent } from '../../../shared/ui/df-input/df-input.component';
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
+import { serverMessage } from '../../../core/http/server-message';
 
 /**
  * "Plan a goal with AI": say what you want and by when; the AI drafts a goal with
@@ -85,7 +85,7 @@ export class GoalPlannerSheetComponent {
       this.keepHabits.set(d.habits.map(() => true));
       this.keepAdds.set(d.workoutAdds.map(() => true));
     } catch (e) {
-      this.toasts.show(errorMessage(e) ?? "Couldn't plan that right now. Try again.", {
+      this.toasts.show(serverMessage(e) ?? "Couldn't plan that right now. Try again.", {
         tone: 'penalty',
       });
     } finally {
@@ -127,7 +127,7 @@ export class GoalPlannerSheetComponent {
       this.created.emit();
       this.closed.emit();
     } catch (e) {
-      this.toasts.show(errorMessage(e) ?? 'Could not add the plan. Try again.', {
+      this.toasts.show(serverMessage(e) ?? 'Could not add the plan. Try again.', {
         tone: 'penalty',
       });
     } finally {
@@ -149,8 +149,3 @@ export class GoalPlannerSheetComponent {
   }
 }
 
-function errorMessage(e: unknown): string | null {
-  return e instanceof HttpErrorResponse && typeof e.error?.message === 'string'
-    ? e.error.message
-    : null;
-}

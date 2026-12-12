@@ -9,6 +9,7 @@ import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.compon
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
 import { DfInputComponent } from '../../../shared/ui/df-input/df-input.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
+import { signedPoints } from '../../../core/points/points-text';
 
 function days(from: LogicalDate, to: LogicalDate): number {
   return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
@@ -64,7 +65,7 @@ export class BenchmarksComponent {
       if (saved) this.toasts.show(saved);
       return;
     }
-    const pts = `${delta > 0 ? '+' : ''}${delta} pts`;
+    const pts = signedPoints(delta);
     const text = target ? `Benchmark target reached! ${pts}` : `${pts} — benchmarks`;
     this.toasts.show(saved ? `${saved} ${text}` : text, {
       tone: delta > 0 ? 'earned' : 'penalty',

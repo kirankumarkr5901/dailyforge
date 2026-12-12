@@ -14,7 +14,6 @@ import { AiStatusService } from '../../../core/ai/ai-status.service';
 
 import { AuthSheetService } from '../../../core/auth/auth-sheet.service';
 import { SessionStore } from '../../../core/auth/session.store';
-import { PointsStore } from '../../../core/points/points.store';
 import { Skill, SkillBoard, SkillWrite, SkillsApi } from '../../../core/skills/skills.api';
 import { SyncStore } from '../../../core/sync/sync.store';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
@@ -23,6 +22,7 @@ import { DfInputComponent } from '../../../shared/ui/df-input/df-input.component
 import { DfEmptyStateComponent } from '../../../shared/ui/df-empty-state/df-empty-state.component';
 import { DfSkeletonComponent } from '../../../shared/ui/df-skeleton/df-skeleton.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
+import { PointsFeedback } from '../../../core/points/points-feedback';
 
 /**
  * Skill work from the Cut Block plan: handstand, crow + L-sit and flips, plus any skill
@@ -49,7 +49,7 @@ import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 export class SkillsPageComponent {
   private readonly api = inject(SkillsApi);
   private readonly toasts = inject(ToastService);
-  private readonly points = inject(PointsStore);
+  private readonly feedback = inject(PointsFeedback);
   private readonly sync = inject(SyncStore);
   protected readonly session = inject(SessionStore);
   private readonly authSheet = inject(AuthSheetService);
@@ -209,14 +209,7 @@ export class SkillsPageComponent {
     try {
       const result = await firstValueFrom(call);
       this.board.set(result.board);
-      this.points.applyEnvelope(result.points);
-      const delta = result.points.delta;
-      if (delta !== 0) {
-        this.toasts.show(`${delta > 0 ? '+' : ''}${delta} pts`, {
-          tone: delta > 0 ? 'earned' : 'penalty',
-          heatStep: 1,
-        });
-      }
+      this.feedback.apply(result.points);
     } catch {
       this.toasts.show('That did not save. Check your connection and try again.', {
         tone: 'penalty',

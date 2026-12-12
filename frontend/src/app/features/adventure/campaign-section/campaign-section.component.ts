@@ -9,7 +9,7 @@ import { formatLong } from '../../../core/time/logical-date';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
-import { runAction } from '../adventure-action';
+import { runAction } from '../../../core/points/run-action';
 
 /** Campaign mode (fun idea 15): "The Forge Road", eight chapters opened by real objectives. */
 @Component({

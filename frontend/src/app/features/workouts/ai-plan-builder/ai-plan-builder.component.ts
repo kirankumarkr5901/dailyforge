@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
 import { PlanDraft, WorkoutPlanAiApi } from '../../../core/workouts/workout-plan-ai.api';
@@ -13,6 +12,7 @@ import {
 } from '../../../shared/ui/df-select/df-select.component';
 import { DfStepperInputComponent } from '../../../shared/ui/df-stepper-input/df-stepper-input.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
+import { serverMessage } from '../../../core/http/server-message';
 
 const EQUIPMENT = [
   { value: 'BARBELL', label: 'Barbell' },
@@ -95,7 +95,7 @@ export class AiPlanBuilderComponent {
         ),
       );
     } catch (e) {
-      this.toasts.show(errorMessage(e) ?? "Couldn't draft a plan right now. Try again.", {
+      this.toasts.show(serverMessage(e) ?? "Couldn't draft a plan right now. Try again.", {
         tone: 'penalty',
       });
     } finally {
@@ -135,7 +135,7 @@ export class AiPlanBuilderComponent {
       this.open.set(false);
       this.created.emit(plan);
     } catch (e) {
-      this.toasts.show(errorMessage(e) ?? 'Could not save the plan. Try again.', {
+      this.toasts.show(serverMessage(e) ?? 'Could not save the plan. Try again.', {
         tone: 'penalty',
       });
     } finally {
@@ -148,8 +148,3 @@ export class AiPlanBuilderComponent {
   }
 }
 
-function errorMessage(e: unknown): string | null {
-  return e instanceof HttpErrorResponse && typeof e.error?.message === 'string'
-    ? e.error.message
-    : null;
-}

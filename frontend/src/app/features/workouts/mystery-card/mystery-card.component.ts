@@ -9,7 +9,7 @@ import { PointsStore } from '../../../core/points/points.store';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
-import { runAction } from '../../adventure/adventure-action';
+import { runAction } from '../../../core/points/run-action';
 
 /**
  * Mystery workout (fun idea 17): a sealed card on gym days. Open it at the gym for a

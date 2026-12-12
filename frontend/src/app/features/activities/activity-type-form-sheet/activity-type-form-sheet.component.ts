@@ -1,9 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
-import { ApiError } from '../../../core/api/api.types';
 import { ActivityApi } from '../../../core/activity/activity.api';
 import { ActivityPolarity, ActivityType } from '../../../core/activity/activity.types';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
@@ -11,6 +9,7 @@ import { DfInputComponent } from '../../../shared/ui/df-input/df-input.component
 import { DfSelectComponent, DfSelectOption } from '../../../shared/ui/df-select/df-select.component';
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
 import { DfStepperInputComponent } from '../../../shared/ui/df-stepper-input/df-stepper-input.component';
+import { errorMessage } from '../../../core/http/server-message';
 
 const POLARITY_OPTIONS: readonly DfSelectOption[] = [
   { value: 'POSITIVE', label: 'Positive — earns points' },
@@ -106,10 +105,6 @@ export class ActivityTypeFormSheetComponent {
   }
 
   private messageFor(error: unknown): string {
-    if (error instanceof HttpErrorResponse) {
-      const body = error.error as ApiError | null;
-      return body?.message ?? 'That did not save. Check your connection and try again.';
-    }
-    return 'That did not save. Check your connection and try again.';
+    return errorMessage(error);
   }
 }

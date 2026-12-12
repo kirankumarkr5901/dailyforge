@@ -11,7 +11,7 @@ import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.compon
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
-import { runAction } from '../adventure-action';
+import { runAction } from '../../../core/points/run-action';
 
 /**
  * Adventure planner (fun idea 11): real adventures with a countdown, a readiness score

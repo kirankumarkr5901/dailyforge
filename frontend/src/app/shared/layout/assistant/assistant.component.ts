@@ -8,7 +8,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { LucideAngularModule, MessageCircle, Send } from 'lucide-angular';
 
@@ -18,6 +17,7 @@ import { SessionStore } from '../../../core/auth/session.store';
 import { SyncStore } from '../../../core/sync/sync.store';
 import { DfButtonComponent } from '../../ui/df-button/df-button.component';
 import { DfSheetComponent } from '../../ui/df-sheet/df-sheet.component';
+import { serverMessage } from '../../../core/http/server-message';
 
 /** One line of the chat: a message, and for the assistant, the actions it proposed. */
 interface Turn {
@@ -93,7 +93,7 @@ export class AssistantComponent {
     } catch (e) {
       this.turns.update((t) => [
         ...t,
-        { role: 'assistant', text: errorMessage(e) ?? 'I could not answer just now. Try again.' },
+        { role: 'assistant', text: serverMessage(e) ?? 'I could not answer just now. Try again.' },
       ]);
     } finally {
       this.thinking.set(false);
@@ -112,7 +112,7 @@ export class AssistantComponent {
     } catch (e) {
       this.setAction(turnIndex, actionIndex, {
         state: 'open',
-        result: errorMessage(e) ?? 'That did not work. Try again.',
+        result: serverMessage(e) ?? 'That did not work. Try again.',
       });
     }
   }
@@ -150,8 +150,3 @@ export class AssistantComponent {
   }
 }
 
-function errorMessage(e: unknown): string | null {
-  return e instanceof HttpErrorResponse && typeof e.error?.message === 'string'
-    ? e.error.message
-    : null;
-}
