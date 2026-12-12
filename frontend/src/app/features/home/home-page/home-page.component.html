@@ -33,7 +33,7 @@
         <df-home-reminders style="--o: 1" [date]="home.date" />
 
         @if (home.quote; as quote) {
-          <df-home-collapsible style="--o: 2" key="quote" label="Quote of the day" [today]="home.date">
+          <df-collapsible style="--o: 2" key="quote" label="Quote of the day" [today]="home.date">
             <df-card class="home-page__quote">
               <lucide-icon
                 class="home-page__quote-icon"
@@ -45,25 +45,30 @@
               <p class="home-page__quote-text">"{{ quote.text }}"</p>
               <p class="home-page__quote-author">— {{ quote.author }}</p>
             </df-card>
-          </df-home-collapsible>
+          </df-collapsible>
         }
 
         <!-- What's new today: each shows only on its day or when there is something to say. -->
         <df-wrapped-banner style="--o: 3" [today]="home.date" />
         <df-letters-ready style="--o: 4" [today]="home.date" />
         <df-predict-week style="--o: 5" [today]="home.date" />
-        <df-home-collapsible style="--o: 6" key="week-review" label="Weekly review" [today]="home.date">
+        <df-collapsible style="--o: 6" key="week-review" label="Weekly review" [today]="home.date">
           <df-week-review [today]="home.date" />
-        </df-home-collapsible>
-        <df-home-collapsible style="--o: 7" key="future-you" label="Future you" [today]="home.date">
+        </df-collapsible>
+        <df-collapsible style="--o: 7" key="future-you" label="Future you" [today]="home.date">
           <df-future-you [today]="home.date" />
-        </df-home-collapsible>
+        </df-collapsible>
 
-        <df-home-collapsible style="--o: 10" key="on-this-day" label="On this day" [today]="home.date">
+        <df-collapsible style="--o: 10" key="on-this-day" label="On this day" [today]="home.date">
           <df-on-this-day [today]="home.date" />
-        </df-home-collapsible>
+        </df-collapsible>
 
-        <df-card class="home-page__score" style="--o: 11">
+        <df-collapsible style="--o: 11" key="points" label="Points" [today]="home.date">
+        <df-card class="home-page__score">
+          <div class="home-page__card-head">
+            <h2 class="home-page__section-title">Points</h2>
+            <df-collapse-toggle />
+          </div>
           <div class="home-page__score-periods" role="group" aria-label="Score period">
             <button
               type="button"
@@ -113,32 +118,46 @@
             </div>
           }
         </df-card>
+        </df-collapsible>
 
-        <df-home-collapsible style="--o: 14" key="forecast" label="Strength forecast" [today]="home.date">
+        <df-collapsible style="--o: 14" key="forecast" label="Strength forecast" [today]="home.date">
           <df-fun-forecast [today]="home.date" />
-        </df-home-collapsible>
-        <df-home-collapsible style="--o: 15" key="adventure" label="Weekend dare and adventures" [today]="home.date">
+        </df-collapsible>
+        <df-collapsible style="--o: 15" key="adventure" label="Weekend dare and adventures" [today]="home.date">
           <df-adventure-home-card [today]="home.date" />
-        </df-home-collapsible>
+        </df-collapsible>
       </div>
 
       <div class="home-page__col-side">
         @if (session.featureEnabled('JOURNAL')) {
-          <df-journal-nudge style="--o: 8" [today]="home.date" />
+          <df-collapsible style="--o: 8" key="journal-nudge" label="Write today's entry" [today]="home.date">
+            <df-journal-nudge [today]="home.date" />
+          </df-collapsible>
         }
-        <df-scale-nudge style="--o: 9" [today]="home.date" />
+        <df-collapsible style="--o: 9" key="scale-nudge" label="Time for a scale reading" [today]="home.date">
+          <df-scale-nudge [today]="home.date" />
+        </df-collapsible>
         @if (session.featureEnabled('NUTRITION')) {
           <df-water-card style="--o: 12" />
         }
         <df-steps-card style="--o: 13" />
-        <df-card class="home-page__heatmap-card" style="--o: 16">
-          <h2 class="home-page__section-title">Activity</h2>
-          <df-heatmap [today]="home.date" (cellSelected)="openDay($event)" />
-        </df-card>
+        <df-collapsible style="--o: 16" key="activity" label="Activity" [today]="home.date">
+          <df-card class="home-page__heatmap-card">
+            <div class="home-page__card-head">
+              <h2 class="home-page__section-title">Activity</h2>
+              <df-collapse-toggle />
+            </div>
+            <df-heatmap [today]="home.date" (cellSelected)="openDay($event)" />
+          </df-card>
+        </df-collapsible>
 
         @if (activeGoals().length > 0) {
-          <df-card class="home-page__goals" style="--o: 17">
-            <h2 class="home-page__section-title">Active goals</h2>
+          <df-collapsible style="--o: 17" key="goals" label="Active goals" [today]="home.date">
+          <df-card class="home-page__goals">
+            <div class="home-page__card-head">
+              <h2 class="home-page__section-title">Active goals</h2>
+              <df-collapse-toggle />
+            </div>
             <ul class="home-page__goal-list">
               @for (goal of activeGoals(); track goal.id) {
                 <li class="home-page__goal">
@@ -161,6 +180,7 @@
               }
             </ul>
           </df-card>
+          </df-collapsible>
         }
 
         @if (weeklyVolume(); as volume) {

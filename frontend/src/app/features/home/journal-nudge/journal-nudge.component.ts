@@ -7,6 +7,7 @@ import { JournalApi } from '../../../core/journal/journal.api';
 import { LogicalDate } from '../../../core/time/logical-date';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
+import { CollapseToggleComponent } from '../../../shared/ui/df-collapsible/collapse-toggle.component';
 
 /** From this hour of the phone's clock, Home asks for today's entry. */
 const EVENING_HOUR = 18;
@@ -17,12 +18,15 @@ const EVENING_HOUR = 18;
  */
 @Component({
   selector: 'df-journal-nudge',
-  imports: [DfButtonComponent, DfCardComponent],
+  imports: [DfButtonComponent, DfCardComponent, CollapseToggleComponent],
   template: `
     @if (show()) {
       <df-card class="nudge">
         <div class="nudge__text">
-          <h2 class="nudge__title">Write today's entry</h2>
+          <div class="nudge__head">
+            <h2 class="nudge__title">Write today's entry</h2>
+            <df-collapse-toggle />
+          </div>
           <p class="nudge__sub">A few lines on your day. Earns points tonight or tomorrow.</p>
         </div>
         <button dfButton type="button" variant="primary" (click)="open()">Open journal</button>
@@ -39,6 +43,11 @@ const EVENING_HOUR = 18;
       align-items: center;
       justify-content: space-between;
       gap: var(--space-3);
+    }
+    .nudge__head {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
     }
     .nudge__text {
       display: flex;

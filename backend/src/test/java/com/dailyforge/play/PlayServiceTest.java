@@ -8,6 +8,7 @@ import com.dailyforge.common.error.ApiException;
 import com.dailyforge.identity.repo.UserRepository;
 import com.dailyforge.identity.repo.UserSettingsRepository;
 import com.dailyforge.play.domain.CoachService;
+import com.dailyforge.play.domain.FitnessAgeModel;
 import com.dailyforge.play.domain.FitnessAgeService;
 import com.dailyforge.play.domain.PredictionService;
 import com.dailyforge.play.domain.RouletteService;
@@ -21,6 +22,7 @@ import com.dailyforge.workout.domain.WorkoutSetService;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -93,8 +95,38 @@ class PlayServiceTest {
         var fa = fitnessAge.get(user);
 
         assertThat(fa.missing()).isNull();
-        assertThat(fa.age()).isEqualTo(30);
-        assertThat(fa.fitnessAge()).isEqualTo(25);
+        assertThat(fa.actualAge()).isEqualTo(30);
+        // A little better than typical for 30, so a little younger, and exactly what the model says.
+        var expected = FitnessAgeModel.assess(30, BodyInsightService.Sex.MALE, 80.0,
+                Map.of("bench", 72.0, "pullups", 8.0, "run5k", 1650.0)).orElseThrow();
+        assertThat(fa.fitnessAge()).isEqualTo(expected.fitnessAge()).isBetween(27, 30);
+        assertThat(fa.tests()).hasSize(3);
+        assertThat(fa.untested()).containsExactlyInAnyOrder("Back squat", "Dead hang");
+        assertThat(fa.trend()).isNull();
+    }
+
+    @Test
+    void fitnessAgeShowsTheChangeSinceTheEarlierAssessment() {
+        UUID user = TestUsers.create(users, settings);
+        LocalDate before = MONDAY.minusDays(28);
+        setToday(before);
+        birthDate(user, LocalDate.of(1996, 1, 1));
+        insights.saveProfile(user, BodyInsightService.Sex.MALE, null);
+        body.setWeight(user, before, BigDecimal.valueOf(80));
+        sets.logSet(user, before, PULL_UP, null, null, BigDecimal.ZERO, WeightMode.COMBINED, null, 8);
+        sets.logSet(user, before, BENCH, null, null, BigDecimal.valueOf(72), WeightMode.COMBINED, null, 5);
+        run(user, before, 5000, 2100);
+
+        setToday(MONDAY);
+        sets.logSet(user, MONDAY, PULL_UP, null, null, BigDecimal.ZERO, WeightMode.COMBINED, null, 8);
+        sets.logSet(user, MONDAY, BENCH, null, null, BigDecimal.valueOf(72), WeightMode.COMBINED, null, 5);
+        run(user, MONDAY, 5000, 1650);
+        setToday(MONDAY);
+        var fa = fitnessAge.get(user);
+
+        assertThat(fa.trend()).isNotNull();
+        assertThat(fa.trend().sinceDate()).isEqualTo(before);
+        assertThat(fa.trend().delta()).isNegative();
     }
 
     @Test

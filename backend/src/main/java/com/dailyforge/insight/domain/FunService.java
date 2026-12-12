@@ -313,10 +313,10 @@ public class FunService {
             // Fun idea F3: fitness age, once there's one to show.
         var fa = fitnessAge.get(userId);
         if (fa.fitnessAge() != null) {
-            int diff = fa.age() - fa.fitnessAge();
+            int diff = fa.actualAge() - fa.fitnessAge();
             cards.add(new WrappedCard("fitnessage", "Fitness age", String.valueOf(fa.fitnessAge()),
                     diff > 0 ? diff + (diff == 1 ? " year" : " years") + " younger than your birthday says."
-                            : diff < 0 ? "Your benchmarks say " + fa.fitnessAge() + ". Plenty of room to turn the clock back."
+                            : diff < 0 ? -diff + (diff == -1 ? " year" : " years") + " to unlock with your next benchmarks."
                             : "Right on your actual age."));
         }
         return new Wrapped(start, "Your " + monthName, cards);

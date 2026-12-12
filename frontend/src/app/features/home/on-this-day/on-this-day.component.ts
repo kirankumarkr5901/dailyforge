@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { FunApi } from '../../../core/fun/fun.api';
 import { OnThisDay } from '../../../core/fun/fun.types';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
-import { CollapseToggleComponent } from '../home-collapsible/collapse-toggle.component';
+import { CollapseToggleComponent } from '../../../shared/ui/df-collapsible/collapse-toggle.component';
 
 /** On this day (fun idea 6): a result from a year ago (else a month ago) beside today's. */
 @Component({

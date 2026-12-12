@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ChevronUp, LucideAngularModule } from 'lucide-angular';
 
-import { HomeCollapsibleComponent } from './home-collapsible.component';
+import { DfCollapsibleComponent } from './df-collapsible.component';
 
 /**
  * The "hide for today" button a read-once card puts in its title row. It renders only when
- * the card sits inside a `df-home-collapsible`, so the same card stays plain elsewhere.
+ * the card sits inside a `df-collapsible`, so the same card stays plain elsewhere.
  */
 @Component({
   selector: 'df-collapse-toggle',
@@ -36,6 +36,6 @@ import { HomeCollapsibleComponent } from './home-collapsible.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CollapseToggleComponent {
-  protected readonly host = inject(HomeCollapsibleComponent, { optional: true });
+  protected readonly host = inject(DfCollapsibleComponent, { optional: true });
   protected readonly icon = ChevronUp;
 }

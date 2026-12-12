@@ -118,6 +118,18 @@
   text-transform: uppercase;
 }
 
+/* A card's title with its collapse button at the end. */
+.home-page__card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.home-page__card-head .home-page__section-title {
+  margin: 0;
+}
+
 .home-page__score-periods {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

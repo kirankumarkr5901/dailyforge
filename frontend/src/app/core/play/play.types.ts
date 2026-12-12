@@ -1,18 +1,50 @@
 import { LogicalDate } from '../time/logical-date';
 
-export interface FitnessAgePart {
+export type FitnessTier = 'STARTING' | 'BUILDING' | 'FIT' | 'STRONG' | 'ADVANCED' | 'ELITE';
+
+/** How a test's result reads: kg for a set of 5, reps, seconds held, or a 5 km time in seconds. */
+export type FitnessUnit = 'kg' | 'reps' | 's' | 'time';
+
+export interface FitnessTestScore {
   key: string;
-  title: string;
-  matchedAge: number;
+  name: string;
+  unit: FitnessUnit;
+  result: number;
+  /** The percentile among people of your age and sex, 0–100. */
+  score: number;
+  tier: FitnessTier;
+}
+
+export interface FitnessMilestone {
+  key: string;
+  test: string;
+  unit: FitnessUnit;
+  targetResult: number;
+  targetTier: FitnessTier;
+  projectedFitnessAge: number;
+}
+
+export interface FitnessTrend {
+  /** Fitness age now minus then: negative is younger. */
+  delta: number;
+  sinceDate: LogicalDate;
 }
 
 export interface FitnessAge {
-  age: number | null;
+  actualAge: number | null;
   fitnessAge: number | null;
-  parts: FitnessAgePart[];
+  overallScore: number | null;
+  /** Highest score first. */
+  tests: FitnessTestScore[];
+  nextMilestone: FitnessMilestone | null;
+  /** Every test is Elite: nothing to unlock, just keep it. */
+  maintain: boolean;
+  trend: FitnessTrend | null;
   /** What's needed before there's a number; null when there is one. */
   missing: 'BIRTH_DATE' | 'SEX' | 'TESTS' | null;
   testsDone: number;
+  /** Fitness-age tests with no result yet. */
+  untested: string[];
 }
 
 export type PredictionResult = 'EXACT' | 'CLOSE' | 'MISS';

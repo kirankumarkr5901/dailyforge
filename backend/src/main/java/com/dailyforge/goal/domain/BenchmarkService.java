@@ -256,7 +256,7 @@ public class BenchmarkService {
         return out;
     }
 
-    static View view(Test t, List<Result> results, LocalDate today, BigDecimal weight) {
+    public static View view(Test t, List<Result> results, LocalDate today, BigDecimal weight) {
         LocalDate windowStart = today.minusDays(27);
         LocalDate previousStart = windowStart.minusDays(28);
         Result best = null;

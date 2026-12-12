@@ -7,6 +7,7 @@ import { ScaleApi } from '../../../core/body/scale.api';
 import { LogicalDate } from '../../../core/time/logical-date';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
+import { CollapseToggleComponent } from '../../../shared/ui/df-collapsible/collapse-toggle.component';
 
 /**
  * The weekly smart-scale nudge on Home (owner request): once a reading is a week old, a
@@ -15,12 +16,15 @@ import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
  */
 @Component({
   selector: 'df-scale-nudge',
-  imports: [DfButtonComponent, DfCardComponent],
+  imports: [DfButtonComponent, DfCardComponent, CollapseToggleComponent],
   template: `
     @if (show()) {
       <df-card class="nudge">
         <div class="nudge__text">
-          <h2 class="nudge__title">Time for a scale reading</h2>
+          <div class="nudge__head">
+            <h2 class="nudge__title">Time for a scale reading</h2>
+            <df-collapse-toggle />
+          </div>
           <p class="nudge__sub">Your last one was {{ daysAgo() }} days ago.</p>
         </div>
         <button dfButton type="button" variant="secondary" (click)="open()">Open Body</button>
@@ -37,6 +41,11 @@ import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
       align-items: center;
       justify-content: space-between;
       gap: var(--space-3);
+    }
+    .nudge__head {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
     }
     .nudge__text {
       display: flex;
