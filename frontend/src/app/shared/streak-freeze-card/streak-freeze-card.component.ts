@@ -55,10 +55,14 @@ export class StreakFreezeCardComponent {
   });
 
   constructor() {
+    // Saving a streak is an edit, so the card shows only in editing mode (Settings),
+    // like adding or changing habits.
     effect(() => {
       this.refreshKey();
-      if (this.session.isAuthenticated()) {
+      if (this.session.isAuthenticated() && this.session.editingEnabled()) {
         void this.load();
+      } else {
+        this.status.set(null);
       }
     });
   }
