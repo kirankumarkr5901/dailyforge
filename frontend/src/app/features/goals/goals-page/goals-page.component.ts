@@ -26,12 +26,14 @@ import { DfSkeletonComponent } from '../../../shared/ui/df-skeleton/df-skeleton.
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 import { GoalFormSheetComponent } from '../goal-form-sheet/goal-form-sheet.component';
 import { BenchmarksComponent } from '../benchmarks/benchmarks.component';
+import { FitnessAgeComponent } from '../fitness-age/fitness-age.component';
 
 /** Goals (spec §8.6). Progress bars are driven entirely by the server's own recompute — never estimated here. */
 @Component({
   selector: 'df-goals-page',
   imports: [
     BenchmarksComponent,
+    FitnessAgeComponent,
     GoalPlannerSheetComponent,
     GoalMilestonesComponent,
     DfEditingNoteComponent,

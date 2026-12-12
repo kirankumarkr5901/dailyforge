@@ -4,6 +4,7 @@ import com.dailyforge.common.time.DayService;
 import com.dailyforge.habit.repo.HabitLogRepository;
 import com.dailyforge.habit.repo.HabitStreakRepository;
 import com.dailyforge.identity.domain.IdentityService;
+import com.dailyforge.spend.domain.FrozenDays;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Map;
@@ -25,16 +26,19 @@ public class HabitStreakService {
     private final HabitStreakRepository streaks;
     private final IdentityService identity;
     private final DayService dayService;
+    private final FrozenDays frozenDays;
 
     public HabitStreakService(
             HabitLogRepository logs,
             HabitStreakRepository streaks,
             IdentityService identity,
-            DayService dayService) {
+            DayService dayService,
+            FrozenDays frozenDays) {
         this.logs = logs;
         this.streaks = streaks;
         this.identity = identity;
         this.dayService = dayService;
+        this.frozenDays = frozenDays;
     }
 
     /** From {@code max(habit.activeFrom, from)} through the habit owner's local today. */
@@ -51,7 +55,7 @@ public class HabitStreakService {
                 logs.findAllByHabitIdAndOccurredOnGreaterThanEqualOrderByOccurredOnAsc(habit.getId(), start).stream()
                         .collect(Collectors.toMap(HabitLog::getOccurredOn, HabitLog::getState));
 
-        return HabitStreakCalculator.compute(habit.getScheduleDays(), start, today, byDate);
+        return HabitStreakCalculator.compute(habit.getScheduleDays(), start, today, byDate, frozenDays.forHabit(habit.getId()));
     }
 
     /** Rebuilds the display cache from scratch — never incremented, always recomputed. */

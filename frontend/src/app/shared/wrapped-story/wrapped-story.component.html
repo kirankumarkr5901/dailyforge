@@ -1,0 +1,46 @@
+@if (wrapped(); as w) {
+  <div class="story" role="dialog" aria-modal="true" [attr.aria-label]="w.title">
+    <div class="story__bars" aria-hidden="true">
+      @for (c of cards(); track c.key; let i = $index) {
+        <span class="story__bar">
+          <span
+            class="story__bar-fill"
+            [class.story__bar-fill--done]="i < index()"
+            [class.story__bar-fill--now]="i === index()"
+            [class.story__bar-fill--paused]="paused()"
+          ></span>
+        </span>
+      }
+    </div>
+
+    <div class="story__top">
+      <span class="story__title">{{ w.title }}</span>
+      <button #close type="button" class="story__close" aria-label="Close" (click)="closed.emit()">
+        <lucide-icon [img]="closeIcon" [size]="22" aria-hidden="true" />
+      </button>
+    </div>
+
+    @if (card(); as c) {
+      <div
+        class="story__card"
+        [attr.data-step]="(index() % 4) + 1"
+        aria-live="polite"
+        (click)="onTap($event)"
+        (pointerdown)="paused.set(true)"
+        (pointerup)="paused.set(false)"
+        (pointerleave)="paused.set(false)"
+        (touchstart)="onTouchStart($event)"
+        (touchend)="onTouchEnd($event)"
+      >
+        <p class="story__eyebrow">{{ c.eyebrow }}</p>
+        <p class="story__headline">{{ c.headline }}</p>
+        <p class="story__detail">{{ c.detail }}</p>
+        <p class="story__hint">{{ index() + 1 }} of {{ cards().length }} · {{ last() ? 'Tap to finish' : 'Tap for next' }}</p>
+      </div>
+    } @else {
+      <div class="story__card story__card--empty">
+        <p class="story__headline">Nothing logged that month.</p>
+      </div>
+    }
+  </div>
+}

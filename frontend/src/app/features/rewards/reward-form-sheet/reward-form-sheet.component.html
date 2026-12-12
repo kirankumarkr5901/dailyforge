@@ -17,6 +17,41 @@
       <df-stepper-input label="Stock" [min]="0" [max]="1000" [ngModel]="stock()" (ngModelChange)="stock.set($event)" />
     }
 
+    <df-switch
+      label="Needs an achievement too"
+      hint="e.g. new shoes once you've run 150 km since the last pair."
+      [ngModel]="hasCondition()"
+      (ngModelChange)="hasCondition.set($event); $event && setConditionMetric(conditionMetric())"
+    />
+
+    @if (hasCondition()) {
+      <df-select
+        label="Achievement"
+        [options]="conditionOptions"
+        [ngModel]="conditionMetric()"
+        (ngModelChange)="setConditionMetric($event)"
+      />
+      @if (needsRef()) {
+        @if (refOptions().length > 0) {
+          <df-select label="Which one" [options]="refOptions()" [ngModel]="conditionRef()" (ngModelChange)="conditionRef.set($event)" />
+        } @else {
+          <p class="reward-form__hint">Nothing to pick from yet.</p>
+        }
+      }
+      @if (conditionMetric() !== 'BENCHMARK') {
+        <df-stepper-input
+          label="Target"
+          [suffix]="unit()"
+          [min]="1"
+          [max]="10000"
+          [decimals]="conditionMetric() === 'BODY_WEIGHT' || conditionMetric() === 'LIFT_1RM' ? 1 : 0"
+          [step]="conditionMetric() === 'BODY_WEIGHT' ? 0.5 : 1"
+          [ngModel]="conditionTarget()"
+          (ngModelChange)="conditionTarget.set($event)"
+        />
+      }
+    }
+
     @if (error(); as message) {
       <p class="reward-form__error" role="alert">{{ message }}</p>
     }

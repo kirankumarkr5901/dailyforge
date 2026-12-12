@@ -36,6 +36,14 @@ public class RewardRedemption {
     @Column(name = "refunded_at")
     private Instant refundedAt;
 
+    /** Picked by the mystery box rather than chosen (points idea 7). */
+    @Column(name = "is_mystery", nullable = false)
+    private boolean mystery;
+
+    /** How much of the price came out of points saved toward this reward (points idea 4). */
+    @Column(name = "from_savings", nullable = false)
+    private int fromSavings;
+
     protected RewardRedemption() {
         // for JPA
     }
@@ -48,6 +56,24 @@ public class RewardRedemption {
         redemption.occurredOn = occurredOn;
         redemption.pointsSpent = pointsSpent;
         return redemption;
+    }
+
+    public static RewardRedemption mystery(UUID rewardId, UUID userId, LocalDate occurredOn, int pointsSpent) {
+        RewardRedemption redemption = create(rewardId, userId, occurredOn, pointsSpent);
+        redemption.mystery = true;
+        return redemption;
+    }
+
+    public void setFromSavings(int fromSavings) {
+        this.fromSavings = fromSavings;
+    }
+
+    public boolean isMystery() {
+        return mystery;
+    }
+
+    public int getFromSavings() {
+        return fromSavings;
     }
 
     public void refund(Instant when) {

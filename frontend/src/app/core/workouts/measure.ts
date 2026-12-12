@@ -7,7 +7,7 @@ export type ExerciseMeasure = 'REPS' | 'TIME' | 'DISTANCE';
 
 export const MEASURE_OPTIONS = [
   { value: 'REPS', label: 'Reps' },
-  { value: 'TIME', label: 'Time (seconds)' },
+  { value: 'TIME', label: 'Time (min:sec)' },
   { value: 'DISTANCE', label: 'Distance (metres)' },
 ] as const;
 
@@ -74,10 +74,37 @@ export function fieldOf(m: ExerciseMeasure | null | undefined): {
 } {
   switch (measureOf(m)) {
     case 'TIME':
-      return { label: 'Seconds', suffix: 's', max: 3600, step: 5 };
+      return { label: 'Seconds', suffix: 's', max: 14400, step: 5 };
     case 'DISTANCE':
       return { label: 'Metres', suffix: 'm', max: 5000, step: 5 };
     default:
       return { label: 'Reps', suffix: '', max: 100, step: 1 };
   }
+}
+
+/**
+ * A treadmill or incline exercise (owner request 2026-12-12): a timed exercise whose name
+ * says so. Its sets also take incline %, speed and distance. Mirrors CardioDetails.java.
+ */
+export function isTreadmill(name: string | null | undefined, m: ExerciseMeasure | null | undefined): boolean {
+  return measureOf(m) === 'TIME' && /treadmill|incline/i.test(name ?? '');
+}
+
+/** Splits seconds into whole minutes and the seconds left, for the min:sec fields. */
+export function splitSeconds(total: number): { min: number; sec: number } {
+  const t = Math.max(0, Math.round(total));
+  return { min: Math.floor(t / 60), sec: t % 60 };
+}
+
+/** "12% · 5.5 km/h · 2.3 km": whichever treadmill details a set has, or null. */
+export function cardioText(set: {
+  inclinePct?: number | null;
+  speedKmh?: number | null;
+  distanceKm?: number | null;
+}): string | null {
+  const parts: string[] = [];
+  if (set.inclinePct != null) parts.push(`${set.inclinePct}%`);
+  if (set.speedKmh != null) parts.push(`${set.speedKmh} km/h`);
+  if (set.distanceKm != null) parts.push(`${set.distanceKm} km`);
+  return parts.length ? parts.join(' · ') : null;
 }

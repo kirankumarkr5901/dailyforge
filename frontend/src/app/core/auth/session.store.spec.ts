@@ -22,6 +22,8 @@ const user: CurrentUser = {
     heightCm: null,
     stepsTarget: 8000,
     reminderTime: null,
+    birthDate: null,
+    coachVoice: 'STANDARD',
     onboardingCompletedAt: null,
     editingEnabled: false,
     disabledFeatures: [],

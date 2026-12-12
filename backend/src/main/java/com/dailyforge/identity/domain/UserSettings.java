@@ -49,6 +49,14 @@ public class UserSettings {
     @Column(name = "height_cm", precision = 6, scale = 2)
     private BigDecimal heightCm;
 
+    /** Optional: for fitness age and the birthday theme. */
+    @Column(name = "birth_date")
+    private java.time.LocalDate birthDate;
+
+    /** How reminders and a few toasts are worded: STANDARD, SERGEANT, ZEN or SARCASTIC. */
+    @Column(name = "coach_voice", nullable = false, length = 10)
+    private String coachVoice = "STANDARD";
+
     @Column(name = "reminder_time")
     private LocalTime reminderTime;
 
@@ -147,6 +155,22 @@ public class UserSettings {
 
     public BigDecimal getHeightCm() {
         return heightCm;
+    }
+
+    public java.time.LocalDate getBirthDate() {
+        return birthDate;
+    }
+
+    public void setBirthDate(java.time.LocalDate birthDate) {
+        this.birthDate = birthDate;
+    }
+
+    public String getCoachVoice() {
+        return coachVoice;
+    }
+
+    public void setCoachVoice(String coachVoice) {
+        this.coachVoice = coachVoice;
     }
 
     public int getStepsTarget() {

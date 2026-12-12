@@ -5,10 +5,12 @@ import { environment } from '../../../environments/environment';
 import { ifMatch } from '../sync/if-match';
 import {
   CreateRewardPayload,
+  MysteryResponse,
   Redemption,
   RedeemResponse,
   RefundResponse,
   Reward,
+  SavingsResponse,
 } from './reward.types';
 
 @Injectable({ providedIn: 'root' })
@@ -43,5 +45,24 @@ export class RewardApi {
 
   refund(redemptionId: string): Observable<RefundResponse> {
     return this.http.delete<RefundResponse>(`${this.base}/reward-redemptions/${redemptionId}`);
+  }
+
+  /** Puts points aside toward a reward (points idea 4). */
+  save(id: string, amount: number): Observable<SavingsResponse> {
+    return this.http.post<SavingsResponse>(`${this.base}/rewards/${id}/savings`, { amount });
+  }
+
+  /** Takes all of a reward's savings back to the balance. */
+  withdraw(id: string): Observable<SavingsResponse> {
+    return this.http.delete<SavingsResponse>(`${this.base}/rewards/${id}/savings`);
+  }
+
+  mysteryPrice(): Observable<{ price: number }> {
+    return this.http.get<{ price: number }>(`${this.base}/rewards/mystery`);
+  }
+
+  /** The mystery box (points idea 7): a random reward from the list. */
+  openMystery(): Observable<MysteryResponse> {
+    return this.http.post<MysteryResponse>(`${this.base}/rewards/mystery`, {});
   }
 }

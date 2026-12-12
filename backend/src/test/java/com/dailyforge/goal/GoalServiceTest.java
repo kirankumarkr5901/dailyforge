@@ -151,7 +151,7 @@ class GoalServiceTest {
     }
 
     @Test
-    void rolloverFailsAnExpiredActiveGoalWithNoPenalty() {
+    void rolloverFailsAnExpiredActiveGoalAndChargesItsMissPenalty() {
         setToday(TODAY);
         UUID user = TestUsers.create(users, settings);
         goalService.create(user, "10 km this week", null, GoalKind.RUN_DISTANCE, GoalPeriodType.WEEK, TODAY, null, 50, null, null, BigDecimal.TEN);
@@ -162,7 +162,12 @@ class GoalServiceTest {
 
         Goal reloaded = goalService.list(user, null).stream().findFirst().orElseThrow();
         assertThat(reloaded.getStatus()).isEqualTo(GoalStatus.FAILED);
-        assertThat(entries.sumAmountForUser(user)).isZero(); // no penalty
+        // Points idea 17: 5% of the 50-point payout, fixed when the goal was made.
+        assertThat(reloaded.getMissPenalty()).isEqualTo(3);
+        assertThat(entries.sumAmountForUser(user)).isEqualTo(-3);
+
+        rolloverParticipant.onDayClosed(user, weekEnd); // replayed: charged once
+        assertThat(entries.sumAmountForUser(user)).isEqualTo(-3);
     }
 
     @Test

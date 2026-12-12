@@ -84,6 +84,10 @@ public class Goal {
     @Column(name = "nutrition_metric", length = 10)
     private NutritionMetric nutritionMetric;
 
+    /** What missing the deadline costs, fixed when the goal is made (points idea 17). */
+    @Column(name = "miss_penalty", nullable = false)
+    private int missPenalty;
+
     /** The day the "ends soon" push went out. */
     @Column(name = "nudged_on")
     private LocalDate nudgedOn;
@@ -166,6 +170,14 @@ public class Goal {
     public void reopen() {
         this.status = GoalStatus.ACTIVE;
         this.completedAt = null;
+    }
+
+    public int getMissPenalty() {
+        return missPenalty;
+    }
+
+    public void setMissPenalty(int missPenalty) {
+        this.missPenalty = Math.max(0, missPenalty);
     }
 
     public void fail() {

@@ -11,8 +11,8 @@
 
   @if (current().length === 0) {
     <p class="challenges__empty">
-      No challenge running. Something like "Plank, 30 days straight": tick it daily, and a missed day starts it again at
-      day 1.
+      No challenge running. Try a 30-day exercise challenge (plank, push-ups, any timed or rep exercise) or a
+      daily tick like "Read, 30 days straight". A missed day starts it again at day 1.
     </p>
   }
 
@@ -50,12 +50,16 @@
         · {{ c.bonusPoints }} pts bonus
       </p>
 
+      @if (c.kind === 'EXERCISE' && c.status === 'ACTIVE') {
+        <df-exercise-challenge-card [challenge]="c" (changed)="reload()" />
+      }
+
       <div class="challenge__actions">
         @if (c.status === 'REACHED') {
           <button dfButton type="button" variant="primary" [fullWidth]="true" [disabled]="busy() === c.id" (click)="claim(c)">
             Claim {{ c.bonusPoints }} pts
           </button>
-        } @else {
+        } @else if (c.kind !== 'EXERCISE') {
           <button
             dfButton
             type="button"
@@ -98,6 +102,39 @@
 
 <df-sheet [open]="formOpen()" (openChange)="formOpen.set($event)" heading="Start a challenge">
   <div class="challenge-form">
+    <div class="challenge-form__kinds" role="radiogroup" aria-label="Kind of challenge">
+      <button type="button" role="radio" class="challenge-form__kind" [attr.aria-checked]="formKind() === 'EXERCISE'" (click)="formKind.set('EXERCISE')">
+        30-day exercise
+      </button>
+      <button type="button" role="radio" class="challenge-form__kind" [attr.aria-checked]="formKind() === 'TICK'" (click)="formKind.set('TICK')">
+        Daily tick
+      </button>
+    </div>
+  @if (formKind() === 'EXERCISE') {
+    <p class="challenge-form__hint">
+      Day 1 is a max test. Each day's target then climbs from half of it to one and a half times it by day 30. Days 7,
+      14, 21 and 28 are optional rest: train if you like, skip them and the run carries on. Log on the challenge card with the timer. Finishing pays a bonus; set it in Settings → Point costs and payouts.
+    </p>
+    <div class="challenge-form__exercises" role="radiogroup" aria-label="Exercise">
+      @for (e of quickPicks(); track e.id) {
+        <button type="button" role="radio" class="challenge-form__kind" [attr.aria-checked]="chosen()?.id === e.id" (click)="chosen.set(e)">
+          {{ e.name }}
+        </button>
+      }
+      @if (chosen(); as e) {
+        @if (!isQuickPick(e)) {
+          <button type="button" role="radio" class="challenge-form__kind" aria-checked="true">{{ e.name }}</button>
+        }
+      }
+    </div>
+    <button dfButton type="button" variant="ghost" [fullWidth]="true" (click)="openPicker()">Choose another exercise</button>
+    @if (pickError(); as message) {
+      <p class="challenge-form__hint" role="alert">{{ message }}</p>
+    }
+    <button dfButton type="button" variant="primary" [fullWidth]="true" [loading]="creating()" [disabled]="!chosen()" (click)="createExercise()">
+      Start 30-day challenge
+    </button>
+  } @else {
     <df-input label="Name" placeholder="e.g. Plank" [ngModel]="title()" (ngModelChange)="title.set($event)" />
     <df-stepper-input
       label="Days in a row"
@@ -129,5 +166,8 @@
     <button dfButton type="button" variant="primary" [fullWidth]="true" [loading]="creating()" (click)="create()">
       Start challenge
     </button>
+  }
   </div>
 </df-sheet>
+
+<df-exercise-picker-sheet [open]="pickerOpen()" (closed)="closePicker()" (picked)="onPicked($event)" />

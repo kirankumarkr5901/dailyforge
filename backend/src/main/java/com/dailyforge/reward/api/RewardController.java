@@ -4,6 +4,10 @@ import com.dailyforge.common.security.StructuralChange;
 import com.dailyforge.common.error.StaleWrite;
 import com.dailyforge.common.security.CurrentUser;
 import com.dailyforge.reward.api.RewardDtos.CreateRewardRequest;
+import com.dailyforge.reward.api.RewardDtos.MysteryInfoResponse;
+import com.dailyforge.reward.api.RewardDtos.MysteryResponse;
+import com.dailyforge.reward.api.RewardDtos.SavingsRequest;
+import com.dailyforge.reward.api.RewardDtos.SavingsResponse;
 import com.dailyforge.reward.api.RewardDtos.RedeemResponse;
 import com.dailyforge.reward.api.RewardDtos.RedemptionResponse;
 import com.dailyforge.reward.api.RewardDtos.RefundResponse;
@@ -54,7 +58,8 @@ public class RewardController {
                         request.icon(),
                         request.tier(),
                         !Boolean.FALSE.equals(request.isRepeatable()),
-                        request.stock());
+                        request.stock(),
+                        request.condition());
         return RewardResponse.of(reward);
     }
 
@@ -75,7 +80,8 @@ public class RewardController {
                         request.icon(),
                         request.tier(),
                         !Boolean.FALSE.equals(request.isRepeatable()),
-                        request.stock());
+                        request.stock(),
+                        request.condition());
         return RewardResponse.of(reward);
     }
 
@@ -90,6 +96,29 @@ public class RewardController {
     public RedeemResponse redeem(@PathVariable UUID id) {
         var result = rewardService.redeem(id, currentUser.require());
         return RedeemResponse.of(result.redemption(), result.points());
+    }
+
+    /** Puts points aside toward a reward (points idea 4). */
+    @PostMapping("/rewards/{id}/savings")
+    public SavingsResponse save(@PathVariable UUID id, @Valid @RequestBody SavingsRequest request) {
+        return SavingsResponse.of(rewardService.depositSavings(id, currentUser.require(), request.amount()));
+    }
+
+    /** Takes all of a reward's savings back to the balance. */
+    @DeleteMapping("/rewards/{id}/savings")
+    public SavingsResponse withdraw(@PathVariable UUID id) {
+        return SavingsResponse.of(rewardService.withdrawSavings(id, currentUser.require()));
+    }
+
+    @GetMapping("/rewards/mystery")
+    public MysteryInfoResponse mysteryInfo() {
+        return new MysteryInfoResponse(rewardService.mysteryPrice(currentUser.require()));
+    }
+
+    /** The mystery box (points idea 7): a random reward from the list, for a set price. */
+    @PostMapping("/rewards/mystery")
+    public MysteryResponse mystery() {
+        return MysteryResponse.of(rewardService.mystery(currentUser.require()));
     }
 
     @GetMapping("/reward-redemptions")

@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class MeController {
 
     private static final Set<String> UNIT_SYSTEMS = Set.of("METRIC", "IMPERIAL");
+    private static final Set<String> COACH_VOICES = Set.of("STANDARD", "SERGEANT", "ZEN", "SARCASTIC");
     private static final Set<String> THEMES = Set.of("SYSTEM", "LIGHT", "DARK");
 
     private final IdentityService identity;
@@ -127,6 +128,21 @@ public class MeController {
                     settings.getStepsTarget(),
                     request.stepsTarget());
             settings.setStepsTarget(request.stepsTarget());
+        }
+
+        if (Boolean.TRUE.equals(request.clearBirthDate())) {
+            settings.setBirthDate(null);
+        } else if (request.birthDate() != null) {
+            java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneOffset.UTC);
+            if (request.birthDate().isAfter(today.minusYears(10)) || request.birthDate().isBefore(today.minusYears(110))) {
+                throw ApiException.outOfRange("birthDate", "That birth date doesn't look right.");
+            }
+            settings.setBirthDate(request.birthDate());
+        }
+
+        if (request.coachVoice() != null) {
+            requireOneOf(request.coachVoice(), COACH_VOICES, "coachVoice", "That coach voice doesn't exist.");
+            settings.setCoachVoice(request.coachVoice());
         }
 
         if (request.reminderTime() != null) {

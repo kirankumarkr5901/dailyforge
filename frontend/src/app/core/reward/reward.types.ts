@@ -20,7 +20,19 @@ export interface Reward {
   remaining: number | null;
   /** The day the allowance comes back; null when there is no limit. */
   refreshesOn: LogicalDate | null;
+  /** Points set aside toward this reward (points idea 4). */
+  saved: number;
+  /** A real achievement needed as well as the points (points idea 13); null for none. */
+  conditionMetric: RewardConditionMetric | null;
+  conditionTarget: number | null;
+  conditionRef: string | null;
+  /** The condition's figure now; null without a condition. */
+  conditionCurrent: number | null;
+  /** True when there is no condition, or it is met. */
+  conditionMet: boolean;
 }
+
+export type RewardConditionMetric = 'RUN_KM' | 'WORKOUTS' | 'BENCHMARK' | 'HABIT_STREAK' | 'BODY_WEIGHT' | 'LIFT_1RM';
 
 export interface CreateRewardPayload {
   name: string;
@@ -29,6 +41,20 @@ export interface CreateRewardPayload {
   tier: RewardTier;
   isRepeatable: boolean;
   stock?: number;
+  conditionMetric?: RewardConditionMetric | null;
+  conditionTarget?: number | null;
+  conditionRef?: string | null;
+}
+
+export interface MysteryResponse {
+  redemptionId: string;
+  rewardId: string;
+  rewardName: string;
+  points: PointsEnvelope;
+}
+
+export interface SavingsResponse {
+  points: PointsEnvelope;
 }
 
 export interface RedeemResponse {
@@ -42,6 +68,8 @@ export interface Redemption {
   pointsSpent: number;
   redeemedAt: string;
   refunded: boolean;
+  mystery: boolean;
+  fromSavings: number;
 }
 
 export interface RefundResponse {

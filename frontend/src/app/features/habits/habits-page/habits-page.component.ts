@@ -32,6 +32,7 @@ import { CommitmentBonusSheetComponent } from '../commitment-bonus-sheet/commitm
 import { HabitFormSheetComponent } from '../habit-form-sheet/habit-form-sheet.component';
 import { HabitRowComponent, HabitToggled } from '../habit-row/habit-row.component';
 import { ChallengesSectionComponent } from '../challenges-section/challenges-section.component';
+import { StreakFreezeCardComponent } from '../../../shared/streak-freeze-card/streak-freeze-card.component';
 
 /**
  * The habit planner and tracker (spec §4.3, §8): one screen, a date stepper, and every
@@ -45,6 +46,7 @@ import { ChallengesSectionComponent } from '../challenges-section/challenges-sec
   selector: 'df-habits-page',
   imports: [
     ChallengesSectionComponent,
+    StreakFreezeCardComponent,
     DfEditingNoteComponent,
     CdkDrag,
     CdkDragPlaceholder,

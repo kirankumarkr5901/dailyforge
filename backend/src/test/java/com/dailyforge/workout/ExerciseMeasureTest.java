@@ -54,6 +54,6 @@ class ExerciseMeasureTest {
         assertThat(pr.reps()).isEqualTo(60);
 
         assertThatThrownBy(() -> sets.logSet(user, today, plank.getId(), null, null, BigDecimal.ZERO, WeightMode.COMBINED,
-                null, 4000)).isInstanceOf(ApiException.class).hasMessageContaining("seconds");
+                null, 15000)).isInstanceOf(ApiException.class).hasMessageContaining("seconds");
     }
 }

@@ -46,6 +46,17 @@ public class Reward {
     @Column(name = "archived_at")
     private Instant archivedAt;
 
+    /** A real achievement needed as well as the points (points idea 13); null for none. */
+    @Column(name = "condition_metric", length = 20)
+    private String conditionMetric;
+
+    @Column(name = "condition_target", precision = 8, scale = 2)
+    private java.math.BigDecimal conditionTarget;
+
+    /** What the condition is about: a habit or exercise id, or a benchmark test key. */
+    @Column(name = "condition_ref", length = 60)
+    private String conditionRef;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -88,6 +99,28 @@ public class Reward {
         this.tier = tier;
         this.repeatable = repeatable;
         this.stock = stock;
+    }
+
+    public void setCondition(String metric, java.math.BigDecimal target, String ref) {
+        this.conditionMetric = metric;
+        this.conditionTarget = metric == null ? null : target;
+        this.conditionRef = metric == null ? null : ref;
+    }
+
+    public String getConditionMetric() {
+        return conditionMetric;
+    }
+
+    public java.math.BigDecimal getConditionTarget() {
+        return conditionTarget;
+    }
+
+    public String getConditionRef() {
+        return conditionRef;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
     }
 
     public void archive(Instant when) {

@@ -59,6 +59,32 @@
   animation: df-celebration-badge var(--duration-slow) var(--ease-out) 1;
 }
 
+/* Weight plates: a thick ring with a hole, bigger than a spark. */
+.celebration--plates .celebration__particle {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: transparent;
+  border: 6px solid var(--heat-3);
+  box-shadow: inset 0 0 0 2px var(--surface-raised);
+}
+.celebration--plates .celebration__particle[data-heat='1'] {
+  background: transparent;
+  border-color: var(--heat-1);
+}
+.celebration--plates .celebration__particle[data-heat='2'] {
+  background: transparent;
+  border-color: var(--heat-2);
+}
+.celebration--plates .celebration__particle[data-heat='3'] {
+  background: transparent;
+  border-color: var(--heat-3);
+}
+.celebration--plates .celebration__particle[data-heat='4'] {
+  background: transparent;
+  border-color: var(--heat-4);
+}
+
 @keyframes df-celebration-fall {
   0% {
     opacity: 0;

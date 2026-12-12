@@ -1,5 +1,5 @@
 @if (active()) {
-  <div class="celebration" role="status" aria-live="polite">
+  <div class="celebration" [class.celebration--plates]="variant() === 'plates'" role="status" aria-live="polite">
     <div class="celebration__particles" aria-hidden="true">
       @for (particle of particles(); track particle.id) {
         <span

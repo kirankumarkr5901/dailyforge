@@ -63,6 +63,27 @@ public class ChallengeController {
                 request.bonusPoints() == null ? 100 : request.bonusPoints());
     }
 
+    public record ExerciseRequest(@NotNull UUID exerciseId) {}
+
+    public record AttemptRequest(@NotNull Integer value) {}
+
+    public record AttemptResponse(ChallengeService.View challenge, boolean met, PointsEnvelope points) {}
+
+    /** A 30-day exercise challenge for any timed or rep exercise. */
+    @PostMapping("/exercise")
+    @ResponseStatus(HttpStatus.CREATED)
+    @StructuralChange
+    public ChallengeService.View createExercise(@Valid @RequestBody ExerciseRequest request) {
+        return challenges.createExercise(currentUser.require(), request.exerciseId());
+    }
+
+    /** Today's hold or reps for an exercise challenge; the first one is the max test. */
+    @PostMapping("/{id}/attempts")
+    public AttemptResponse logAttempt(@PathVariable UUID id, @Valid @RequestBody AttemptRequest request) {
+        var result = challenges.logAttempt(currentUser.require(), id, request.value());
+        return new AttemptResponse(result.challenge(), result.met(), PointsEnvelope.of(result.points()));
+    }
+
     @PostMapping("/{id}/claim")
     public ClaimResponse claim(@PathVariable UUID id) {
         var result = challenges.claim(currentUser.require(), id);

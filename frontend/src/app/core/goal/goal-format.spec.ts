@@ -25,6 +25,7 @@ function goal(overrides: Partial<Goal>): Goal {
     nutritionMetric: null,
     expectedValue: 15,
     daysLeft: 10,
+    missPenalty: 0,
     ...overrides,
   };
 }

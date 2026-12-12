@@ -22,7 +22,7 @@ import {
   WeightMode,
   WorkoutSet,
 } from '../../../core/workouts/workouts.types';
-import { ExerciseMeasure, fieldOf, setText } from '../../../core/workouts/measure';
+import { ExerciseMeasure, cardioText, fieldOf, isTreadmill, setText, splitSeconds } from '../../../core/workouts/measure';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
 import { DfStepperInputComponent } from '../../../shared/ui/df-stepper-input/df-stepper-input.component';
@@ -78,6 +78,30 @@ export class LogSetSheetComponent {
   protected readonly error = signal<string | null>(null);
 
   protected readonly isBodyweight = computed(() => this.equipment() === 'BODYWEIGHT');
+  /** Timed sets take minutes and seconds (owner request 2026-12-12); reps holds the total seconds. */
+  protected readonly isTimed = computed(() => this.measure() === 'TIME');
+  protected readonly minutes = computed(() => splitSeconds(this.reps()).min);
+  protected readonly secondsPart = computed(() => splitSeconds(this.reps()).sec);
+  /** Treadmill or incline exercises also take incline, speed and distance, all optional. */
+  protected readonly treadmill = computed(() => isTreadmill(this.exerciseName(), this.measure()));
+  protected readonly incline = signal<number | null>(null);
+  protected readonly speed = signal<number | null>(null);
+  protected readonly distance = signal<number | null>(null);
+
+  protected setMinutes(min: number): void {
+    this.reps.set(Math.max(0, Math.round(min || 0)) * 60 + this.secondsPart());
+  }
+
+  protected setSeconds(sec: number): void {
+    this.reps.set(this.minutes() * 60 + Math.min(59, Math.max(0, Math.round(sec || 0))));
+  }
+
+  /** Zero reads as "not entered", so an untouched field sends nothing. */
+  private cardio(): { inclinePct: number | null; speedKmh: number | null; distanceKm: number | null } {
+    if (!this.treadmill()) return { inclinePct: null, speedKmh: null, distanceKm: null };
+    const v = (n: number | null) => (n == null || n <= 0 ? null : n);
+    return { inclinePct: v(this.incline()), speedKmh: v(this.speed()), distanceKm: v(this.distance()) };
+  }
   protected readonly isEditing = computed(() => this.editingSet() !== null);
 
   protected readonly computedTotal = computed(() => {
@@ -125,14 +149,17 @@ export class LogSetSheetComponent {
             weight: 0,
             weightMode: 'COMBINED' as WeightMode,
             addedWeight: 0,
-            // A first hold starts at 30 s and a first carry at 20 m, not "8".
-            reps: this.measure() === 'TIME' ? 30 : this.measure() === 'DISTANCE' ? 20 : 8,
+            // A first hold starts at 30 s (a treadmill at 20 min) and a first carry at 20 m, not "8".
+            reps: this.measure() === 'TIME' ? (this.treadmill() ? 1200 : 30) : this.measure() === 'DISTANCE' ? 20 : 8,
           };
       this.weight.set(next.weight);
       this.weightMode.set(next.weightMode);
       this.addedWeight.set(next.addedWeight);
       this.reps.set(next.reps);
       this.setCount.set(1);
+      this.incline.set(seed?.inclinePct ?? null);
+      this.speed.set(seed?.speedKmh ?? null);
+      this.distance.set(editing ? (editing.distanceKm ?? null) : null);
       this.lastFilled = next;
     });
   }
@@ -166,6 +193,7 @@ export class LogSetSheetComponent {
               weightMode: this.weightMode(),
               addedWeight: this.isBodyweight() ? this.addedWeight() : undefined,
               reps: this.reps(),
+              ...this.cardio(),
             },
             editing.version,
           ),
@@ -192,6 +220,7 @@ export class LogSetSheetComponent {
               addedWeight: this.isBodyweight() ? this.addedWeight() : undefined,
               reps: this.reps(),
               clientId,
+              ...this.cardio(),
             };
             // Once one set has gone to the queue, the rest follow it there, so they
             // reach the server in the order they were done.
@@ -241,7 +270,9 @@ export class LogSetSheetComponent {
       );
     }
     const total = this.weightMode() === 'SINGLE' ? this.weight() * 2 : this.weight();
-    return setText(timed && total === 0 ? null : `${total} kg`, this.reps(), m);
+    const text = setText(timed && total === 0 ? null : `${total} kg`, this.reps(), m);
+    const cardio = cardioText(this.cardio());
+    return cardio ? `${text} · ${cardio}` : text;
   }
 
   private messageFor(error: unknown): string {

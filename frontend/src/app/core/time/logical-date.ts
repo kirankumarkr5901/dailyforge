@@ -47,3 +47,13 @@ function toLogicalDate(instant: Date): LogicalDate {
   const day = instant.getUTCDate().toString().padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
+
+/** Adds whole months, clamping to the month's last day (31 Jan + 1 month = 28/29 Feb). */
+export function plusMonths(date: LogicalDate, months: number): LogicalDate {
+  const [y, m, d] = date.split('-').map(Number);
+  const total = y * 12 + (m - 1) + months;
+  const year = Math.floor(total / 12);
+  const month = (total % 12) + 1;
+  const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return `${year}-${String(month).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`;
+}

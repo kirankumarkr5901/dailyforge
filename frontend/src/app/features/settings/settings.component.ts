@@ -37,6 +37,8 @@ import { ChevronDown, LucideAngularModule, Settings as SettingsIcon } from 'luci
 import { ProteinSettingsComponent } from '../nutrition/protein-settings/protein-settings.component';
 import { NotificationsSettingsComponent } from './notifications-settings/notifications-settings.component';
 import { FEATURES, FeatureCode } from '../../core/features/features';
+import { GymDaysSettingsComponent } from './gym-days-settings/gym-days-settings.component';
+import { PointCostsSettingsComponent } from './point-costs-settings/point-costs-settings.component';
 
 /**
  * Settings.
@@ -49,6 +51,8 @@ import { FEATURES, FeatureCode } from '../../core/features/features';
 @Component({
   selector: 'df-settings',
   imports: [
+    GymDaysSettingsComponent,
+    PointCostsSettingsComponent,
     FormsModule,
     TPipe,
     LucideAngularModule,
@@ -254,6 +258,32 @@ export class SettingsComponent {
 
   protected saveHeight(): void {
     void this.persist({ heightCm: this.heightDraft() });
+  }
+
+  protected readonly savedBirthDate = computed(() => this.session.user()?.settings.birthDate ?? null);
+  protected readonly birthDraft = linkedSignal(() => this.savedBirthDate() ?? '');
+  /** At least 10 years old; the server checks too. */
+  protected readonly maxBirthDate = `${new Date().getUTCFullYear() - 10}-12-31`;
+
+  protected saveBirthDate(): void {
+    void this.persist({ birthDate: this.birthDraft() });
+  }
+
+  protected clearBirthDate(): void {
+    void this.persist({ clearBirthDate: true });
+  }
+
+  protected readonly coachVoiceOptions: readonly DfSelectOption[] = [
+    { value: 'STANDARD', label: 'Standard' },
+    { value: 'SERGEANT', label: 'Drill sergeant' },
+    { value: 'ZEN', label: 'Zen monk' },
+    { value: 'SARCASTIC', label: 'Sarcastic friend' },
+  ];
+
+  protected saveCoachVoice(voice: string): void {
+    if (voice && voice !== this.session.user()?.settings.coachVoice) {
+      void this.persist({ coachVoice: voice });
+    }
   }
 
   protected saveStepsTarget(): void {

@@ -66,7 +66,7 @@
       />
     }
 
-    <df-stepper-input label="Reward points" [min]="0" [max]="1000" [ngModel]="rewardPoints()" (ngModelChange)="rewardPoints.set($event)" />
+    <df-stepper-input label="Reward points" hint="A goal with a deadline that passes undone costs a small share of this (Settings → Point costs)." [min]="0" [max]="1000" [ngModel]="rewardPoints()" (ngModelChange)="rewardPoints.set($event)" />
 
     @if (error(); as message) {
       <p class="goal-form__error" role="alert">{{ message }}</p>

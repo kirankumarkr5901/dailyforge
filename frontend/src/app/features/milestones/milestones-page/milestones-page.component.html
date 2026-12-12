@@ -76,6 +76,10 @@
       </df-card>
     }
 
+    @if (period() === 'MONTH' && !isEmpty()) {
+      <df-fun-month class="milestones-page__fun" [month]="r.startDate" [monthName]="recapMonthName()" />
+    }
+
     @if (shownBadges().length > 0) {
       <section class="milestones-page__badges">
         <div class="milestones-page__badges-head">
@@ -132,6 +136,9 @@
         }
       </section>
     }
+
+    <df-collection-section />
+    <df-trophy-shelf />
 
     @if (!isEmpty()) {
       @if (highlights().length > 0) {

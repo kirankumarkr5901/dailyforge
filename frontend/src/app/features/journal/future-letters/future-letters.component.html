@@ -1,0 +1,105 @@
+<section class="fl" aria-labelledby="fl-title">
+  <div class="fl__head">
+    <h2 class="fl__title" id="fl-title">Letters to future you</h2>
+    <button dfButton type="button" variant="secondary" (click)="startWriting()">
+      <lucide-icon [img]="icons.Mail" [size]="16" aria-hidden="true" />
+      Write one
+    </button>
+  </div>
+
+  @if (letters().length === 0) {
+    <p class="fl__muted">Write to yourself a month, a year or five years from now. It stays sealed until then.</p>
+  } @else {
+    <ul class="fl__list">
+      @for (l of letters(); track l.id) {
+        <li>
+          <df-card class="fl__item" [class.fl__item--sealed]="!l.ready">
+            <div class="fl__row">
+              <lucide-icon
+                class="fl__icon"
+                [img]="!l.ready ? icons.Lock : l.opened ? icons.MailOpen : icons.Mail"
+                [size]="18"
+                aria-hidden="true"
+              />
+              <div class="fl__meta">
+                @if (!l.ready) {
+                  <span class="fl__when">Opens {{ date(l.openOn) }}</span>
+                } @else if (!l.opened) {
+                  <span class="fl__when">Ready to open</span>
+                } @else {
+                  <span class="fl__when">Opened · for {{ date(l.openOn) }}</span>
+                }
+                <span class="fl__sub">Written {{ date(l.writtenOn) }}</span>
+              </div>
+              <button
+                type="button"
+                class="fl__delete"
+                [attr.aria-label]="'Delete the letter written ' + date(l.writtenOn)"
+                (click)="remove(l)"
+              >
+                <lucide-icon [img]="icons.Trash2" [size]="16" aria-hidden="true" />
+              </button>
+            </div>
+
+            @if (l.ready && !l.opened) {
+              <button dfButton type="button" variant="primary" [fullWidth]="true" (click)="open(l)">Open it</button>
+            } @else if (l.opened && l.body) {
+              @if (expanded() === l.id) {
+                <p class="fl__body">{{ l.body }}</p>
+              }
+              <button dfButton type="button" variant="ghost" (click)="toggle(l)">
+                {{ expanded() === l.id ? 'Hide' : 'Read again' }}
+              </button>
+            }
+          </df-card>
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+<df-sheet [open]="writing()" (openChange)="writing.set($event)" heading="Write to future you">
+  <label class="fl__label" for="fl-body">Dear future me,</label>
+  <textarea
+    id="fl-body"
+    class="fl__text"
+    rows="8"
+    [attr.maxlength]="maxBody"
+    placeholder="What are you working on? What do you hope has changed? What should you remember?"
+    [ngModel]="body()"
+    (ngModelChange)="body.set($event)"
+  ></textarea>
+  <p class="fl__count">{{ body().length }} / {{ maxBody }}</p>
+
+  <p class="fl__label" id="fl-when">Open it in</p>
+  <div class="fl__presets" role="group" aria-labelledby="fl-when">
+    @for (p of presets(); track p.label) {
+      <button
+        type="button"
+        class="fl__preset"
+        [class.fl__preset--on]="openOn() === p.date"
+        [attr.aria-pressed]="openOn() === p.date"
+        (click)="openOn.set(p.date)"
+      >
+        {{ p.label }}
+      </button>
+    }
+  </div>
+  <label class="fl__label" for="fl-date">Or pick a date</label>
+  <input
+    id="fl-date"
+    class="fl__date"
+    type="date"
+    [min]="minDate()"
+    [max]="maxDate()"
+    [ngModel]="openOn()"
+    (ngModelChange)="openOn.set($event)"
+  />
+  <p class="fl__muted">Between a week and five years from today. You can't read it before then.</p>
+
+  <div sheetActions class="fl__actions">
+    <button dfButton type="button" variant="primary" [fullWidth]="true" [disabled]="!canSave()" [loading]="saving()" (click)="save()">
+      Seal it
+    </button>
+  </div>
+</df-sheet>

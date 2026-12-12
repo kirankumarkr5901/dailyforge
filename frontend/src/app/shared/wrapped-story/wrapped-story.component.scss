@@ -1,0 +1,141 @@
+.story {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: max(var(--space-3), env(safe-area-inset-top)) var(--space-3) max(var(--space-3), env(safe-area-inset-bottom));
+  background: #120a06;
+  color: #fff8f0;
+}
+
+.story__bars {
+  display: flex;
+  gap: 4px;
+}
+
+.story__bar {
+  overflow: hidden;
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 25%);
+}
+
+.story__bar-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: #fff8f0;
+}
+
+.story__bar-fill--done {
+  width: 100%;
+}
+
+.story__bar-fill--now {
+  animation: story-fill 5s linear forwards;
+}
+
+.story__bar-fill--paused {
+  animation-play-state: paused;
+}
+
+@keyframes story-fill {
+  to {
+    width: 100%;
+  }
+}
+
+.story__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-2);
+}
+
+.story__title {
+  font-weight: 600;
+}
+
+.story__close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.story__close:focus-visible {
+  outline: 2px solid #fff8f0;
+  outline-offset: 2px;
+}
+
+.story__card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  margin-top: var(--space-3);
+  padding: var(--space-5);
+  border-radius: var(--radius-sheet);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.story__card[data-step='1'] {
+  background: linear-gradient(160deg, var(--heat-4), #3a0f05);
+}
+
+.story__card[data-step='2'] {
+  background: linear-gradient(160deg, var(--heat-3), var(--heat-4));
+}
+
+.story__card[data-step='3'] {
+  background: linear-gradient(160deg, var(--heat-2), var(--heat-3));
+}
+
+.story__card[data-step='4'] {
+  background: linear-gradient(160deg, #5a1a0a, var(--heat-3));
+}
+
+.story__eyebrow {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  opacity: 0.85;
+  text-transform: uppercase;
+}
+
+.story__headline {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-3xl);
+  font-weight: 800;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.story__detail {
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-lg);
+  line-height: 1.4;
+}
+
+.story__hint {
+  margin: auto 0 0;
+  font-size: var(--text-xs);
+  opacity: 0.7;
+}
+
+@media (min-width: 720px) {
+  .story__card {
+    width: min(420px, 100%);
+    margin-inline: auto;
+  }
+}

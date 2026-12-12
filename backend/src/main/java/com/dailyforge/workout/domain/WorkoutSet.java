@@ -49,6 +49,16 @@ public class WorkoutSet {
     @Column(name = "reps", nullable = false)
     private int reps;
 
+    /** Treadmill details (see {@link CardioDetails}); null on every other set. */
+    @Column(name = "incline_pct", precision = 4, scale = 1)
+    private BigDecimal inclinePct;
+
+    @Column(name = "speed_kmh", precision = 4, scale = 1)
+    private BigDecimal speedKmh;
+
+    @Column(name = "distance_km", precision = 6, scale = 2)
+    private BigDecimal distanceKm;
+
     @Column(name = "total_weight_kg", nullable = false, precision = 6, scale = 2)
     private BigDecimal totalWeightKg;
 
@@ -103,6 +113,25 @@ public class WorkoutSet {
 
     public void updateReps(int reps) {
         this.reps = reps;
+    }
+
+    public void applyCardio(CardioDetails cardio) {
+        CardioDetails c = cardio == null ? CardioDetails.NONE : cardio;
+        this.inclinePct = c.inclinePct();
+        this.speedKmh = c.speedKmh();
+        this.distanceKm = c.distanceKm();
+    }
+
+    public BigDecimal getInclinePct() {
+        return inclinePct;
+    }
+
+    public BigDecimal getSpeedKmh() {
+        return speedKmh;
+    }
+
+    public BigDecimal getDistanceKm() {
+        return distanceKm;
     }
 
     /**

@@ -108,6 +108,17 @@ public class BenchmarkService {
         return out;
     }
 
+    /** Every result of every test, newest first; for the trophy shelf. */
+    @Transactional(readOnly = true)
+    public java.util.Map<Test, List<Result>> history(UUID userId) {
+        List<Exercise> visible = exercises.findAllVisible(userId);
+        java.util.Map<Test, List<Result>> out = new java.util.LinkedHashMap<>();
+        for (Test t : TESTS) {
+            out.put(t, results(userId, t, visible));
+        }
+        return out;
+    }
+
     /**
      * Every reward the results earn now, recomputed from them (never from the ledger):
      * <ul>

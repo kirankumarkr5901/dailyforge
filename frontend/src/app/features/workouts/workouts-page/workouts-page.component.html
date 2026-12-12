@@ -52,6 +52,11 @@
     />
   }
 
+  @if (viewedDate() === todayDate()) {
+    <df-gym-week class="workouts-page__gym-week" [refreshKey]="workoutSession()" />
+    <df-mystery-card class="workouts-page__gym-week" />
+  }
+
   @if (plans().length > 0) {
     <div class="workouts-page__picker-row">
       <df-select
@@ -69,6 +74,10 @@
         />
       }
     </div>
+  }
+
+  @if (selectedPlan() && selectedDayIndex() === 0 && viewedDate() === todayDate()) {
+    <df-roulette-card class="workouts-page__gym-week" />
   }
 
   @if (workoutSession(); as ws) {
@@ -316,6 +325,7 @@
 <df-rest-timer />
 
 <df-celebration [trigger]="celebrationTrigger()" label="Session complete!" />
+<df-celebration [trigger]="prTrigger()" variant="plates" label="New PR!" />
 
 <df-swap-exercise-sheet
   [entry]="swapTarget()"

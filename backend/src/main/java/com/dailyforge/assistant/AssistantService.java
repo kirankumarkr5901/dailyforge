@@ -263,7 +263,7 @@ public class AssistantService {
         s.append('\n');
 
         s.append("HABITS:\n");
-        for (Habit h : habits.listActive(userId)) {
+        for (Habit h : habits.listVisible(userId)) {
             var r = streaks.compute(h, today.minusDays(30));
             long last7 = r.doneDates().stream().filter(dd -> !dd.isBefore(today.minusDays(6))).count();
             s.append("- ").append(h.getName()).append(": streak ").append(r.currentStreak()).append(", done ").append(last7)
@@ -319,7 +319,7 @@ public class AssistantService {
                 return "Added " + clamp(a.amount(), 6000) + " ml of water.";
             }
             case MARK_HABIT -> {
-                Habit h = byName(habits.listActive(userId), Habit::getName, a.name(), "habit");
+                Habit h = byName(habits.listVisible(userId), Habit::getName, a.name(), "habit");
                 habitLogs.log(h.getId(), userId, today);
                 return "Marked " + h.getName() + " done.";
             }

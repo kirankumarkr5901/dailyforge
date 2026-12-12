@@ -1,0 +1,164 @@
+:host {
+  display: block;
+}
+
+.fl {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.fl__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.fl__title {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.fl__muted {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.fl__list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fl__item--sealed {
+  opacity: 0.85;
+}
+
+.fl__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.fl__row + * {
+  margin-top: var(--space-3);
+}
+
+.fl__icon {
+  flex: none;
+  color: var(--heat-ink-2);
+}
+
+.fl__meta {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fl__when {
+  font-weight: 600;
+}
+
+.fl__sub {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.fl__delete {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.fl__delete:focus-visible,
+.fl__preset:focus-visible,
+.fl__text:focus-visible,
+.fl__date:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.fl__body {
+  margin: 0 0 var(--space-2);
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+
+.fl__label {
+  display: block;
+  margin: var(--space-3) 0 var(--space-2);
+  font-weight: 600;
+}
+
+.fl__label:first-child {
+  margin-top: 0;
+}
+
+.fl__text,
+.fl__date {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control, 10px);
+  background: var(--surface-sunken);
+  color: var(--ink);
+  font: inherit;
+}
+
+.fl__text {
+  min-height: 10rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.fl__count {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-faint);
+  font-size: var(--text-xs);
+  text-align: right;
+}
+
+.fl__presets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2);
+}
+
+.fl__preset {
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.fl__preset--on {
+  border-color: var(--heat-2);
+  background: var(--heat-fill-2);
+  color: var(--heat-ink-2);
+  font-weight: 600;
+}
+
+.fl__date + .fl__muted {
+  margin-top: var(--space-2);
+}
+
+.fl__actions {
+  width: 100%;
+}

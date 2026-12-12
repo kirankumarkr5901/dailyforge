@@ -4,7 +4,11 @@ import { firstValueFrom } from 'rxjs';
 import { CircleCheck, LucideAngularModule, Plus, Trophy } from 'lucide-angular';
 
 import { SessionStore } from '../../../core/auth/session.store';
-import { Challenge, ChallengesApi } from '../../../core/challenges/challenges.api';
+import { CHALLENGE_QUICK_PICKS, Challenge, ChallengeKind, ChallengesApi } from '../../../core/challenges/challenges.api';
+import { WorkoutsApi } from '../../../core/workouts/workouts.api';
+import { Exercise } from '../../../core/workouts/workouts.types';
+import { ExercisePickerSheetComponent } from '../../workouts/exercise-picker-sheet/exercise-picker-sheet.component';
+import { ExerciseChallengeCardComponent } from '../exercise-challenge-card/exercise-challenge-card.component';
 import { HabitsApi } from '../../../core/habits/habits.api';
 import { PointsStore } from '../../../core/points/points.store';
 import { LogicalDate } from '../../../core/time/logical-date';
@@ -30,6 +34,8 @@ import { ToastService } from '../../../shared/ui/df-toast/toast.service';
     DfInputComponent,
     DfSheetComponent,
     DfStepperInputComponent,
+    ExerciseChallengeCardComponent,
+    ExercisePickerSheetComponent,
   ],
   templateUrl: './challenges-section.component.html',
   styleUrl: './challenges-section.component.scss',
@@ -69,6 +75,13 @@ export class ChallengesSectionComponent {
   protected readonly habitPoints = signal(10);
   protected readonly bonusPoints = signal(100);
   protected readonly creating = signal(false);
+  protected readonly formKind = signal<ChallengeKind>('EXERCISE');
+  /** Plank, dead hang, wall sit and hyperextensions, as far as the exercise list has them. */
+  protected readonly quickPicks = signal<Exercise[]>([]);
+  protected readonly chosen = signal<Exercise | null>(null);
+  protected readonly pickerOpen = signal(false);
+  protected readonly pickError = signal<string | null>(null);
+  private readonly workouts = inject(WorkoutsApi);
 
   constructor() {
     effect(() => {
@@ -83,6 +96,69 @@ export class ChallengesSectionComponent {
     } catch {
       // A side section: the habit board below still works without it.
     }
+  }
+
+  protected reload(): void {
+    void this.load();
+    this.habitsChanged.emit();
+  }
+
+  protected async createExercise(): Promise<void> {
+    if (this.creating()) return;
+    this.creating.set(true);
+    try {
+      const picked = this.chosen();
+      if (!picked) return;
+      const c = await firstValueFrom(this.api.createExercise(picked.id));
+      this.formOpen.set(false);
+      await this.load();
+      this.toasts.show(`${c.title}: day 1 is your max test. Go!`);
+    } catch {
+      this.toasts.show('Could not start that challenge. Try again.', { tone: 'penalty' });
+    } finally {
+      this.creating.set(false);
+    }
+  }
+
+  protected isQuickPick(e: Exercise): boolean {
+    return this.quickPicks().some((q) => q.id === e.id);
+  }
+
+  /** The picker is its own sheet, so the form steps aside while it's open. */
+  protected openPicker(): void {
+    this.formOpen.set(false);
+    this.pickerOpen.set(true);
+  }
+
+  protected closePicker(): void {
+    this.pickerOpen.set(false);
+    this.formOpen.set(true);
+  }
+
+  protected onPicked(e: Exercise): void {
+    if (e.measure === 'DISTANCE') {
+      this.pickError.set(`${e.name} is measured in distance. Pick a timed or rep exercise.`);
+    } else {
+      this.pickError.set(null);
+      this.chosen.set(e);
+    }
+    this.closePicker();
+  }
+
+  private async loadQuickPicks(): Promise<void> {
+    if (this.quickPicks().length) return;
+    const found: Exercise[] = [];
+    for (const name of CHALLENGE_QUICK_PICKS) {
+      try {
+        const results = await firstValueFrom(this.workouts.searchExercises(name));
+        const match = results.find((e) => e.name.toLowerCase().startsWith(name.toLowerCase()) && e.measure !== 'DISTANCE');
+        if (match) found.push(match);
+      } catch {
+        // Quick picks are a shortcut; "Choose another exercise" still works.
+      }
+    }
+    this.quickPicks.set(found);
+    if (!this.chosen() && found.length) this.chosen.set(found[0]);
   }
 
   protected percent(c: Challenge): number {
@@ -144,7 +220,11 @@ export class ChallengesSectionComponent {
     this.lengthDays.set(30);
     this.habitPoints.set(10);
     this.bonusPoints.set(100);
+    this.formKind.set('EXERCISE');
+    this.chosen.set(null);
+    this.pickError.set(null);
     this.formOpen.set(true);
+    void this.loadQuickPicks();
   }
 
   protected async create(): Promise<void> {

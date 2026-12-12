@@ -44,4 +44,24 @@ export class MilestoneApi {
     }
     return this.http.post<BadgeClaimResponse>(`${this.base}/badges/${code}/claim`, {}, { params });
   }
+
+  /** The card collection (points idea 21): four sets, each earning a title when full. */
+  collection(): Observable<CardSet[]> {
+    return this.http.get<CardSet[]>(`${this.base}/milestones/collection`);
+  }
+}
+
+export interface CollectionCard {
+  key: string;
+  label: string;
+  unlocked: boolean;
+  unlockedOn: LogicalDate | null;
+}
+
+export interface CardSet {
+  key: string;
+  name: string;
+  title: string;
+  complete: boolean;
+  cards: CollectionCard[];
 }

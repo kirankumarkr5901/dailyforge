@@ -57,6 +57,8 @@ public class ForgeService {
     private EntityManager entityManager;
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ForgeService.class);
 
+    private final com.dailyforge.spend.domain.FrozenDays frozenDays;
+
     public ForgeService(
             ForgeProgramRepository programs,
             ForgeQuestRepository quests,
@@ -68,7 +70,9 @@ public class ForgeService {
             ObjectMapper objectMapper,
             ForgeAiPlanner ai,
             ForgeBossService bosses,
-            ForgeBackground background) {
+            ForgeBackground background,
+            com.dailyforge.spend.domain.FrozenDays frozenDays) {
+        this.frozenDays = frozenDays;
         this.background = background;
         this.programs = programs;
         this.quests = quests;
@@ -503,6 +507,26 @@ public class ForgeService {
                         });
     }
 
+    /**
+     * For a streak freeze on {@code date}: the running program, if {@code date} is one of
+     * its days and that day's quests are not all done; empty otherwise.
+     */
+    @Transactional(readOnly = true)
+    public Optional<ForgeProgram> freezableProgram(UUID userId, LocalDate date) {
+        return programs.findFirstByUserIdAndStatus(userId, ForgeProgramStatus.ACTIVE)
+                .filter(p -> !date.isBefore(p.getStartDate()) && !date.isAfter(p.getEndDate()))
+                .filter(p -> {
+                    List<ForgeQuest> day = quests.findAllByProgramIdAndQuestDate(p.getId(), date);
+                    return day.isEmpty() || day.stream().anyMatch(q -> !q.isDone());
+                });
+    }
+
+    /** The Forge 66 streak as it stood going into {@code date} (that day itself still open). */
+    @Transactional(readOnly = true)
+    public int streakGoingInto(UUID userId, LocalDate date) {
+        return progressFor(userId, date, settingsProvider.current()).currentStreak();
+    }
+
     private Progress progressFor(UUID userId, LocalDate today, ForgeSettings settings) {
         Map<String, ForgeQuestTemplate> byCode = templatesByCode();
         List<ForgeProgram> all = programs.findAllByUserIdOrderByStartDateAscCreatedAtAsc(userId);
@@ -510,7 +534,7 @@ public class ForgeService {
                 quests.findAllByUserIdOrderByQuestDateAsc(userId).stream()
                         .map(q -> new QuestFact(q.getProgramId(), q.getQuestDate(), areaOf(byCode, q), q.getXp(), q.isDone()))
                         .toList();
-        Progress base = ForgeProgressCalculator.compute(all, facts, today, settings);
+        Progress base = ForgeProgressCalculator.compute(all, facts, today, settings, frozenDays.forForge(userId));
         Map<UUID, Map<ForgeArea, Integer>> bossXp = bosses.defeatedXpByProgramAndArea(userId);
         if (bossXp.isEmpty()) {
             return base;

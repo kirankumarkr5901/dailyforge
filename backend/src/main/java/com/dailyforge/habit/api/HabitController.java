@@ -69,7 +69,7 @@ public class HabitController {
 
     @GetMapping("/habits")
     public List<HabitResponse> list() {
-        return habits.listActive(currentUser.require()).stream().map(HabitResponse::of).toList();
+        return habits.listVisible(currentUser.require()).stream().map(HabitResponse::of).toList();
     }
 
     @PostMapping("/habits")

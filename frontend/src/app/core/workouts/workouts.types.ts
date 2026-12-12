@@ -98,6 +98,10 @@ export interface WorkoutSet {
   addedWeight: number | null;
   reps: number;
   totalWeightKg: number;
+  /** Treadmill details; null on other sets. */
+  inclinePct?: number | null;
+  speedKmh?: number | null;
+  distanceKm?: number | null;
 }
 
 export interface ExerciseBoardEntry {
@@ -208,6 +212,9 @@ export interface LogSetPayload {
   reps: number;
   /** The phone's own id for this set, so a resent offline set is saved once. */
   clientId?: string;
+  inclinePct?: number | null;
+  speedKmh?: number | null;
+  distanceKm?: number | null;
 }
 
 export interface UpdateSetPayload {
@@ -215,6 +222,9 @@ export interface UpdateSetPayload {
   weightMode: WeightMode;
   addedWeight?: number;
   reps: number;
+  inclinePct?: number | null;
+  speedKmh?: number | null;
+  distanceKm?: number | null;
 }
 
 export interface SetWriteResponse {

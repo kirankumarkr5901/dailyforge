@@ -23,6 +23,7 @@ import { DfDateStepperComponent } from '../../../shared/ui/df-date-stepper/df-da
 import { DfEmptyStateComponent } from '../../../shared/ui/df-empty-state/df-empty-state.component';
 import { DfSkeletonComponent } from '../../../shared/ui/df-skeleton/df-skeleton.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
+import { FutureLettersComponent } from '../future-letters/future-letters.component';
 
 /** A different question each day for the free note; picked by date, so it stays put all day. */
 const PROMPTS = [
@@ -50,6 +51,7 @@ const PAGE = 20;
 @Component({
   selector: 'df-journal-page',
   imports: [
+    FutureLettersComponent,
     FormsModule,
     LucideAngularModule,
     DfButtonComponent,

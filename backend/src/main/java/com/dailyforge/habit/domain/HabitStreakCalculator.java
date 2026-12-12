@@ -44,6 +44,20 @@ public final class HabitStreakCalculator {
      */
     public static Result compute(
             int scheduleDays, LocalDate from, LocalDate today, Map<LocalDate, HabitLogState> logs) {
+        return compute(scheduleDays, from, today, logs, java.util.Set.of());
+    }
+
+    /**
+     * As above, with frozen days (a streak freeze bought with points): a frozen day that
+     * was not done is passed over like an unscheduled one, so it neither breaks the streak
+     * nor counts toward it. A frozen day that was done anyway still counts as done.
+     */
+    public static Result compute(
+            int scheduleDays,
+            LocalDate from,
+            LocalDate today,
+            Map<LocalDate, HabitLogState> logs,
+            java.util.Set<LocalDate> frozen) {
         int currentStreak = 0;
         int bestStreak = 0;
         int lastAwardedMultipleOf7 = 0;
@@ -59,6 +73,9 @@ public final class HabitStreakCalculator {
 
             HabitLogState state = logs.get(date);
             boolean isToday = date.isEqual(today);
+            if (state != HabitLogState.DONE && frozen.contains(date)) {
+                continue;
+            }
 
             if (state == HabitLogState.DONE) {
                 currentStreak++;

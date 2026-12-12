@@ -1,0 +1,31 @@
+@if (status(); as s) {
+  @if (gymDays().length > 0) {
+    <df-card class="gym-week">
+      <div class="gym-week__header">
+        <h2 class="gym-week__title">Gym days</h2>
+        <span class="gym-week__meta">
+          {{ s.freeSkipsLeft > 0 ? s.freeSkipsLeft + ' free rest swap left this week' : 'Skips cost ' + s.skipCost + ' pts' }}
+        </span>
+      </div>
+      <ul class="gym-week__list">
+        @for (day of gymDays(); track day.date) {
+          <li class="gym-week__row">
+            <span class="gym-week__day">{{ label(day) }}</span>
+            @if (day.trained) {
+              <span class="gym-week__state gym-week__state--done">Trained</span>
+            } @else if (day.skipped) {
+              <button type="button" class="gym-week__action" [disabled]="busy() !== null" (click)="unskip(day)">
+                Skipped · Undo
+              </button>
+            } @else {
+              <button type="button" class="gym-week__action" [disabled]="busy() !== null" (click)="skip(day)">
+                Skip · {{ day.skipCost === 0 ? 'free' : day.skipCost + ' pts' }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
+      <p class="gym-week__note">A gym day with no workout and no skip costs {{ s.missedCost }} pts.</p>
+    </df-card>
+  }
+}
