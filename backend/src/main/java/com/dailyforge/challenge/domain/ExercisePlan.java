@@ -4,7 +4,8 @@ package com.dailyforge.challenge.domain;
  * The 30-day exercise challenge plan (owner decisions 2026-12-12), free of the database.
  *
  * <p>Day 1 is a max test. From day 2 the target climbs evenly from 50% of the test to 150%
- * by day 30, rounded to 5 seconds for holds or 1 rep. Days 7, 14, 21 and 28 are rest.
+ * by day 30, rounded to 5 seconds for holds or 1 rep. Days 7, 14, 21 and 28 are optional
+ * rest: training counts like any day, and skipping them never breaks the run.
  */
 public final class ExercisePlan {
 
@@ -15,23 +16,18 @@ public final class ExercisePlan {
 
     public enum Unit {
         SECONDS,
-        REPS
-    }
+        REPS;
 
-    public enum Exercise {
-        PLANK("Plank", Unit.SECONDS),
-        DEAD_HANG("Dead hang", Unit.SECONDS),
-        WALL_SIT("Wall sit", Unit.SECONDS),
-        HYPEREXTENSION("Hyperextensions", Unit.REPS);
-
-        public final String title;
-        public final Unit unit;
-
-        Exercise(String title, Unit unit) {
-            this.title = title;
-            this.unit = unit;
+        /** A timed exercise is held in seconds; a rep exercise is counted. Distance doesn't fit. */
+        public static Unit of(com.dailyforge.workout.domain.ExerciseMeasure measure) {
+            return switch (measure) {
+                case TIME -> SECONDS;
+                case REPS -> REPS;
+                case DISTANCE -> null;
+            };
         }
     }
+
 
     public static boolean isRest(int dayNumber) {
         return dayNumber > 0 && dayNumber % REST_EVERY == 0;

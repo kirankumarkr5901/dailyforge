@@ -11,7 +11,7 @@
 
   @if (current().length === 0) {
     <p class="challenges__empty">
-      No challenge running. Try a 30-day exercise challenge (plank, dead hang, wall sit or hyperextensions) or a
+      No challenge running. Try a 30-day exercise challenge (plank, push-ups, any timed or rep exercise) or a
       daily tick like "Read, 30 days straight". A missed day starts it again at day 1.
     </p>
   }
@@ -112,17 +112,26 @@
     </div>
   @if (formKind() === 'EXERCISE') {
     <p class="challenge-form__hint">
-      Day 1 is a max test. Each day's target then climbs from half of it to one and a half times it by day 30, with days
-      7, 14, 21 and 28 to rest. Log on the challenge card with the timer. Finishing pays a bonus; set it in Settings → Point costs and payouts.
+      Day 1 is a max test. Each day's target then climbs from half of it to one and a half times it by day 30. Days 7,
+      14, 21 and 28 are optional rest: train if you like, skip them and the run carries on. Log on the challenge card with the timer. Finishing pays a bonus; set it in Settings → Point costs and payouts.
     </p>
     <div class="challenge-form__exercises" role="radiogroup" aria-label="Exercise">
-      @for (e of exercises; track e.value) {
-        <button type="button" role="radio" class="challenge-form__kind" [attr.aria-checked]="exercise() === e.value" (click)="exercise.set(e.value)">
-          {{ e.label }}
+      @for (e of quickPicks(); track e.id) {
+        <button type="button" role="radio" class="challenge-form__kind" [attr.aria-checked]="chosen()?.id === e.id" (click)="chosen.set(e)">
+          {{ e.name }}
         </button>
       }
+      @if (chosen(); as e) {
+        @if (!isQuickPick(e)) {
+          <button type="button" role="radio" class="challenge-form__kind" aria-checked="true">{{ e.name }}</button>
+        }
+      }
     </div>
-    <button dfButton type="button" variant="primary" [fullWidth]="true" [loading]="creating()" (click)="createExercise()">
+    <button dfButton type="button" variant="ghost" [fullWidth]="true" (click)="openPicker()">Choose another exercise</button>
+    @if (pickError(); as message) {
+      <p class="challenge-form__hint" role="alert">{{ message }}</p>
+    }
+    <button dfButton type="button" variant="primary" [fullWidth]="true" [loading]="creating()" [disabled]="!chosen()" (click)="createExercise()">
       Start 30-day challenge
     </button>
   } @else {
@@ -160,3 +169,5 @@
   }
   </div>
 </df-sheet>
+
+<df-exercise-picker-sheet [open]="pickerOpen()" (closed)="closePicker()" (picked)="onPicked($event)" />

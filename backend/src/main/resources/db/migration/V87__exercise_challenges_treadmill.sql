@@ -1,13 +1,17 @@
 -- Exercise challenges and treadmill details (owner decisions 2026-12-12).
 --
--- An exercise challenge is a 30-day challenge for one exercise (plank, dead hang, wall
--- sit, hyperextensions). Day 1 is a max test; each later day has a target that climbs
--- from 50% to 150% of it, with days 7, 14, 21 and 28 as rest. It still owns a daily
+-- An exercise challenge is a 30-day challenge for any timed or rep exercise (plank, dead
+-- hang, push-ups...). Day 1 is a max test; each later day has a target that climbs from
+-- 50% to 150% of it. Days 7, 14, 21 and 28 are optional rest: training then counts like
+-- any day, and skipping them never breaks the run. It still owns a daily
 -- habit underneath (so the run and streak freezes work as for any challenge), but that
 -- habit is hidden from the Habits board: a day only counts when the target is hit.
 
 ALTER TABLE challenge ADD COLUMN kind VARCHAR(10) NOT NULL DEFAULT 'TICK';
-ALTER TABLE challenge ADD COLUMN exercise VARCHAR(20);
+ALTER TABLE challenge ADD COLUMN exercise_id UUID;
+ALTER TABLE challenge ADD COLUMN unit VARCHAR(10);
+ALTER TABLE challenge ADD CONSTRAINT fk_challenge_exercise FOREIGN KEY (exercise_id) REFERENCES exercise (id) ON DELETE SET NULL;
+ALTER TABLE challenge ADD CONSTRAINT ck_challenge_unit CHECK (unit IS NULL OR unit IN ('SECONDS', 'REPS'));
 ALTER TABLE challenge ADD COLUMN test_value INTEGER;
 ALTER TABLE challenge ADD CONSTRAINT ck_challenge_kind CHECK (kind IN ('TICK', 'EXERCISE'));
 
@@ -32,7 +36,7 @@ CREATE TABLE challenge_attempt (
 
 INSERT INTO points_rule_config (id, user_id, rule_code, config_json, enabled, description, created_at, updated_at) VALUES
 ('0b1f4a10-0000-4000-8000-000000000f01', NULL, 'EXERCISE_CHALLENGE', '{"finishPoints":300}', TRUE,
- 'Finishing a 30-day exercise challenge (plank, dead hang, wall sit, hyperextensions).', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+ 'Finishing a 30-day exercise challenge.', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 -- Treadmill details on a timed cardio set: all optional, typed from the machine's screen.
 ALTER TABLE workout_set ADD COLUMN incline_pct NUMERIC(4, 1);

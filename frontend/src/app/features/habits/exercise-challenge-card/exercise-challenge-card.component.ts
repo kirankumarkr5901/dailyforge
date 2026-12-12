@@ -13,16 +13,17 @@ import { finalTarget, formatAmount } from './exercise-challenge';
 /**
  * The daily part of a 30-day exercise challenge (owner decisions 2026-12-12): day 1 is a
  * max test, then each day has a target. Holds use a timer (or a typed time); reps a
- * counter. Logging again keeps the best of the day. Rest days just say so.
+ * counter. Logging again keeps the best of the day. Rest days are optional: training
+ * then counts like any day, and skipping never breaks the run.
  */
 @Component({
   selector: 'df-exercise-challenge-card',
   imports: [FormsModule, LucideAngularModule, DfButtonComponent, DfStepperInputComponent],
   template: `
     @let c = challenge();
-    @if (c.restToday) {
-      <p class="ecc__rest"><lucide-icon [img]="icons.Moon" [size]="16" aria-hidden="true" /> Rest day. Recover; it still counts.</p>
-    } @else {
+    @if (c.restToday && !c.doneToday) {
+      <p class="ecc__rest"><lucide-icon [img]="icons.Moon" [size]="16" aria-hidden="true" /> Optional rest day: skip it and the run carries on, or train if you like.</p>
+    }
       <p class="ecc__goal">
         @if (c.testValue == null) {
           <strong>Day 1: max test.</strong> {{ c.unit === 'REPS' ? 'Do as many good reps as you can.' : 'Hold as long as you can.' }}
@@ -61,7 +62,6 @@ import { finalTarget, formatAmount } from './exercise-challenge';
           <button dfButton type="button" variant="primary" [loading]="busy()" (click)="log(typed())">Log</button>
         </div>
       }
-    }
     @if (c.testValue != null) {
       <p class="ecc__line">Day 1 test: {{ amount(c.testValue) }} → day 30: {{ amount(final()) }}</p>
     }

@@ -18,6 +18,8 @@ import com.dailyforge.points.domain.PointsResult;
 import com.dailyforge.points.domain.PointsRuleConfigService;
 import com.dailyforge.points.domain.PointsService;
 import com.dailyforge.spend.domain.FrozenDays;
+import com.dailyforge.workout.domain.Exercise;
+import com.dailyforge.workout.domain.ExerciseService;
 import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -57,6 +59,7 @@ public class ChallengeService {
     private final FrozenDays frozenDays;
     private final HabitLogService habitLogService;
     private final PointsRuleConfigService rules;
+    private final ExerciseService exercises;
 
     public ChallengeService(
             JdbcTemplate jdbc,
@@ -68,8 +71,10 @@ public class ChallengeService {
             jakarta.persistence.EntityManager entityManager,
             FrozenDays frozenDays,
             HabitLogService habitLogService,
-            PointsRuleConfigService rules) {
+            PointsRuleConfigService rules,
+            ExerciseService exercises) {
         this.jdbc = jdbc;
+        this.exercises = exercises;
         this.habitLogService = habitLogService;
         this.rules = rules;
         this.frozenDays = frozenDays;
@@ -110,12 +115,13 @@ public class ChallengeService {
             boolean doneToday,
             Kind kind,
             /** Exercise challenges only (the rest are null): which exercise, and its unit. */
-            ExercisePlan.Exercise exercise,
+            UUID exerciseId,
             ExercisePlan.Unit unit,
             /** The day-1 max test; null until it's done. */
             Integer testValue,
-            /** Today's target; null on the test day, a rest day, or a tick challenge. */
+            /** Today's target; null on the test day or a tick challenge. */
             Integer targetToday,
+            /** Day 7, 14, 21 or 28: training counts, skipping doesn't break the run. */
             boolean restToday,
             /** The best logged today, if anything. */
             Integer todayValue) {}
@@ -136,7 +142,8 @@ public class ChallengeService {
             int restarts,
             Status status,
             Kind kind,
-            ExercisePlan.Exercise exercise,
+            UUID exerciseId,
+            ExercisePlan.Unit unit,
             Integer testValue) {}
 
     public LocalDate today(UUID userId) {
@@ -180,10 +187,16 @@ public class ChallengeService {
      * the EXERCISE_CHALLENGE amount, fixed now so a later change doesn't move the goalposts.
      */
     @Transactional
-    public View createExercise(UUID userId, ExercisePlan.Exercise exercise) {
+    public View createExercise(UUID userId, UUID exerciseId) {
+        Exercise exercise = exercises.requireVisible(exerciseId, userId);
+        ExercisePlan.Unit unit = ExercisePlan.Unit.of(exercise.getMeasure());
+        if (unit == null) {
+            throw ApiException.outOfRange("exerciseId", "Pick a timed or rep exercise; distance doesn't fit a daily target.");
+        }
         LocalDate today = today(userId);
         int bonus = rules.get("EXERCISE_CHALLENGE", userId).getInt("finishPoints");
-        String title = exercise.title + " 30-day challenge";
+        String name = exercise.getName().trim();
+        String title = (name.length() > 60 ? name.substring(0, 60) : name) + " 30-day challenge";
         Habit habit = habits.create(
                 userId, title, "timer", 0, HabitType.NORMAL, 0, null, null, ScheduleDays.EVERY_DAY, today);
         // save() merges, so the managed copy is the one to change.
@@ -193,17 +206,18 @@ public class ChallengeService {
         Timestamp now = Timestamp.from(Instant.now());
         jdbc.update(
                 "INSERT INTO challenge (id, user_id, habit_id, title, length_days, bonus_points, started_on, run_start, "
-                        + "restarts, status, kind, exercise, created_at, updated_at) "
-                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 'ACTIVE', 'EXERCISE', ?, ?, ?)",
+                        + "restarts, status, kind, exercise_id, unit, created_at, updated_at) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 'ACTIVE', 'EXERCISE', ?, ?, ?, ?)",
                 id, userId, habit.getId(), title, ExercisePlan.LENGTH_DAYS, bonus,
-                Date.valueOf(today), Date.valueOf(today), exercise.name(), now, now);
+                Date.valueOf(today), Date.valueOf(today), exercise.getId(), unit.name(), now, now);
         return view(userId, requireRow(userId, id), today);
     }
 
     /**
      * Logs today's hold (seconds) or reps for an exercise challenge. The first log is the
      * max test, which counts as day 1. After that the day counts once the best of the day
-     * reaches its target; logging again keeps the best. Rest days take no log.
+     * reaches its target; logging again keeps the best. On an optional rest day it counts
+     * the same way.
      */
     @Transactional
     public Attempt logAttempt(UUID userId, UUID id, int value) {
@@ -214,9 +228,6 @@ public class ChallengeService {
         View v = view(userId, requireRow(userId, id), today);
         if (v.kind() != Kind.EXERCISE || v.status() != Status.ACTIVE) {
             throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT, "This challenge isn't running.");
-        }
-        if (v.restToday()) {
-            throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT, "Today is a rest day.");
         }
         Integer previous = attemptValue(id, today);
         int best = previous == null ? value : Math.max(previous, value);
@@ -322,7 +333,7 @@ public class ChallengeService {
                             row.id());
                     row = new Row(row.id(), row.habitId(), row.title(), row.lengthDays(), row.bonusPoints(),
                             row.startedOn(), whole.runStart(), Math.max(row.restarts() - 1, 0), row.status(),
-                            row.kind(), row.exercise(), row.testValue());
+                            row.kind(), row.exerciseId(), row.unit(), row.testValue());
                     s = whole;
                 }
             }
@@ -344,7 +355,7 @@ public class ChallengeService {
             }
             current = new Row(row.id(), row.habitId(), row.title(), row.lengthDays(), row.bonusPoints(), row.startedOn(),
                     s.runStart(), row.restarts() + (s.runStart().isAfter(row.runStart()) ? 1 : 0), status,
-                    row.kind(), row.exercise(), row.testValue());
+                    row.kind(), row.exerciseId(), row.unit(), row.testValue());
             dayNumber = Math.min(s.dayNumber(), row.lengthDays());
             inARow = Math.min(s.doneInARow(), row.lengthDays());
         } else {
@@ -356,8 +367,8 @@ public class ChallengeService {
         boolean exercise = current.kind() == Kind.EXERCISE;
         boolean live = current.status() == Status.ACTIVE;
         boolean restToday = exercise && live && current.testValue() != null && ExercisePlan.isRest(dayNumber);
-        Integer target = exercise && live && current.testValue() != null && !restToday
-                ? ExercisePlan.target(current.exercise().unit, current.testValue(), dayNumber)
+        Integer target = exercise && live && current.testValue() != null
+                ? ExercisePlan.target(current.unit(), current.testValue(), dayNumber)
                 : null;
         Integer todayValue = exercise ? attemptValue(current.id(), today) : null;
         return new View(
@@ -375,8 +386,8 @@ public class ChallengeService {
                 inARow,
                 done.contains(today),
                 current.kind(),
-                current.exercise(),
-                exercise ? current.exercise().unit : null,
+                current.exerciseId(),
+                current.unit(),
                 current.testValue(),
                 target,
                 restToday,
@@ -385,8 +396,8 @@ public class ChallengeService {
 
     private List<Row> rows(UUID userId) {
         return jdbc.query(
-                "SELECT id, habit_id, title, length_days, bonus_points, started_on, run_start, restarts, status, kind, exercise, "
-                        + "test_value FROM challenge "
+                "SELECT id, habit_id, title, length_days, bonus_points, started_on, run_start, restarts, status, kind, exercise_id, "
+                        + "unit, test_value FROM challenge "
                         + "WHERE user_id = ? ORDER BY CASE status WHEN 'REACHED' THEN 0 WHEN 'ACTIVE' THEN 1 ELSE 2 END, created_at DESC",
                 (rs, i) -> new Row(
                         rs.getObject(1, UUID.class),
@@ -399,8 +410,9 @@ public class ChallengeService {
                         rs.getInt(8),
                         Status.valueOf(rs.getString(9)),
                         Kind.valueOf(rs.getString(10)),
-                        rs.getString(11) == null ? null : ExercisePlan.Exercise.valueOf(rs.getString(11)),
-                        (Integer) rs.getObject(12)),
+                        rs.getObject(11, UUID.class),
+                        rs.getString(12) == null ? null : ExercisePlan.Unit.valueOf(rs.getString(12)),
+                        (Integer) rs.getObject(13)),
                 userId);
     }
 

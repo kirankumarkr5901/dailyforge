@@ -1,7 +1,6 @@
 package com.dailyforge.challenge.api;
 
 import com.dailyforge.challenge.domain.ChallengeService;
-import com.dailyforge.challenge.domain.ExercisePlan;
 import com.dailyforge.common.security.CurrentUser;
 import com.dailyforge.common.security.StructuralChange;
 import com.dailyforge.points.api.PointsDtos.PointsEnvelope;
@@ -64,18 +63,18 @@ public class ChallengeController {
                 request.bonusPoints() == null ? 100 : request.bonusPoints());
     }
 
-    public record ExerciseRequest(@NotNull ExercisePlan.Exercise exercise) {}
+    public record ExerciseRequest(@NotNull UUID exerciseId) {}
 
     public record AttemptRequest(@NotNull Integer value) {}
 
     public record AttemptResponse(ChallengeService.View challenge, boolean met, PointsEnvelope points) {}
 
-    /** A 30-day exercise challenge (plank, dead hang, wall sit, hyperextensions). */
+    /** A 30-day exercise challenge for any timed or rep exercise. */
     @PostMapping("/exercise")
     @ResponseStatus(HttpStatus.CREATED)
     @StructuralChange
     public ChallengeService.View createExercise(@Valid @RequestBody ExerciseRequest request) {
-        return challenges.createExercise(currentUser.require(), request.exercise());
+        return challenges.createExercise(currentUser.require(), request.exerciseId());
     }
 
     /** Today's hold or reps for an exercise challenge; the first one is the max test. */

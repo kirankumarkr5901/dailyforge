@@ -7,6 +7,7 @@ import com.dailyforge.challenge.domain.ChallengeService;
 import com.dailyforge.challenge.domain.ChallengeService.Kind;
 import com.dailyforge.challenge.domain.ChallengeService.Status;
 import com.dailyforge.challenge.domain.ExercisePlan;
+import org.springframework.jdbc.core.JdbcTemplate;
 import com.dailyforge.common.error.ApiException;
 import com.dailyforge.forge.ForgeClockTestConfig;
 import com.dailyforge.habit.domain.HabitBoardService;
@@ -34,6 +35,11 @@ class ExerciseChallengeTest {
     @Autowired private UserRepository users;
     @Autowired private UserSettingsRepository settings;
     @Autowired private ForgeClockTestConfig.MutableClock clock;
+    @Autowired private JdbcTemplate jdbc;
+
+    private static final UUID PLANK = UUID.fromString("0c2f5b20-0000-4000-8000-00000000000f");
+    private static final UUID BENCH = UUID.fromString("0c2f5b20-0000-4000-8000-000000000001");
+    private static final UUID TREADMILL = UUID.fromString("0c2f5b20-0000-4000-8000-000000000010");
 
     private static final LocalDate DAY_ONE = LocalDate.of(2026, 5, 4);
     private UUID user;
@@ -42,6 +48,8 @@ class ExerciseChallengeTest {
     void setUp() {
         setToday(DAY_ONE);
         user = TestUsers.create(users, settings);
+        jdbc.update("UPDATE exercise SET measure = 'TIME' WHERE id = ?", PLANK);
+        jdbc.update("UPDATE exercise SET measure = 'DISTANCE' WHERE id = ?", TREADMILL);
     }
 
     private void setDay(int dayNumber) {
@@ -54,8 +62,10 @@ class ExerciseChallengeTest {
 
     @Test
     void dayOneIsTheTestThenEachDayNeedsItsTarget() {
-        var c = challenges.createExercise(user, ExercisePlan.Exercise.PLANK);
+        var c = challenges.createExercise(user, PLANK);
         assertThat(c.kind()).isEqualTo(Kind.EXERCISE);
+        assertThat(c.unit()).isEqualTo(ExercisePlan.Unit.SECONDS);
+        assertThat(c.title()).isEqualTo("Plank 30-day challenge");
         assertThat(c.lengthDays()).isEqualTo(30);
         assertThat(c.bonusPoints()).isEqualTo(300);
         assertThat(c.testValue()).isNull();
@@ -84,8 +94,15 @@ class ExerciseChallengeTest {
     }
 
     @Test
-    void restDaysTakeNoLogAndAMissedDayRestarts() {
-        var c = challenges.createExercise(user, ExercisePlan.Exercise.HYPEREXTENSION);
+    void anyRepExerciseWorksButADistanceOneDoesNot() {
+        var c = challenges.createExercise(user, BENCH);
+        assertThat(c.unit()).isEqualTo(ExercisePlan.Unit.REPS);
+        assertThatThrownBy(() -> challenges.createExercise(user, TREADMILL)).isInstanceOf(ApiException.class);
+    }
+
+    @Test
+    void restDaysAreOptionalAndAMissedTrainingDayRestarts() {
+        var c = challenges.createExercise(user, BENCH);
         challenges.logAttempt(user, c.id(), 20);
         for (int day = 2; day <= 6; day++) {
             setDay(day);
@@ -94,8 +111,9 @@ class ExerciseChallengeTest {
         setDay(7);
         var rest = challenges.list(user).get(0);
         assertThat(rest.restToday()).isTrue();
-        assertThat(rest.targetToday()).isNull();
-        assertThatThrownBy(() -> challenges.logAttempt(user, c.id(), 40)).isInstanceOf(ApiException.class);
+        // Training on a rest day is allowed and counts like any day.
+        assertThat(rest.targetToday()).isNotNull();
+        assertThat(challenges.logAttempt(user, c.id(), 40).met()).isTrue();
 
         setDay(8);
         var after = challenges.list(user).get(0);
