@@ -6,7 +6,7 @@ import { ChevronRight, Dices, LucideAngularModule, Mountain } from 'lucide-angul
 import { AdventureApi } from '../../../core/adventure/adventure.api';
 import { AdventureHomeCard } from '../../../core/adventure/adventure.types';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
-import { CollapseToggleComponent } from '../home-collapsible/collapse-toggle.component';
+import { CollapseToggleComponent } from '../../../shared/ui/df-collapsible/collapse-toggle.component';
 
 /**
  * Home's one Adventure card (owner decision 2026-12-12): this weekend's dare while it can

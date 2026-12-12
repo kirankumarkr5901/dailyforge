@@ -5,7 +5,7 @@ import { FunApi } from '../../../core/fun/fun.api';
 import { Forecast } from '../../../core/fun/fun.types';
 import { formatLong } from '../../../core/time/logical-date';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
-import { CollapseToggleComponent } from '../home-collapsible/collapse-toggle.component';
+import { CollapseToggleComponent } from '../../../shared/ui/df-collapsible/collapse-toggle.component';
 
 /**
  * Strength forecast (fun idea 3): when each main lift's one-rep max reaches its next

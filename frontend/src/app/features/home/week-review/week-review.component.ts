@@ -16,7 +16,7 @@ import { WeekReview, WeeklyCoachReview } from '../../../core/home/home.types';
 import { AiStatusService } from '../../../core/ai/ai-status.service';
 import { LogicalDate } from '../../../core/time/logical-date';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
-import { CollapseToggleComponent } from '../home-collapsible/collapse-toggle.component';
+import { CollapseToggleComponent } from '../../../shared/ui/df-collapsible/collapse-toggle.component';
 import { SessionStore } from '../../../core/auth/session.store';
 import { round2 } from '../../../core/format/decimals';
 

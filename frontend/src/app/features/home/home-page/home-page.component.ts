@@ -37,8 +37,8 @@ import { ScaleNudgeComponent } from '../scale-nudge/scale-nudge.component';
 import { StepsCardComponent } from '../steps-card/steps-card.component';
 import { WeekReviewComponent } from '../week-review/week-review.component';
 import { FutureYouComponent } from '../future-you/future-you.component';
-import { CollapseToggleComponent } from '../home-collapsible/collapse-toggle.component';
-import { HomeCollapsibleComponent } from '../home-collapsible/home-collapsible.component';
+import { CollapseToggleComponent } from '../../../shared/ui/df-collapsible/collapse-toggle.component';
+import { DfCollapsibleComponent } from '../../../shared/ui/df-collapsible/df-collapsible.component';
 import { FunForecastComponent } from '../fun-forecast/fun-forecast.component';
 import { OnThisDayComponent } from '../on-this-day/on-this-day.component';
 import { LettersReadyComponent } from '../letters-ready/letters-ready.component';
@@ -97,7 +97,7 @@ interface DayGroup {
     StepsCardComponent,
     WeekReviewComponent,
     FutureYouComponent,
-    HomeCollapsibleComponent,
+    DfCollapsibleComponent,
     CollapseToggleComponent,
     FunForecastComponent,
     OnThisDayComponent,

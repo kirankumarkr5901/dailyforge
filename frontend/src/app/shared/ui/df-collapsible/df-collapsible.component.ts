@@ -5,30 +5,31 @@ import { ChevronDown, LucideAngularModule } from 'lucide-angular';
 import { readCollapsed, withCollapsed, writeCollapsed } from './collapsed-today';
 
 /**
- * Wraps a read-once Home card (the quote, the weekly review, the forecast and the like) so
- * it can be shrunk to one line once it's been read. The card itself shows the collapse
- * button by placing a `<df-collapse-toggle />` in its title row; collapsed, this shows a
- * slim bar that opens it again. A collapse lasts until the end of the day.
+ * Wraps a card so it can be shrunk to one line for the rest of the day (Home's cards, the
+ * mystery finisher on Workouts). The card itself shows the collapse button by placing a
+ * `<df-collapse-toggle />` in its title row; collapsed, this shows a slim bar that opens
+ * it again. With `defaultCollapsed` the card starts as that bar, a nudge to tap, and what
+ * lasts the day is opening it. Either way every card is back to its default tomorrow.
  *
  * When the wrapped card renders nothing (not its day, no data), the wrapper hides too.
  * Unencapsulated so that rule can look at the projected card's host element.
  */
 @Component({
-  selector: 'df-home-collapsible',
+  selector: 'df-collapsible',
   imports: [LucideAngularModule],
   template: `
     @if (collapsed()) {
       <button type="button" class="hc__bar" aria-expanded="false" (click)="setCollapsed(false)">
         <span class="hc__label">{{ label() }}</span>
-        <span class="hc__hint">Show</span>
+        <span class="hc__hint">{{ hint() }}</span>
         <lucide-icon class="hc__chev" [img]="chevron" [size]="18" aria-hidden="true" />
       </button>
     }
     <div class="hc__body" [hidden]="collapsed()"><ng-content /></div>
   `,
   styles: `
-    df-home-collapsible { display: block; }
-    df-home-collapsible:has(> .hc__body > :empty) { display: none; }
+    df-collapsible { display: block; }
+    df-collapsible:has(> .hc__body > :empty) { display: none; }
     .hc__bar {
       display: flex; gap: var(--space-2); align-items: center; width: 100%; min-height: 44px;
       padding: var(--space-2) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-card);
@@ -43,7 +44,7 @@ import { readCollapsed, withCollapsed, writeCollapsed } from './collapsed-today'
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class HomeCollapsibleComponent {
+export class DfCollapsibleComponent {
   private readonly storage = inject(DOCUMENT).defaultView?.localStorage ?? null;
 
   /** Unique per card, e.g. 'quote'. */
@@ -51,15 +52,21 @@ export class HomeCollapsibleComponent {
   /** What the collapsed bar says, e.g. 'Strength forecast'. */
   readonly label = input.required<string>();
   readonly today = input.required<string>();
+  /** Start collapsed, as a one-line nudge. */
+  readonly defaultCollapsed = input(false);
+  /** The word at the end of the collapsed bar. */
+  readonly hint = input('Show');
 
   private readonly map = signal(readCollapsed(this.storage));
-  readonly collapsed = computed(() => this.map()[this.key()] === this.today());
+  /** Today's entry means "the opposite of the default today". */
+  readonly collapsed = computed(() => (this.map()[this.key()] === this.today()) !== this.defaultCollapsed());
 
   protected readonly chevron = ChevronDown;
 
   setCollapsed(collapsed: boolean): void {
     // Re-read first: other cards on the page write to the same entry.
-    const next = withCollapsed(readCollapsed(this.storage), this.key(), this.today(), collapsed);
+    const toggled = collapsed !== this.defaultCollapsed();
+    const next = withCollapsed(readCollapsed(this.storage), this.key(), this.today(), toggled);
     writeCollapsed(this.storage, next);
     this.map.set(next);
   }

@@ -1,6 +1,7 @@
 /**
- * Which read-once Home cards were collapsed, and on which day. A card stays collapsed only
- * for the day it was collapsed on, so tomorrow's content is never missed. Kept per browser.
+ * Which collapsible cards were switched away from their default (collapsed, or opened for
+ * one that starts collapsed), and on which day. It lasts only that day, so tomorrow's
+ * content is never missed. Kept per browser.
  */
 const STORAGE_KEY = 'df.home.collapsed';
 
