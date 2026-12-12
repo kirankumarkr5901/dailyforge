@@ -32,6 +32,12 @@
   } @else if (photos().length === 0) {
     <p class="photos__muted">Same spot, same light, every week or two. Only you can see them.</p>
   } @else {
+    @if (canTimelapse()) {
+      <button dfButton type="button" variant="secondary" [fullWidth]="true" (click)="timelapse.set(true)">
+        <lucide-icon [img]="timelapseIcon" [size]="18" aria-hidden="true" />
+        Play timelapse
+      </button>
+    }
     <ul class="photos__grid">
       @for (photo of photos(); track photo.id; let i = $index) {
         <li>
@@ -109,5 +115,11 @@
         </button>
       </div>
     </div>
+  }
+</df-sheet>
+
+<df-sheet [open]="timelapse()" (openChange)="timelapse.set($event)" heading="Your timelapse">
+  @if (timelapse()) {
+    <df-photo-timelapse [photos]="photos()" />
   }
 </df-sheet>

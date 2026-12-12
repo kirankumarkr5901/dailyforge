@@ -89,6 +89,10 @@
     <df-card><df-skeleton height="12rem" /></df-card>
   }
 
+  @if (today(); as t) {
+    <df-future-letters class="journal__letters" [today]="t" />
+  }
+
   <section class="journal__past" aria-labelledby="journal-past-title">
     <h2 class="journal__section-title" id="journal-past-title">Past entries</h2>
     <form class="journal__search" role="search" (submit)="$event.preventDefault(); search()">

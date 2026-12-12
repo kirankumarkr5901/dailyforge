@@ -10,6 +10,7 @@ import {
 import { firstValueFrom } from 'rxjs';
 import {
   Camera,
+  Clapperboard,
   ChevronLeft,
   ChevronRight,
   CloudUpload,
@@ -25,6 +26,8 @@ import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.compon
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
+import { PhotoTimelapseComponent } from '../photo-timelapse/photo-timelapse.component';
+import { monthlyFrames } from '../photo-timelapse/monthly-frames';
 
 /** One photo on screen, wherever it is kept. */
 interface ShownPhoto {
@@ -45,7 +48,7 @@ interface ShownPhoto {
  */
 @Component({
   selector: 'df-progress-photos',
-  imports: [LucideAngularModule, DfButtonComponent, DfCardComponent, DfSheetComponent],
+  imports: [LucideAngularModule, DfButtonComponent, DfCardComponent, DfSheetComponent, PhotoTimelapseComponent],
   templateUrl: './progress-photos.component.html',
   styleUrl: './progress-photos.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,6 +63,10 @@ export class ProgressPhotosComponent {
   readonly today = input.required<LogicalDate>();
 
   protected readonly cameraIcon = Camera;
+  protected readonly timelapseIcon = Clapperboard;
+  /** The timelapse needs photos from at least two months. */
+  protected readonly canTimelapse = computed(() => monthlyFrames(this.photos()).length >= 2);
+  protected readonly timelapse = signal(false);
   protected readonly prevIcon = ChevronLeft;
   protected readonly nextIcon = ChevronRight;
   protected readonly deleteIcon = Trash2;

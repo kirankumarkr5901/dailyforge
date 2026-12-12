@@ -46,6 +46,7 @@ import {
   groupBadges,
 } from '../badge-display';
 import { PointsCategory } from '../../../core/points/points.types';
+import { FunMonthComponent } from '../fun-month/fun-month.component';
 import { monthsAgoStart, yearsAgoStart } from '../../../core/time/calendar-grid';
 import { LogicalDate } from '../../../core/time/logical-date';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
@@ -128,6 +129,7 @@ const MONTH_NAMES = [
   selector: 'df-milestones-page',
   imports: [
     CollectionSectionComponent,
+    FunMonthComponent,
     LucideAngularModule,
     DfCardComponent,
     DfEmptyStateComponent,
@@ -173,6 +175,11 @@ export class MilestonesPageComponent {
   private readonly previousDays = signal<number | null>(null);
   protected readonly loading = signal(true);
   protected readonly categoryLabels = CATEGORY_LABELS;
+  /** "November", for the Wrapped button under a month's recap. */
+  protected readonly recapMonthName = computed(() => {
+    const r = this.recap();
+    return r ? MONTH_NAMES[Number(r.startDate.slice(5, 7)) - 1] : '';
+  });
 
   protected readonly badges = signal<Badge[]>([]);
   /** The badges shown: a switched-off feature's are left out. */

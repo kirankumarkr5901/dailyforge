@@ -57,6 +57,8 @@ public class DailyReminderService {
     private final com.dailyforge.identity.domain.IdentityService identity;
     private final com.dailyforge.insight.domain.WeeklyCoachService weeklyCoach;
     private final com.dailyforge.goal.domain.GoalService goals;
+    private final com.dailyforge.journal.domain.LetterService letters;
+    private final com.dailyforge.photo.domain.PhotoService photos;
 
     private record Due(ZoneId zone, LocalTime time) {}
 
@@ -75,7 +77,11 @@ public class DailyReminderService {
             Clock clock,
             com.dailyforge.identity.domain.IdentityService identity,
             com.dailyforge.insight.domain.WeeklyCoachService weeklyCoach,
-            com.dailyforge.goal.domain.GoalService goals) {
+            com.dailyforge.goal.domain.GoalService goals,
+            com.dailyforge.journal.domain.LetterService letters,
+            com.dailyforge.photo.domain.PhotoService photos) {
+        this.letters = letters;
+        this.photos = photos;
         this.jdbc = jdbc;
         this.sender = sender;
         this.habitBoard = habitBoard;
@@ -168,6 +174,16 @@ public class DailyReminderService {
             } catch (Exception ex) {
                 log.warn("Goal nudge for {} failed: {}", userId, ex.toString());
             }
+            try {
+                sendLetters(userId, today);
+            } catch (Exception ex) {
+                log.warn("Letter push for {} failed: {}", userId, ex.toString());
+            }
+            try {
+                sendPhotoReminder(userId, today);
+            } catch (Exception ex) {
+                log.warn("Photo reminder for {} failed: {}", userId, ex.toString());
+            }
         }
     }
 
@@ -194,6 +210,37 @@ public class DailyReminderService {
         }
         String body = review.summary().length() > 160 ? review.summary().substring(0, 157) + "..." : review.summary();
         return sender.send(userId, new PushSender.Message("Your week", body, "dailyforge-weekly-review", "/home"), 6 * 3600) > 0;
+    }
+
+    /** Fun idea 7: "A letter from your past self is ready", once, on the day it opens. */
+    public boolean sendLetters(UUID userId, LocalDate today) {
+        int due = letters.claimDue(userId, today);
+        if (due == 0) {
+            return false;
+        }
+        String body = due == 1 ? "A letter from your past self is ready to open." : due + " letters from your past self are ready to open.";
+        return sender.send(userId, new PushSender.Message("Letter to future you", body, "dailyforge-letter", "/journal"), 12 * 3600) > 0;
+    }
+
+    /**
+     * Fun idea 9: on the 1st of the month, a nudge to take this month's progress photo, for
+     * anyone who has taken one before. Claimed per month, so it goes once.
+     */
+    @Transactional
+    public boolean sendPhotoReminder(UUID userId, LocalDate today) {
+        if (today.getDayOfMonth() != 1 || !photos.enabled()) {
+            return false;
+        }
+        Integer taken = jdbc.queryForObject("SELECT COUNT(*) FROM progress_photo WHERE user_id = ?", Integer.class, userId);
+        if (taken == null || taken == 0) {
+            return false;
+        }
+        if (jdbc.update("INSERT INTO photo_reminder_sent (user_id, month_start) VALUES (?, ?) ON CONFLICT DO NOTHING",
+                userId, Date.valueOf(today)) == 0) {
+            return false;
+        }
+        return sender.send(userId, new PushSender.Message("Progress photo",
+                "New month: time for this month's photo, same spot and angle as last time.", "dailyforge-photo", "/body"), 12 * 3600) > 0;
     }
 
     /** Once per goal: "Run 30 km: 3 days left, 12 km to go", for each goal ending soon and still short. */

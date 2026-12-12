@@ -1,0 +1,76 @@
+:host {
+  display: block;
+}
+
+.ember {
+  --glow: 0;
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.ember__stage {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 64px;
+  height: 72px;
+}
+
+/* The halo grows and warms with the glow; a cold forge has none. */
+.ember__halo {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--heat-2) 0%, transparent 70%);
+  opacity: calc(var(--glow) * 0.55);
+  transform: scale(calc(0.6 + var(--glow) * 0.6));
+}
+
+.ember__flame {
+  position: relative;
+  width: 40px;
+  height: 54px;
+  transform-origin: 50% 100%;
+}
+
+.ember__outer {
+  fill: color-mix(in oklab, var(--heat-3) calc(var(--glow) * 100%), var(--ink-faint));
+}
+
+.ember__inner {
+  fill: color-mix(in oklab, var(--heat-1) calc(var(--glow) * 100%), var(--line));
+}
+
+/* Only a lit forge flickers. Reduced motion is handled globally in base.css. */
+.ember:not([data-mood='Cold']) .ember__flame {
+  animation: ember-flicker calc(1.6s - var(--glow) * 0.6s) ease-in-out infinite alternate;
+}
+
+@keyframes ember-flicker {
+  from {
+    transform: scale(1, 1) rotate(-1deg);
+  }
+  to {
+    transform: scale(1.04, 0.96) rotate(1.5deg);
+  }
+}
+
+.ember__mood {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.ember[data-mood='Blazing'] .ember__mood,
+.ember[data-mood='Glowing'] .ember__mood {
+  color: var(--heat-ink-2);
+}
+
+.ember__line,
+.ember__meta {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
