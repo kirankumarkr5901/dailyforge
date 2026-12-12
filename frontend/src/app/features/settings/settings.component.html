@@ -76,11 +76,44 @@
             [ngModel]="restTimer.defaultSeconds()"
             (ngModelChange)="setRestTimerDefault($event)"
           />
+          @if (session.isAuthenticated()) {
+            <df-gym-days-settings />
+          }
         </div>
       </df-card>
     </div>
   }
 </section>
+
+@if (session.isAuthenticated()) {
+  <section class="page__section" id="points">
+    <h2 class="page__heading">
+      <button
+        type="button"
+        class="page__toggle"
+        [attr.aria-expanded]="isOpen('points')"
+        aria-controls="settings-points"
+        (click)="toggle('points')"
+      >
+        <span>Point costs</span>
+        <lucide-icon
+          class="page__chevron"
+          [class.page__chevron--open]="isOpen('points')"
+          [img]="chevronIcon"
+          [size]="20"
+          aria-hidden="true"
+        />
+      </button>
+    </h2>
+    @if (isOpen('points')) {
+      <div id="settings-points">
+        <df-card>
+          <df-point-costs-settings />
+        </df-card>
+      </div>
+    }
+  </section>
+}
 
 <section class="page__section" id="help">
   <h2 class="page__heading">

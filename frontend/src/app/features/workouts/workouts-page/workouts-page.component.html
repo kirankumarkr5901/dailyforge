@@ -52,6 +52,10 @@
     />
   }
 
+  @if (viewedDate() === todayDate()) {
+    <df-gym-week class="workouts-page__gym-week" [refreshKey]="workoutSession()" />
+  }
+
   @if (plans().length > 0) {
     <div class="workouts-page__picker-row">
       <df-select

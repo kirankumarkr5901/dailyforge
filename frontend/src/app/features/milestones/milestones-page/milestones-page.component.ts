@@ -37,6 +37,7 @@ import { SessionStore } from '../../../core/auth/session.store';
 import { PointsStore } from '../../../core/points/points.store';
 import { BadgeSheetComponent } from '../badge-sheet/badge-sheet.component';
 import { BadgeTileComponent } from '../badge-tile/badge-tile.component';
+import { CollectionSectionComponent } from '../collection-section/collection-section.component';
 import {
   BadgeFamily,
   TIER_NAMES,
@@ -126,6 +127,7 @@ const MONTH_NAMES = [
 @Component({
   selector: 'df-milestones-page',
   imports: [
+    CollectionSectionComponent,
     LucideAngularModule,
     DfCardComponent,
     DfEmptyStateComponent,

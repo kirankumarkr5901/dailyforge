@@ -68,7 +68,9 @@ public final class GoalDtos {
             String unit,
             Goal.NutritionMetric nutritionMetric,
             BigDecimal expectedValue,
-            Integer daysLeft) {
+            Integer daysLeft,
+            /** What missing the deadline costs; 0 for none. */
+            int missPenalty) {
 
         public static GoalResponse of(Goal goal, LocalDate today) {
             return new GoalResponse(
@@ -92,7 +94,8 @@ public final class GoalDtos {
                     goal.getUnit(),
                     goal.getNutritionMetric(),
                     goal.expectedValue(today),
-                    goal.daysLeft(today));
+                    goal.daysLeft(today),
+                    goal.getMissPenalty());
         }
     }
 }

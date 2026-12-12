@@ -1,0 +1,48 @@
+.gym-days {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.gym-days__label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.gym-days__row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.gym-days__day {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.gym-days__day:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.gym-days__day:disabled {
+  cursor: default;
+}
+
+.gym-days__day--on {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--ink-inverse);
+}
+
+.gym-days__hint {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}

@@ -1,0 +1,40 @@
+@if (sets().length > 0) {
+  <section class="collection">
+    <div class="collection__head">
+      <h2 class="collection__heading">Collection</h2>
+      @if (titles().length > 0) {
+        <span class="collection__titles">{{ titles().join(' · ') }}</span>
+      }
+    </div>
+
+    @for (set of sets(); track set.key) {
+      <df-card class="collection__set">
+        <div class="collection__set-head">
+          <h3 class="collection__set-name">{{ set.name }}</h3>
+          <span class="collection__count">{{ unlockedCount(set) }} of {{ set.cards.length }}</span>
+        </div>
+        <p class="collection__title" [class.collection__title--earned]="set.complete">
+          @if (set.complete) {
+            Title earned: <strong>{{ set.title }}</strong>
+          } @else {
+            Complete the set for the title “{{ set.title }}”
+          }
+        </p>
+        <ul class="collection__cards">
+          @for (card of set.cards; track card.key) {
+            <li class="collection__card" [class.collection__card--unlocked]="card.unlocked">
+              @if (!card.unlocked) {
+                <lucide-icon class="collection__lock" [img]="lockIcon" [size]="14" aria-hidden="true" />
+              }
+              <span class="collection__card-label">{{ card.label }}</span>
+              @if (card.unlocked && card.unlockedOn) {
+                <span class="collection__card-date">{{ date(card.unlockedOn) }}</span>
+              }
+              <span class="df-sr-only">{{ card.unlocked ? 'unlocked' : 'locked' }}</span>
+            </li>
+          }
+        </ul>
+      </df-card>
+    }
+  </section>
+}

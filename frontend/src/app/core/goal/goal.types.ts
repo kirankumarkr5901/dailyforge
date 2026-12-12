@@ -44,6 +44,8 @@ export interface Goal {
   expectedValue: number | null;
   /** Days left counting today (1 on the last day); null without an end date. */
   daysLeft: number | null;
+  /** What missing the deadline costs, fixed when the goal was made (points idea 17); 0 for none. */
+  missPenalty: number;
 }
 
 /**

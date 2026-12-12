@@ -1,0 +1,76 @@
+@if (status(); as s) {
+  <df-card class="stake">
+    <h2 class="stake__title">Weekly bet</h2>
+
+    @if (s.current; as bet) {
+      <p class="stake__line">
+        <strong>{{ describe(bet) }}</strong> this week · {{ bet.amount }} pts on it
+      </p>
+      <div
+        class="stake__bar"
+        role="progressbar"
+        [attr.aria-valuenow]="percent(bet)"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        [attr.aria-label]="'Bet progress: ' + bet.progress + ' of ' + bet.target"
+      >
+        <div class="stake__fill" [class.stake__fill--won]="bet.state === 'WON'" [style.width.%]="percent(bet)"></div>
+      </div>
+      <p class="stake__sub">
+        @switch (bet.state) {
+          @case ('WON') {
+            Won. {{ bet.payout }} pts paid back.
+          }
+          @case ('LOST') {
+            Missed. The {{ bet.amount }} pts are gone.
+          }
+          @default {
+            {{ bet.progress }} of {{ bet.target }} so far. Hit it to get {{ bet.payout }} back.
+          }
+        }
+      </p>
+    } @else if (s.canPlace) {
+      <p class="stake__sub">
+        Bet on a goal for this week. Hit it and get {{ s.multiplier }}× back; miss it and lose the bet.
+      </p>
+      <div class="stake__form">
+        <df-select label="Goal" [options]="metricOptions" [ngModel]="metric()" (ngModelChange)="setMetric($event)" />
+        <df-stepper-input
+          label="How many"
+          [min]="1"
+          [max]="targetMax()"
+          [ngModel]="target()"
+          (ngModelChange)="target.set($event)"
+        />
+        <df-stepper-input
+          label="Bet"
+          suffix="pts"
+          [min]="s.minAmount"
+          [max]="points.total() > s.minAmount ? points.total() : s.minAmount"
+          [step]="10"
+          [ngModel]="amount()"
+          (ngModelChange)="amount.set($event)"
+        />
+      </div>
+      <button
+        dfButton
+        type="button"
+        variant="primary"
+        [fullWidth]="true"
+        [loading]="placing()"
+        [disabled]="placing() || points.total() < amount()"
+        (click)="place()"
+      >
+        {{ points.total() < amount() ? 'You have ' + points.total() : 'Bet ' + amount() + ' pts' }}
+      </button>
+    } @else {
+      <p class="stake__sub">{{ s.cannotPlaceReason }}</p>
+      @if (lastResult(); as last) {
+        <p class="stake__sub">
+          Last bet: {{ describe(last) }},
+          {{ last.state === 'WON' ? 'won ' + last.payout + ' pts' : last.state === 'LOST' ? 'lost ' + last.amount + ' pts' : 'still open' }}.
+        </p>
+      }
+    }
+  </df-card>
+}

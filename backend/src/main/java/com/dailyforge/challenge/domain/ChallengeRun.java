@@ -18,17 +18,29 @@ public final class ChallengeRun {
     public record Settled(LocalDate runStart, int dayNumber, int doneInARow, boolean restarted) {}
 
     public static Settled settle(LocalDate runStart, LocalDate today, Set<LocalDate> doneDays) {
+        return settle(runStart, today, doneDays, Set.of());
+    }
+
+    /**
+     * As above, with frozen days (a streak freeze bought with points): a frozen day that
+     * was not done neither restarts the run nor adds to the days done in a row.
+     */
+    public static Settled settle(LocalDate runStart, LocalDate today, Set<LocalDate> doneDays, Set<LocalDate> frozen) {
         LocalDate start = runStart;
         boolean restarted = false;
         for (LocalDate d = runStart; d.isBefore(today); d = d.plusDays(1)) {
-            if (!doneDays.contains(d)) {
+            if (!doneDays.contains(d) && !frozen.contains(d)) {
                 start = d.plusDays(1);
                 restarted = true;
             }
         }
         int done = 0;
-        for (LocalDate d = start; !d.isAfter(today) && doneDays.contains(d); d = d.plusDays(1)) {
-            done++;
+        for (LocalDate d = start; !d.isAfter(today); d = d.plusDays(1)) {
+            if (doneDays.contains(d)) {
+                done++;
+            } else if (!frozen.contains(d)) {
+                break;
+            }
         }
         int dayNumber = (int) (today.toEpochDay() - start.toEpochDay()) + 1;
         return new Settled(start, dayNumber, done, restarted);

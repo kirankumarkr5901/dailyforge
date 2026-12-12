@@ -99,3 +99,107 @@
   color: var(--ink-faint);
   font-size: var(--text-xs);
 }
+
+/* Ways to spend beyond rewards: the weekly bet and the mystery box. */
+.rewards-page__spend {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+@media (min-width: 720px) {
+  .rewards-page__spend {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+.rewards-page__box-header {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  margin-bottom: var(--space-3);
+}
+
+.rewards-page__box-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--heat-ink-2);
+}
+
+.rewards-page__box-title {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.rewards-page__box-sub,
+.rewards-page__save-note {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.rewards-page__box-pick {
+  margin: 0 0 var(--space-3);
+}
+
+.rewards-page__reward-condition {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+}
+
+.rewards-page__reward-condition--met {
+  color: var(--heat-ink-2);
+}
+
+.rewards-page__saving {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-3) 0 var(--space-2);
+}
+
+.rewards-page__saving-bar {
+  overflow: hidden;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+}
+
+.rewards-page__saving-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--heat-2);
+}
+
+.rewards-page__saving-text {
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+}
+
+.rewards-page__save-link {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.rewards-page__save-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.rewards-page__save-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}

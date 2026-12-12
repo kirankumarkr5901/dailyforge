@@ -70,6 +70,7 @@ import {
 } from '../exercise-targets-sheet/exercise-targets-sheet.component';
 import { RestTimerComponent } from '../rest-timer/rest-timer.component';
 import { RestTimerService } from '../rest-timer/rest-timer.service';
+import { GymWeekComponent } from '../gym-week/gym-week.component';
 import {
   PendingSet,
   WorkoutOutboxService,
@@ -145,6 +146,7 @@ function workSeconds(e: ExerciseBoardEntry): number {
 @Component({
   selector: 'df-workouts-page',
   imports: [
+    GymWeekComponent,
     WorkoutCoachComponent,
     FormsModule,
     LucideAngularModule,

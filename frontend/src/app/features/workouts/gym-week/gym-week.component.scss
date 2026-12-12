@@ -1,0 +1,68 @@
+:host {
+  display: block;
+}
+
+.gym-week__header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+
+.gym-week__title {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.gym-week__meta,
+.gym-week__note {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.gym-week__note {
+  margin: var(--space-2) 0 0;
+}
+
+.gym-week__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gym-week__row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+}
+
+.gym-week__row:last-child {
+  border-bottom: 0;
+}
+
+.gym-week__state--done {
+  color: var(--heat-ink-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.gym-week__action {
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.gym-week__action:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

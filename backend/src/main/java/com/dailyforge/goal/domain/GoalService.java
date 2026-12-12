@@ -48,6 +48,10 @@ public class GoalService {
     private final IdentityService identity;
     private final StepsService stepsService;
     private final NutritionHistoryService nutritionHistory;
+    private final com.dailyforge.points.domain.PointsRuleConfigService rules;
+
+    /** Where a missed deadline's charge is written (points idea 17). */
+    static final String MISSED_SOURCE = "GOAL_MISSED";
 
     public GoalService(
             GoalRepository goals,
@@ -60,7 +64,9 @@ public class GoalService {
             DayService dayService,
             IdentityService identity,
             StepsService stepsService,
-            NutritionHistoryService nutritionHistory) {
+            NutritionHistoryService nutritionHistory,
+            com.dailyforge.points.domain.PointsRuleConfigService rules) {
+        this.rules = rules;
         this.goals = goals;
         this.points = points;
         this.habitService = habitService;
@@ -155,6 +161,7 @@ public class GoalService {
 
         Goal goal = Goal.create(userId, title, description, kind, periodType, startDate, endDate, reward, habitId, exerciseId, targetValue);
         goal.setExtras(startValue, cleanUnit, kind == GoalKind.NUTRITION_DAYS ? nutritionMetric : null);
+        goal.setMissPenalty(missPenaltyFor(userId, reward, endDate));
         return goals.save(refreshProgress(goal));
     }
 
@@ -284,8 +291,34 @@ public class GoalService {
         refreshProgress(goal);
         if (goal.getStatus() == GoalStatus.ACTIVE && goal.getReachedOn() == null) {
             goal.fail();
+            if (goal.getMissPenalty() > 0) {
+                // Keyed on the end date: a goal extended after failing, then failing
+                // again, is charged again (the extension refunded the first charge).
+                points.award(new AwardCommand(
+                        goal.getUserId(),
+                        goal.getEndDate(),
+                        PointsCategory.GOAL,
+                        "GOAL_MISSED",
+                        -goal.getMissPenalty(),
+                        MISSED_SOURCE,
+                        goal.getId(),
+                        "Missed deadline: " + goal.getTitle(),
+                        "goal-missed:" + goal.getId() + ":" + goal.getEndDate()));
+            }
         }
         goals.save(goal);
+    }
+
+    /**
+     * What missing this goal's deadline would cost (points idea 17): the GOAL_MISSED share
+     * of its payout, fixed now so the price is known up front. A goal with no end has none.
+     */
+    public int missPenaltyFor(UUID userId, int reward, LocalDate endDate) {
+        var rule = rules.get("GOAL_MISSED", userId);
+        if (endDate == null || !rule.enabled() || reward <= 0) {
+            return 0;
+        }
+        return (int) Math.round(reward * rule.getDouble("percent") / 100.0);
     }
 
     /** Active goals ending within three days and still short, whose push has not gone yet; each claimed as it is returned. */
@@ -394,6 +427,10 @@ public class GoalService {
         }
         if (goal.getEndDate() != null && !newEndDate.isAfter(goal.getEndDate())) {
             throw ApiException.outOfRange("newEndDate", "The new end has to be after the current one.");
+        }
+        if (goal.getStatus() == GoalStatus.FAILED) {
+            // A second chance gives the missed-deadline charge back.
+            points.reverseBySource(MISSED_SOURCE, goal.getId(), "Goal extended");
         }
         goal.extend(newEndDate);
         return goals.save(goal);

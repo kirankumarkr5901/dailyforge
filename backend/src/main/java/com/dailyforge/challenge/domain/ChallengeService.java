@@ -15,6 +15,7 @@ import com.dailyforge.points.domain.AwardCommand;
 import com.dailyforge.points.domain.PointsCategory;
 import com.dailyforge.points.domain.PointsResult;
 import com.dailyforge.points.domain.PointsService;
+import com.dailyforge.spend.domain.FrozenDays;
 import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -51,6 +52,7 @@ public class ChallengeService {
     private final DayService dayService;
     private final IdentityService identity;
     private final jakarta.persistence.EntityManager entityManager;
+    private final FrozenDays frozenDays;
 
     public ChallengeService(
             JdbcTemplate jdbc,
@@ -59,8 +61,10 @@ public class ChallengeService {
             PointsService points,
             DayService dayService,
             IdentityService identity,
-            jakarta.persistence.EntityManager entityManager) {
+            jakarta.persistence.EntityManager entityManager,
+            FrozenDays frozenDays) {
         this.jdbc = jdbc;
+        this.frozenDays = frozenDays;
         this.entityManager = entityManager;
         this.habits = habits;
         this.habitLogs = habitLogs;
@@ -197,8 +201,24 @@ public class ChallengeService {
         int dayNumber;
         int inARow;
         if (row.status() == Status.ACTIVE) {
-            ChallengeRun.Settled s = ChallengeRun.settle(row.runStart(), today, done);
-            if (s.restarted()) {
+            Set<LocalDate> frozen = frozenDays.forHabit(row.habitId());
+            ChallengeRun.Settled s = ChallengeRun.settle(row.runStart(), today, done, frozen);
+            if (!frozen.isEmpty()) {
+                // A freeze bought for yesterday after the run already restarted on it:
+                // walking again from the first day puts the run back where it was.
+                ChallengeRun.Settled whole = ChallengeRun.settle(row.startedOn(), today, done, frozen);
+                if (whole.runStart().isBefore(row.runStart())) {
+                    jdbc.update(
+                            "UPDATE challenge SET run_start = ?, restarts = GREATEST(restarts - 1, 0), updated_at = ? WHERE id = ?",
+                            Date.valueOf(whole.runStart()),
+                            Timestamp.from(Instant.now()),
+                            row.id());
+                    row = new Row(row.id(), row.habitId(), row.title(), row.lengthDays(), row.bonusPoints(),
+                            row.startedOn(), whole.runStart(), Math.max(row.restarts() - 1, 0), row.status());
+                    s = whole;
+                }
+            }
+            if (s.restarted() && s.runStart().isAfter(row.runStart())) {
                 jdbc.update(
                         "UPDATE challenge SET run_start = ?, restarts = restarts + 1, updated_at = ? WHERE id = ?",
                         Date.valueOf(s.runStart()),
@@ -215,7 +235,7 @@ public class ChallengeService {
                         row.id());
             }
             current = new Row(row.id(), row.habitId(), row.title(), row.lengthDays(), row.bonusPoints(), row.startedOn(),
-                    s.runStart(), row.restarts() + (s.restarted() ? 1 : 0), status);
+                    s.runStart(), row.restarts() + (s.runStart().isAfter(row.runStart()) ? 1 : 0), status);
             dayNumber = Math.min(s.dayNumber(), row.lengthDays());
             inARow = Math.min(s.doneInARow(), row.lengthDays());
         } else {

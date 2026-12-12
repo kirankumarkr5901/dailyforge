@@ -27,6 +27,36 @@
     <df-editing-note what="add, edit or remove rewards" />
   }
 
+  <div class="rewards-page__spend">
+    <df-stake-card [refreshKey]="refreshKey()" />
+
+    @if (rewards().length > 0 && mysteryPrice() !== null) {
+      <df-card class="rewards-page__box">
+        <div class="rewards-page__box-header">
+          <lucide-icon class="rewards-page__box-icon" [img]="boxIcon" [size]="20" aria-hidden="true" />
+          <div>
+            <h2 class="rewards-page__box-title">Mystery box</h2>
+            <p class="rewards-page__box-sub">{{ mysteryPrice() }} pts for a random reward from your list.</p>
+          </div>
+        </div>
+        @if (lastPick(); as pick) {
+          <p class="rewards-page__box-pick" aria-live="polite">You got <strong>{{ pick }}</strong>.</p>
+        }
+        <button
+          dfButton
+          type="button"
+          variant="secondary"
+          [fullWidth]="true"
+          [loading]="openingBox()"
+          [disabled]="openingBox() || points.total() < mysteryPrice()!"
+          (click)="openBox()"
+        >
+          {{ points.total() < mysteryPrice()! ? 'You have ' + points.total() : 'Open the box' }}
+        </button>
+      </df-card>
+    }
+  </div>
+
   @if (rewards().length === 0) {
     <df-empty-state [icon]="giftIcon" title="No rewards yet" body="Create something worth earning — points need somewhere to go.">
       @if (session.editingEnabled()) {
@@ -74,6 +104,11 @@
                 @if (refreshLabel(reward); as refresh) {
                   <span class="rewards-page__reward-refresh">{{ refresh }}</span>
                 }
+                @if (conditionLabel(reward); as condition) {
+                  <span class="rewards-page__reward-condition" [class.rewards-page__reward-condition--met]="reward.conditionMet">
+                    {{ reward.conditionMet ? '✓ ' : '' }}{{ condition }}
+                  </span>
+                }
               </div>
               @if (session.editingEnabled()) {
                 <div class="rewards-page__reward-actions">
@@ -96,6 +131,28 @@
                 </div>
               }
             </div>
+
+            @if (reward.saved > 0) {
+              <div class="rewards-page__saving">
+                <div
+                  class="rewards-page__saving-bar"
+                  role="progressbar"
+                  [attr.aria-valuenow]="savedPercent(reward)"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  [attr.aria-label]="'Saved toward ' + reward.name"
+                >
+                  <div class="rewards-page__saving-fill" [style.width.%]="savedPercent(reward)"></div>
+                </div>
+                <span class="rewards-page__saving-text">{{ reward.saved }} of {{ reward.cost }} saved</span>
+              </div>
+            }
+            @if (reward.saved < reward.cost) {
+              <button type="button" class="rewards-page__save-link" (click)="openSaving(reward)">
+                <lucide-icon [img]="piggyIcon" [size]="16" aria-hidden="true" />
+                {{ reward.saved > 0 ? 'Save more' : 'Save toward it' }}
+              </button>
+            }
 
             <button
               dfButton
@@ -121,3 +178,43 @@
 }
 
 <df-reward-form-sheet [open]="formOpen()" [reward]="editingReward()" (closed)="closeForm()" (saved)="onSaved()" />
+
+<df-sheet
+  [open]="savingFor() !== null"
+  (openChange)="$event ? null : savingFor.set(null)"
+  [heading]="'Save toward ' + (savingFor()?.name ?? '')"
+>
+  @if (savingFor(); as reward) {
+    <div class="rewards-page__save-sheet">
+      <p class="rewards-page__save-note">
+        Saved points leave your balance, so small treats can't use them. You can take them back any time.
+      </p>
+      <df-stepper-input
+        label="Put in"
+        suffix="pts"
+        [min]="1"
+        [max]="stillToPay(reward) < points.total() ? stillToPay(reward) : points.total()"
+        [step]="10"
+        [ngModel]="saveAmount()"
+        (ngModelChange)="saveAmount.set($event)"
+      />
+      <button
+        dfButton
+        type="button"
+        variant="primary"
+        size="lg"
+        [fullWidth]="true"
+        [loading]="savingBusy()"
+        [disabled]="savingBusy() || points.total() < 1"
+        (click)="saveToward()"
+      >
+        Save {{ saveAmount() }} pts
+      </button>
+      @if (reward.saved > 0) {
+        <button dfButton type="button" variant="ghost" [fullWidth]="true" (click)="takeBack(reward)">
+          Take back the {{ reward.saved }} saved
+        </button>
+      }
+    </div>
+  }
+</df-sheet>

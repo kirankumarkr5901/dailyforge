@@ -49,6 +49,9 @@
               <h3 class="goals-page__goal-title">{{ goal.title }}</h3>
               <span class="goals-page__goal-header-side">
                 <span class="goals-page__goal-reward">+{{ goal.rewardPoints }} pts</span>
+                @if (goal.missPenalty > 0 && goal.status === 'ACTIVE') {
+                  <span class="goals-page__goal-penalty" title="Charged if the deadline passes undone">−{{ goal.missPenalty }} if missed</span>
+                }
                 @if (session.editingEnabled()) {
                   <button
                     dfIconButton

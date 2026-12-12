@@ -1,0 +1,71 @@
+@if (status(); as s) {
+  @if (missed().length > 0 || forToday().length > 0) {
+    <df-card class="freeze">
+      <div class="freeze__header">
+        <lucide-icon class="freeze__icon" [img]="icon" [size]="18" aria-hidden="true" />
+        <div>
+          <h2 class="freeze__title">Save a streak</h2>
+          <p class="freeze__meta">
+            {{ s.price }} pts a day · {{ left() }} of {{ s.perMonth }} left this month
+          </p>
+        </div>
+      </div>
+
+      @if (missed().length > 0) {
+        <ul class="freeze__list">
+          @for (offer of missed(); track key(offer)) {
+            <li class="freeze__row">
+              <span class="freeze__text">
+                <strong>{{ offer.name }}</strong>
+                <span class="freeze__sub">{{ offer.streak }}-day streak, missed yesterday</span>
+              </span>
+              <button
+                dfButton
+                type="button"
+                variant="primary"
+
+                [loading]="busy() === key(offer)"
+                [disabled]="left() === 0 || !canAfford() || busy() !== null"
+                (click)="freeze(offer)"
+              >
+                Freeze
+              </button>
+            </li>
+          }
+        </ul>
+      }
+
+      @if (forToday().length > 0) {
+        <df-disclosure heading="Can't make it today?" [summary]="forToday().length + ' streaks can be frozen for today'">
+          <ul class="freeze__list">
+            @for (offer of forToday(); track key(offer)) {
+              <li class="freeze__row">
+                <span class="freeze__text">
+                  <strong>{{ offer.name }}</strong>
+                  <span class="freeze__sub">{{ offer.streak }}-day streak</span>
+                </span>
+                <button
+                  dfButton
+                  type="button"
+                  variant="secondary"
+
+                  [loading]="busy() === key(offer)"
+                  [disabled]="left() === 0 || !canAfford() || busy() !== null"
+                  (click)="freeze(offer)"
+                >
+                  Freeze today
+                </button>
+              </li>
+            }
+          </ul>
+        </df-disclosure>
+      }
+
+      @if (left() === 0) {
+        <p class="freeze__note">No freezes left this month.</p>
+      } @else if (!canAfford()) {
+        <p class="freeze__note">A freeze costs {{ s.price }}. You have {{ points.total() }}.</p>
+      }
+    </df-card>
+  }
+}

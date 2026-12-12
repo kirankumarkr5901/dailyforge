@@ -68,6 +68,16 @@ public final class ForgeProgressCalculator {
 
     public static Progress compute(
             List<ForgeProgram> programsOldestFirst, List<QuestFact> quests, LocalDate today, ForgeSettings settings) {
+        return compute(programsOldestFirst, quests, today, settings, java.util.Set.of());
+    }
+
+    /** As above, with frozen days (a streak freeze bought with points): an unfinished frozen day keeps the streak. */
+    public static Progress compute(
+            List<ForgeProgram> programsOldestFirst,
+            List<QuestFact> quests,
+            LocalDate today,
+            ForgeSettings settings,
+            java.util.Set<LocalDate> frozen) {
 
         Map<UUID, Map<LocalDate, List<QuestFact>>> byProgramAndDay = new HashMap<>();
         for (QuestFact q : quests) {
@@ -121,7 +131,7 @@ public final class ForgeProgressCalculator {
                     daysCompleted++;
                     best = Math.max(best, streak);
                     total += settings.streakBonusXp().getOrDefault(streak, 0);
-                } else if (d.isBefore(today)) {
+                } else if (d.isBefore(today) && !frozen.contains(d)) {
                     streak = 0;
                 }
             }

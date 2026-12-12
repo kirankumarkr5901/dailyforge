@@ -1,0 +1,28 @@
+@if (status(); as s) {
+  <div class="gym-days">
+    <span class="gym-days__label" id="gym-days-label">Gym days</span>
+    <div class="gym-days__row" role="group" aria-labelledby="gym-days-label">
+      @for (label of labels; track $index) {
+        <button
+          type="button"
+          class="gym-days__day"
+          [class.gym-days__day--on]="isOn($index)"
+          [attr.aria-pressed]="isOn($index)"
+          [attr.aria-label]="names[$index]"
+          [disabled]="saving() || !session.editingEnabled()"
+          (click)="toggle($index)"
+        >
+          {{ label }}
+        </button>
+      }
+    </div>
+    <p class="gym-days__hint">
+      @if (s.days) {
+        A gym day with no workout logged costs {{ s.missedCost }} pts. Skip it ahead on the Workouts page:
+        {{ s.freeSkipsPerWeek }} free {{ s.freeSkipsPerWeek === 1 ? 'swap' : 'swaps' }} a week, then {{ s.skipCost }} pts.
+      } @else {
+        Off. Pick the days you train, and a missed one costs points.
+      }
+    </p>
+  </div>
+}

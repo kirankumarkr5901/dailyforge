@@ -53,6 +53,7 @@
     </div>
 
     @if (program(); as p) {
+      <df-streak-freeze-card class="forge__freeze" [kinds]="['FORGE']" [today]="forge.today" [refreshKey]="overview()" (frozen)="load()" />
       <div class="forge__day">
         <div>
           <p class="forge__eyebrow">{{ phaseLabels[p.phase] }} phase{{ p.mode === 'HARD' ? ' · Hard mode' : '' }}</p>

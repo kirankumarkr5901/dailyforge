@@ -37,6 +37,8 @@ import { ChevronDown, LucideAngularModule, Settings as SettingsIcon } from 'luci
 import { ProteinSettingsComponent } from '../nutrition/protein-settings/protein-settings.component';
 import { NotificationsSettingsComponent } from './notifications-settings/notifications-settings.component';
 import { FEATURES, FeatureCode } from '../../core/features/features';
+import { GymDaysSettingsComponent } from './gym-days-settings/gym-days-settings.component';
+import { PointCostsSettingsComponent } from './point-costs-settings/point-costs-settings.component';
 
 /**
  * Settings.
@@ -49,6 +51,8 @@ import { FEATURES, FeatureCode } from '../../core/features/features';
 @Component({
   selector: 'df-settings',
   imports: [
+    GymDaysSettingsComponent,
+    PointCostsSettingsComponent,
     FormsModule,
     TPipe,
     LucideAngularModule,

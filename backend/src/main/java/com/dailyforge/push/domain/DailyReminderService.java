@@ -32,7 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * One daily nudge at the user's chosen time, only if something is still open:
- * "Still to do: Plank (day 12), 2 habits, 60 g protein".
+ * "Still to do: Plank (day 12), Read, Stretch, 60 g protein".
  *
  * <p>Built around a metered database. Who wants a reminder, and when, is held in memory
  * and refreshed hourly (the rollover job already wakes the database then); the minute
@@ -236,7 +236,16 @@ public class DailyReminderService {
         };
     }
 
-    /** "Still to do: Plank (day 12), 2 habits, 60 g protein", or null when nothing is open. */
+    /** Up to three habit names; past that, the first two and "N more habits". */
+    static List<String> namedHabits(List<String> names) {
+        if (names.size() <= 3) {
+            return names;
+        }
+        int more = names.size() - 2;
+        return List.of(names.get(0), names.get(1), more + " more habits");
+    }
+
+    /** "Still to do: Plank (day 12), Read, Stretch, 60 g protein", or null when nothing is open. */
     public String openItems(UUID userId, LocalDate today) {
         List<String> parts = new ArrayList<>();
 
@@ -246,12 +255,13 @@ public class DailyReminderService {
         Set<UUID> challengeHabits = running.stream().map(ChallengeService.View::habitId).collect(Collectors.toSet());
         running.forEach(c -> parts.add(c.title() + " (day " + c.dayNumber() + ")"));
 
-        long habitsOpen = habitBoard.board(userId, today).habits().stream()
+        // Named, not counted (Habits idea 7): "Read, Stretch" says what to do; "2 habits"
+        // only says that something is left. Past three names the rest are counted.
+        List<String> habitsOpen = habitBoard.board(userId, today).habits().stream()
                 .filter(h -> h.state() == HabitDayState.PENDING && !challengeHabits.contains(h.id()))
-                .count();
-        if (habitsOpen > 0) {
-            parts.add(habitsOpen + (habitsOpen == 1 ? " habit" : " habits"));
-        }
+                .map(h -> h.name())
+                .toList();
+        parts.addAll(namedHabits(habitsOpen));
 
         if (identity.requireSettings(userId).isFeatureEnabled("NUTRITION") && nutritionSettings.existsById(userId)) {
             var day = protein.day(userId, today);
