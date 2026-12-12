@@ -406,3 +406,12 @@
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
 }
+
+/* Easter egg F11: on your birthday the wordmark gets a party hat and a warm glow. */
+:host-context(.df-birthday) .shell__wordmark {
+  color: var(--heat-ink);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--heat-3) 60%, transparent);
+}
+:host-context(.df-birthday) .shell__wordmark::after {
+  content: ' 🎉';
+}

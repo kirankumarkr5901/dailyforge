@@ -260,6 +260,32 @@ export class SettingsComponent {
     void this.persist({ heightCm: this.heightDraft() });
   }
 
+  protected readonly savedBirthDate = computed(() => this.session.user()?.settings.birthDate ?? null);
+  protected readonly birthDraft = linkedSignal(() => this.savedBirthDate() ?? '');
+  /** At least 10 years old; the server checks too. */
+  protected readonly maxBirthDate = `${new Date().getUTCFullYear() - 10}-12-31`;
+
+  protected saveBirthDate(): void {
+    void this.persist({ birthDate: this.birthDraft() });
+  }
+
+  protected clearBirthDate(): void {
+    void this.persist({ clearBirthDate: true });
+  }
+
+  protected readonly coachVoiceOptions: readonly DfSelectOption[] = [
+    { value: 'STANDARD', label: 'Standard' },
+    { value: 'SERGEANT', label: 'Drill sergeant' },
+    { value: 'ZEN', label: 'Zen monk' },
+    { value: 'SARCASTIC', label: 'Sarcastic friend' },
+  ];
+
+  protected saveCoachVoice(voice: string): void {
+    if (voice && voice !== this.session.user()?.settings.coachVoice) {
+      void this.persist({ coachVoice: voice });
+    }
+  }
+
   protected saveStepsTarget(): void {
     void this.persist({ stepsTarget: Math.round(this.stepsTargetDraft()) });
   }

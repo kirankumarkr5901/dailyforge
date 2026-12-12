@@ -43,6 +43,10 @@ export interface UserSettings {
   /** Daily steps target, 8,000 unless changed. */
   stepsTarget: number;
   reminderTime: string | null;
+  /** Optional: fitness age and the birthday theme appear once it's set. */
+  birthDate: string | null;
+  /** How reminders and a few toasts are worded. */
+  coachVoice: CoachVoice;
   onboardingCompletedAt: string | null;
   /** "Enable edit": while false the server refuses structural changes (EDITING_LOCKED). */
   editingEnabled: boolean;
@@ -88,6 +92,8 @@ export interface LoginPayload {
   password: string;
 }
 
+export type CoachVoice = 'STANDARD' | 'SERGEANT' | 'ZEN' | 'SARCASTIC';
+
 export interface UpdateSettingsPayload {
   timeZone?: string;
   unitSystem?: string;
@@ -98,4 +104,7 @@ export interface UpdateSettingsPayload {
   reminderTime?: string;
   onboardingCompleted?: boolean;
   editingEnabled?: boolean;
+  birthDate?: string;
+  clearBirthDate?: boolean;
+  coachVoice?: CoachVoice;
 }

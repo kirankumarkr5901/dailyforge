@@ -9,6 +9,7 @@ import { TPipe } from '../../../core/i18n/i18n.service';
 import { PointsStore } from '../../../core/points/points.store';
 import { DfScorePillComponent } from '../../ui/df-score-pill/df-score-pill.component';
 import { NAV_ITEMS, PRIMARY_NAV } from './nav-items';
+import { EasterEggService, EasterEggsComponent } from '../easter-eggs/easter-eggs.component';
 
 /**
  * The app shell: header, navigation, and the routed screen between them.
@@ -24,6 +25,7 @@ import { NAV_ITEMS, PRIMARY_NAV } from './nav-items';
 @Component({
   selector: 'df-app-shell',
   imports: [
+    EasterEggsComponent,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -40,6 +42,7 @@ export class AppShellComponent {
   protected readonly session = inject(SessionStore);
   protected readonly authSheet = inject(AuthSheetService);
   protected readonly points = inject(PointsStore);
+  protected readonly eggs = inject(EasterEggService);
 
   protected readonly menuIcon = Menu;
   protected readonly closeIcon = X;

@@ -32,6 +32,8 @@ export class DfCelebrationComponent {
   /** Bump this input (e.g. a counter) to fire a new burst. */
   readonly trigger = input<number>(0);
   readonly label = input('Session complete!');
+  /** 'plates' swaps the round sparks for weight-plate discs (the PR easter egg). */
+  readonly variant = input<'sparks' | 'plates'>('sparks');
 
   protected readonly active = signal(false);
   protected readonly particles = signal<Particle[]>([]);

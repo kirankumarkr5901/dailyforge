@@ -72,6 +72,8 @@ import { RestTimerComponent } from '../rest-timer/rest-timer.component';
 import { RestTimerService } from '../rest-timer/rest-timer.service';
 import { GymWeekComponent } from '../gym-week/gym-week.component';
 import { MysteryCardComponent } from '../mystery-card/mystery-card.component';
+import { CoachService } from '../../../core/coach/coach.service';
+import { RouletteCardComponent } from '../roulette-card/roulette-card.component';
 import {
   PendingSet,
   WorkoutOutboxService,
@@ -149,6 +151,7 @@ function workSeconds(e: ExerciseBoardEntry): number {
   imports: [
     GymWeekComponent,
     MysteryCardComponent,
+    RouletteCardComponent,
     WorkoutCoachComponent,
     FormsModule,
     LucideAngularModule,
@@ -337,6 +340,8 @@ export class WorkoutsPageComponent {
   /** What the log sheet is pre-filled from when logging fresh — see openLogSheetForCard. */
   protected readonly lastSetForSheet = signal<WorkoutSet | null>(null);
   protected readonly celebrationTrigger = signal(0);
+  protected readonly prTrigger = signal(0);
+  private readonly coach = inject(CoachService);
   /** The exercise whose edit sheet is open, or null when none is. */
   protected readonly editingExercise = signal<ExerciseEditTarget | null>(null);
   protected readonly historySheetOpen = signal(false);
@@ -924,7 +929,7 @@ export class WorkoutsPageComponent {
       const result = await firstValueFrom(this.api.skipExercise(session.id, entry.exerciseId, reason));
       this.points.applyEnvelope(result.points);
       if (result.points.celebrations.some((c) => c.type === 'WORKOUT_COMPLETE')) {
-        this.toasts.show('Session complete!', { tone: 'earned' });
+        this.toasts.show(this.coach.line('sessionDone'), { tone: 'earned' });
         void this.onSessionComplete();
       } else {
         this.toasts.show(`${entry.name} skipped for today.`);
@@ -958,7 +963,7 @@ export class WorkoutsPageComponent {
         this.points.applyEnvelope(result.points);
         // The last exercise marked complete finishes the session.
         if (result.points.celebrations.some((c) => c.type === 'WORKOUT_COMPLETE')) {
-          this.toasts.show('Session complete!', { tone: 'earned' });
+          this.toasts.show(this.coach.line('sessionDone'), { tone: 'earned' });
           void this.onSessionComplete();
         }
       } else {
@@ -1102,7 +1107,9 @@ export class WorkoutsPageComponent {
     let message =
       responses.length > 1
         ? `${responses.length} sets logged. ${delta >= 0 ? '+' : ''}${delta} pts`
-        : `${delta >= 0 ? '+' : ''}${delta} pts`;
+        : delta > 0
+          ? this.coach.line('points', delta)
+          : `${delta >= 0 ? '+' : ''}${delta} pts`;
     if (note) {
       message += ` — ${note}`;
     }
@@ -1111,6 +1118,10 @@ export class WorkoutsPageComponent {
       heatStep: delta !== 0 ? this.heatStepFor(Math.abs(delta)) : undefined,
     });
 
+    if (celebrations.some((c) => c.type === 'PR')) {
+      // Fun idea F11: plate-shaped confetti for a new personal record.
+      this.prTrigger.update((n) => n + 1);
+    }
     if (celebrations.some((c) => c.type === 'WORKOUT_COMPLETE')) {
       void this.onSessionComplete();
     }
@@ -1176,10 +1187,10 @@ export class WorkoutsPageComponent {
 
   private celebrationNote(celebrations: Celebration[]): string | null {
     if (celebrations.some((c) => c.type === 'PR')) {
-      return 'personal record!';
+      return this.coach.line('pr');
     }
     if (celebrations.some((c) => c.type === 'WORKOUT_COMPLETE')) {
-      return 'session complete!';
+      return this.coach.voice() === 'STANDARD' ? 'session complete!' : this.coach.line('sessionDone');
     }
     return null;
   }

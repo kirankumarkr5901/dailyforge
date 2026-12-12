@@ -1,5 +1,7 @@
 package com.dailyforge.push.domain;
 
+import com.dailyforge.play.domain.CoachLines;
+
 import com.dailyforge.challenge.domain.ChallengeService;
 import com.dailyforge.common.time.DayService;
 import com.dailyforge.habit.domain.HabitBoardService;
@@ -196,10 +198,22 @@ public class DailyReminderService {
             return false;
         }
         String body = openItems(userId, today);
+        if (missedGymDay(userId, today.minusDays(1))) {
+            String missed = CoachLines.missedDay(CoachLines.voice(identity.requireSettings(userId).getCoachVoice()));
+            body = body == null ? missed : missed + " " + body;
+        }
         if (body == null) {
             return false;
         }
         return sender.send(userId, new PushSender.Message("DailyForge", body, "dailyforge-daily-reminder", "/home"), 3600) > 0;
+    }
+
+    /** Fun idea F10: a picked gym day that closed with no workout (its penalty is in the ledger). */
+    boolean missedGymDay(UUID userId, LocalDate day) {
+        Integer n = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM points_entry WHERE user_id = ? AND rule_code = 'GYM_MISSED' AND occurred_on = ? AND reversed = FALSE",
+                Integer.class, userId, Date.valueOf(day));
+        return n != null && n > 0;
     }
 
     /** On Sundays, at the reminder time: the AI coach's review of the week, once. */
@@ -326,6 +340,7 @@ public class DailyReminderService {
                         .toPlainString() + " L water");
             }
         }
-        return parts.isEmpty() ? null : "Still to do: " + String.join(", ", parts);
+        return parts.isEmpty() ? null
+                : CoachLines.stillToDo(CoachLines.voice(identity.requireSettings(userId).getCoachVoice()), String.join(", ", parts));
     }
 }

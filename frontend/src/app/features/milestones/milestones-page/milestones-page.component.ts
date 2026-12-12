@@ -38,6 +38,7 @@ import { PointsStore } from '../../../core/points/points.store';
 import { BadgeSheetComponent } from '../badge-sheet/badge-sheet.component';
 import { BadgeTileComponent } from '../badge-tile/badge-tile.component';
 import { CollectionSectionComponent } from '../collection-section/collection-section.component';
+import { TrophyShelfComponent } from '../trophy-shelf/trophy-shelf.component';
 import {
   BadgeFamily,
   TIER_NAMES,
@@ -129,6 +130,7 @@ const MONTH_NAMES = [
   selector: 'df-milestones-page',
   imports: [
     CollectionSectionComponent,
+    TrophyShelfComponent,
     FunMonthComponent,
     LucideAngularModule,
     DfCardComponent,

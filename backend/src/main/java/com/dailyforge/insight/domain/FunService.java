@@ -104,6 +104,7 @@ public class FunService {
     private final MilestoneService milestones;
     private final DayService dayService;
     private final IdentityService identity;
+    private final com.dailyforge.play.domain.FitnessAgeService fitnessAge;
 
     public FunService(
             JdbcTemplate jdbc,
@@ -114,7 +115,9 @@ public class FunService {
             FrozenDays frozenDays,
             MilestoneService milestones,
             DayService dayService,
-            IdentityService identity) {
+            IdentityService identity,
+            com.dailyforge.play.domain.FitnessAgeService fitnessAge) {
+        this.fitnessAge = fitnessAge;
         this.jdbc = jdbc;
         this.runs = runs;
         this.goals = goals;
@@ -311,7 +314,16 @@ public class FunService {
         String monthName = start.format(DateTimeFormatter.ofPattern("MMMM", Locale.ENGLISH));
         List<WrappedCard> cards = new ArrayList<>();
         if (start.isAfter(today)) {
-            return new Wrapped(start, "Your " + monthName, cards);
+            // Fun idea F3: fitness age, once there's one to show.
+        var fa = fitnessAge.get(userId);
+        if (fa.fitnessAge() != null) {
+            int diff = fa.age() - fa.fitnessAge();
+            cards.add(new WrappedCard("fitnessage", "Fitness age", String.valueOf(fa.fitnessAge()),
+                    diff > 0 ? diff + (diff == 1 ? " year" : " years") + " younger than your birthday says."
+                            : diff < 0 ? "Your benchmarks say " + fa.fitnessAge() + ". Plenty of room to turn the clock back."
+                            : "Right on your actual age."));
+        }
+        return new Wrapped(start, "Your " + monthName, cards);
         }
         var recap = milestones.recap(userId, RecapPeriod.MONTH, start);
         FunTotals fun = totals(userId, start);

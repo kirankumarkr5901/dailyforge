@@ -82,6 +82,9 @@ public final class AuthDtos {
             BigDecimal heightCm,
             int stepsTarget,
             LocalTime reminderTime,
+            /** Optional, for fitness age and the birthday theme. */
+            java.time.LocalDate birthDate,
+            String coachVoice,
             Instant onboardingCompletedAt,
             /** "Enable edit": while false, structural changes are refused. */
             boolean editingEnabled,
@@ -100,6 +103,8 @@ public final class AuthDtos {
                     settings.getHeightCm(),
                     settings.getStepsTarget(),
                     settings.getReminderTime(),
+                    settings.getBirthDate(),
+                    settings.getCoachVoice(),
                     settings.getOnboardingCompletedAt(),
                     settings.isEditingEnabled(),
                     settings.getDisabledFeatures().stream().sorted().toList(),
@@ -119,7 +124,11 @@ public final class AuthDtos {
             Boolean onboardingCompleted,
             Boolean editingEnabled,
             /** The full list of switched-off features; changing it needs "Enable edit". */
-            java.util.List<String> disabledFeatures) {}
+            java.util.List<String> disabledFeatures,
+            java.time.LocalDate birthDate,
+            /** True removes the birth date. */
+            Boolean clearBirthDate,
+            String coachVoice) {}
 
     /** Tells the frontend which sign-in methods this deployment actually offers. */
     /** {@code googleClientId} is null when Google is off; it is public, not a secret. */

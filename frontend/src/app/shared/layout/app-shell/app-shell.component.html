@@ -1,7 +1,7 @@
 <div class="shell">
   <header class="shell__header">
     <div class="shell__header-inner">
-      <a class="shell__wordmark" routerLink="/home">DailyForge</a>
+      <a class="shell__wordmark" routerLink="/home" (click)="eggs.tapLogo()">DailyForge</a>
 
       <div class="shell__header-right">
         <df-score-pill [total]="points.total()" />
@@ -139,3 +139,5 @@
 }
 
 <df-assistant />
+
+<df-easter-eggs />

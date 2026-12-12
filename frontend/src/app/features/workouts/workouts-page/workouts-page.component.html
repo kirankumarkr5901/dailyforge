@@ -76,6 +76,10 @@
     </div>
   }
 
+  @if (selectedPlan() && selectedDayIndex() === 0 && viewedDate() === todayDate()) {
+    <df-roulette-card class="workouts-page__gym-week" />
+  }
+
   @if (workoutSession(); as ws) {
     <div class="workouts-page__deload" [class.workouts-page__deload--on]="ws.deload">
       <df-switch
@@ -321,6 +325,7 @@
 <df-rest-timer />
 
 <df-celebration [trigger]="celebrationTrigger()" label="Session complete!" />
+<df-celebration [trigger]="prTrigger()" variant="plates" label="New PR!" />
 
 <df-swap-exercise-sheet
   [entry]="swapTarget()"

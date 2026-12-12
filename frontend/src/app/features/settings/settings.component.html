@@ -171,6 +171,15 @@
     @if (isOpen('notifications')) {
       <div id="settings-notifications">
         <df-notifications-settings />
+        <df-card class="settings__voice">
+          <df-select
+            label="Coach voice"
+            hint="How reminders and a few toasts are worded: points earned, a finished workout, a PR, a missed gym day."
+            [options]="coachVoiceOptions"
+            [ngModel]="session.user()?.settings?.coachVoice ?? 'STANDARD'"
+            (ngModelChange)="saveCoachVoice($event)"
+          />
+        </df-card>
       </div>
     }
   </section>
@@ -244,6 +253,26 @@
                 Save target
               </button>
             }
+          </div>
+          <div class="settings__birth">
+            <label class="settings__birth-label" for="settings-birth">Birth date</label>
+            <input
+              id="settings-birth"
+              class="settings__birth-input"
+              type="date"
+              [max]="maxBirthDate"
+              [ngModel]="birthDraft()"
+              (ngModelChange)="birthDraft.set($event)"
+            />
+            <p class="settings__birth-hint">Optional. Used for your fitness age on Goals, and a little surprise once a year.</p>
+            <div class="settings__birth-actions">
+              @if (birthDraft() && birthDraft() !== savedBirthDate()) {
+                <button dfButton type="button" variant="primary" [disabled]="saving()" (click)="saveBirthDate()">Save birth date</button>
+              }
+              @if (savedBirthDate()) {
+                <button dfButton type="button" variant="ghost" [disabled]="saving()" (click)="clearBirthDate()">Remove</button>
+              }
+            </div>
           </div>
           <df-select
             class="settings__sex"

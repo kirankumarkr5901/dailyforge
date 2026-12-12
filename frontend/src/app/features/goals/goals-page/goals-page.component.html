@@ -196,6 +196,7 @@
 }
 
 @if (session.isAuthenticated()) {
+  <df-fitness-age [today]="todayDate()" />
   <df-benchmarks [today]="todayDate()" />
 }
 
