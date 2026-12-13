@@ -37,7 +37,16 @@ public class JournalService {
     public static final int MAX_LINE = 300;
     public static final int MAX_PAGE = 60;
 
-    public record Entry(LocalDate date, String note, String win, String grateful, boolean earned, Instant updatedAt) {}
+    /**
+     * {@code mood} 1 (Ash) to 5 (On fire), or null; {@code guided} once tonight's-page
+     * questions are finished; {@code sticker} is picked then (see {@link JournalGuideService}).
+     */
+    public record Entry(
+            LocalDate date, String note, String win, String grateful, boolean earned, Instant updatedAt,
+            Integer mood, boolean guided, String sticker) {}
+
+    /** One answered question, stored for the Sunday page's patterns. */
+    public record Answer(String kind, String subject, String question, String answer, String note) {}
 
     public record Write(Entry entry, PointsResult points) {}
 
@@ -110,14 +119,15 @@ public class JournalService {
         if (w.length() > MAX_LINE || g.length() > MAX_LINE) {
             throw ApiException.outOfRange("win", "Keep each prompt under " + MAX_LINE + " characters.");
         }
-        if (n.isEmpty() && w.isEmpty() && g.isEmpty()) {
+        Optional<Entry> before = get(userId, date);
+        if (n.isEmpty() && w.isEmpty() && g.isEmpty()
+                && before.map(e -> e.mood() == null && !e.guided()).orElse(true)) {
             return new Write(null, delete(userId, date));
         }
         LocalDate today = dayService.today(zone);
         boolean counts = chars(n, w, g) >= minChars();
         Timestamp now = Timestamp.from(Instant.now());
-        Optional<Entry> existing = get(userId, date);
-        if (existing.isPresent()) {
+        if (before.isPresent()) {
             // first_written_on is set once, the first time the entry is long enough to count.
             jdbc.update(
                     "UPDATE journal_entry SET note = ?, win = ?, grateful = ?, updated_at = ?, "
@@ -131,6 +141,64 @@ public class JournalService {
         }
         PointsResult paid = points.reconcile(userId, new ReconcileScope.JournalDay(userId, date));
         return new Write(get(userId, date).orElseThrow(), paid);
+    }
+
+    /** Tonight's mood, saved on its own tap. Pays nothing by itself. */
+    @Transactional
+    public Entry setMood(UUID userId, LocalDate date, Integer mood) {
+        if (dayService.isFuture(date, zone(userId))) {
+            throw ApiException.outOfRange("date", "You can't write an entry for a day that hasn't happened yet.");
+        }
+        if (mood != null && (mood < 1 || mood > 5)) {
+            throw ApiException.outOfRange("mood", "Pick a flame from 1 to 5.");
+        }
+        Timestamp now = Timestamp.from(Instant.now());
+        if (get(userId, date).isPresent()) {
+            jdbc.update("UPDATE journal_entry SET mood = ?, updated_at = ? WHERE user_id = ? AND entry_date = ?",
+                    mood, now, userId, date);
+        } else {
+            jdbc.update("INSERT INTO journal_entry (user_id, entry_date, note, win, grateful, mood, created_at, updated_at) "
+                    + "VALUES (?, ?, '', '', '', ?, ?, ?)", userId, date, mood, now, now);
+        }
+        return get(userId, date).orElseThrow();
+    }
+
+    /**
+     * Finishes tonight's page: the note written from the answers goes after anything
+     * already written, the win and sticker are set, the answers are kept, and the day
+     * pays its points like any written entry. Once per day.
+     */
+    @Transactional
+    public Write finishGuided(UUID userId, LocalDate date, int mood, String writtenNote, String win, String sticker,
+            List<Answer> answers) {
+        ZoneId zone = zone(userId);
+        Entry entry = setMood(userId, date, mood);
+        if (entry.guided()) {
+            throw ApiException.outOfRange("date", "Tonight's page is already sealed. Keep writing below it instead.");
+        }
+        String note = entry.note().isBlank() ? writtenNote : entry.note() + "\n\n" + writtenNote;
+        if (note.length() > MAX_NOTE) {
+            note = note.substring(0, MAX_NOTE);
+        }
+        String w = entry.win().isBlank() ? limit(win, MAX_LINE) : entry.win();
+        jdbc.update("UPDATE journal_entry SET note = ?, win = ?, sticker = ?, guided_done = TRUE, updated_at = ?, "
+                        + "first_written_on = COALESCE(first_written_on, ?) WHERE user_id = ? AND entry_date = ?",
+                note, w, sticker, Timestamp.from(Instant.now()), dayService.today(zone), userId, date);
+        jdbc.update("DELETE FROM journal_answer WHERE user_id = ? AND entry_date = ?", userId, date);
+        int position = 0;
+        for (Answer a : answers) {
+            jdbc.update("INSERT INTO journal_answer (user_id, entry_date, position, kind, subject, question, answer, note) "
+                            + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    userId, date, position++, a.kind(), limit(a.subject(), 120), limit(a.question(), 200),
+                    limit(a.answer(), 80), a.note() == null || a.note().isBlank() ? null : limit(a.note(), 300));
+        }
+        PointsResult paid = points.reconcile(userId, new ReconcileScope.JournalDay(userId, date));
+        return new Write(get(userId, date).orElseThrow(), paid);
+    }
+
+    private static String limit(String s, int max) {
+        String t = trim(s);
+        return t.length() > max ? t.substring(0, max) : t;
     }
 
     @Transactional
@@ -159,11 +227,13 @@ public class JournalService {
         String note = (String) r.get("note");
         String win = (String) r.get("win");
         String grateful = (String) r.get("grateful");
-        boolean earned = first != null && !first.isAfter(date.plusDays(1)) && chars(note, win, grateful) >= minChars;
+        boolean guided = Boolean.TRUE.equals(r.get("guided_done"));
+        boolean earned = first != null && !first.isAfter(date.plusDays(1)) && (guided || chars(note, win, grateful) >= minChars);
         Object updated = r.get("updated_at");
         Instant updatedAt = updated instanceof Timestamp t ? t.toInstant()
                 : updated instanceof java.time.OffsetDateTime o ? o.toInstant() : null;
-        return new Entry(date, note, win, grateful, earned, updatedAt);
+        Integer mood = r.get("mood") instanceof Number m ? m.intValue() : null;
+        return new Entry(date, note, win, grateful, earned, updatedAt, mood, guided, (String) r.get("sticker"));
     }
 
     private static LocalDate toDate(Object value) {

@@ -55,7 +55,7 @@ public class JournalDayReconciliationCalculator implements ReconciliationCalcula
             return List.of();
         }
         List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT note, win, grateful, first_written_on FROM journal_entry WHERE user_id = ? AND entry_date = ?",
+                "SELECT note, win, grateful, first_written_on, guided_done FROM journal_entry WHERE user_id = ? AND entry_date = ?",
                 scope.userId(), scope.date());
         if (rows.isEmpty()) {
             return List.of();
@@ -63,7 +63,9 @@ public class JournalDayReconciliationCalculator implements ReconciliationCalcula
         Map<String, Object> r = rows.get(0);
         LocalDate first = toDate(r.get("first_written_on"));
         int chars = JournalService.chars((String) r.get("note"), (String) r.get("win"), (String) r.get("grateful"));
-        if (first == null || first.isAfter(scope.date().plusDays(1)) || chars < minChars(config.getIntOrNull("minChars"))) {
+        boolean guided = Boolean.TRUE.equals(r.get("guided_done"));
+        if (first == null || first.isAfter(scope.date().plusDays(1))
+                || (!guided && chars < minChars(config.getIntOrNull("minChars")))) {
             return List.of();
         }
         return List.of(new DesiredEntry(

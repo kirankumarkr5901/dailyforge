@@ -61,6 +61,7 @@ public class DailyReminderService {
     private final com.dailyforge.goal.domain.GoalService goals;
     private final com.dailyforge.journal.domain.LetterService letters;
     private final com.dailyforge.photo.domain.PhotoService photos;
+    private final com.dailyforge.journal.domain.JournalGuideService journalGuide;
 
     private record Due(ZoneId zone, LocalTime time) {}
 
@@ -81,7 +82,9 @@ public class DailyReminderService {
             com.dailyforge.insight.domain.WeeklyCoachService weeklyCoach,
             com.dailyforge.goal.domain.GoalService goals,
             com.dailyforge.journal.domain.LetterService letters,
-            com.dailyforge.photo.domain.PhotoService photos) {
+            com.dailyforge.photo.domain.PhotoService photos,
+            com.dailyforge.journal.domain.JournalGuideService journalGuide) {
+        this.journalGuide = journalGuide;
         this.letters = letters;
         this.photos = photos;
         this.jdbc = jdbc;
@@ -186,6 +189,11 @@ public class DailyReminderService {
             } catch (Exception ex) {
                 log.warn("Photo reminder for {} failed: {}", userId, ex.toString());
             }
+            try {
+                sendJournalQuestion(userId, today);
+            } catch (Exception ex) {
+                log.warn("Journal push for {} failed: {}", userId, ex.toString());
+            }
         }
     }
 
@@ -224,6 +232,19 @@ public class DailyReminderService {
         }
         String body = review.summary().length() > 160 ? review.summary().substring(0, 157) + "..." : review.summary();
         return sender.send(userId, new PushSender.Message("Your week", body, "dailyforge-weekly-review", "/home"), 6 * 3600) > 0;
+    }
+
+    /**
+     * Guided journal: while tonight's page is unwritten, the reminder asks its first question
+     * ("Push day done, 18 sets. How did it feel?"); tapping it opens tonight's page.
+     */
+    public boolean sendJournalQuestion(UUID userId, LocalDate today) {
+        String question = journalGuide.firstQuestion(userId, today);
+        if (question == null) {
+            return false;
+        }
+        return sender.send(userId,
+                new PushSender.Message("Tonight's page", question, "dailyforge-journal", "/journal?tonight=1"), 6 * 3600) > 0;
     }
 
     /** Fun idea 7: "A letter from your past self is ready", once, on the day it opens. */

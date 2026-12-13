@@ -100,6 +100,48 @@ class ExportAndDietBreakIntegrationTest {
     }
 
     @Test
+    void analysisExportHasAReadMeADailySummaryAndTheDetail() throws Exception {
+        mockMvc.perform(get("/api/v1/export/analysis")).andExpect(status().isUnauthorized());
+        String access = signUp("analysis@example.com");
+        mockMvc.perform(post("/api/v1/runs")
+                        .header("Authorization", "Bearer " + access)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"date\":\"2026-03-12\",\"distanceMeters\":5000,\"durationSeconds\":1500,\"type\":\"TEMPO\"}"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/api/v1/protein/logs")
+                        .header("Authorization", "Bearer " + access)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"date\":\"2026-03-12\",\"foodName\":\"Paneer\",\"grams\":30,\"kcal\":400}"))
+                .andExpect(status().is2xxSuccessful());
+        mockMvc.perform(put("/api/v1/journal/2026-03-12/mood")
+                        .header("Authorization", "Bearer " + access)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"mood\":4}"))
+                .andExpect(status().isOk());
+
+        byte[] file = mockMvc.perform(get("/api/v1/export/analysis").header("Authorization", "Bearer " + access))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
+        Map<String, String> parts = new HashMap<>();
+        try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(file))) {
+            ZipEntry e;
+            while ((e = zip.getNextEntry()) != null) {
+                parts.put(e.getName(), new String(zip.readAllBytes(), StandardCharsets.UTF_8));
+            }
+        }
+        String book = parts.get("xl/workbook.xml");
+        for (String tab : new String[] {"Read me", "Daily summary", "Workout sets", "Current plan", "Runs", "Activities",
+                "Meals", "Body measurements", "Smart scale"}) {
+            assertThat(book).contains("name=\"" + tab + "\"");
+        }
+        assertThat(parts.get("xl/worksheets/sheet1.xml")).contains("strength_volume_kg").contains("est_1rm_kg");
+        // One row for 12 March: the run, the meal and the mood side by side, with no ids anywhere.
+        String daily = parts.get("xl/worksheets/sheet2.xml");
+        assertThat(daily).contains("run_km").contains("2026-03-12").contains("<v>5</v>").contains("<v>400</v>")
+                .contains("<v>4</v>").doesNotContain("user_id");
+    }
+
+    @Test
     void noBreakIsSuggestedWithoutHistoryAndOneNeedsAWeightToStart() throws Exception {
         String access = signUp("break@example.com");
         mockMvc.perform(get("/api/v1/diet-break").header("Authorization", "Bearer " + access))

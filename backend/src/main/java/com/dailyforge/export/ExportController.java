@@ -16,10 +16,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class ExportController {
 
     private final ExportService export;
+    private final AnalysisExportService analysis;
     private final CurrentUser currentUser;
 
-    public ExportController(ExportService export, CurrentUser currentUser) {
+    public ExportController(ExportService export, AnalysisExportService analysis, CurrentUser currentUser) {
         this.export = export;
+        this.analysis = analysis;
         this.currentUser = currentUser;
     }
 
@@ -27,6 +29,17 @@ public class ExportController {
     public ResponseEntity<byte[]> download() {
         byte[] file = export.export(currentUser.require());
         String name = "dailyforge-" + LocalDate.now() + ".xlsx";
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(name).build().toString())
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(file);
+    }
+
+    /** Body, nutrition and training, laid out for analysis (see {@link AnalysisExportService}). */
+    @GetMapping("/analysis")
+    public ResponseEntity<byte[]> analysis() {
+        byte[] file = analysis.export(currentUser.require());
+        String name = "dailyforge-analysis-" + LocalDate.now() + ".xlsx";
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(name).build().toString())
                 .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
