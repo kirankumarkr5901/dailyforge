@@ -14,16 +14,22 @@ import { firstValueFrom } from 'rxjs';
 import { AuthApi } from '../../../core/auth/auth.api';
 import { AuthSheetService } from '../../../core/auth/auth-sheet.service';
 import { SessionStore } from '../../../core/auth/session.store';
-import { JournalApi, JournalEntry } from '../../../core/journal/journal.api';
+import { JournalApi, JournalEntry, JournalWord } from '../../../core/journal/journal.api';
 import { PointsStore } from '../../../core/points/points.store';
 import { LogicalDate, compare, formatLong, plusDays } from '../../../core/time/logical-date';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
+import { CollapseToggleComponent } from '../../../shared/ui/df-collapsible/collapse-toggle.component';
+import { DfCollapsibleComponent } from '../../../shared/ui/df-collapsible/df-collapsible.component';
 import { DfDateStepperComponent } from '../../../shared/ui/df-date-stepper/df-date-stepper.component';
 import { DfEmptyStateComponent } from '../../../shared/ui/df-empty-state/df-empty-state.component';
 import { DfSkeletonComponent } from '../../../shared/ui/df-skeleton/df-skeleton.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 import { FutureLettersComponent } from '../future-letters/future-letters.component';
+import { JournalMosaicComponent } from '../journal-book/journal-mosaic.component';
+import { JournalWeekComponent } from '../journal-book/journal-week.component';
+import { WinsJarComponent } from '../journal-book/wins-jar.component';
+import { TonightPageComponent } from '../tonight-page/tonight-page.component';
 
 /** A different question each day for the free note; picked by date, so it stays put all day. */
 const PROMPTS = [
@@ -51,7 +57,13 @@ const PAGE = 20;
 @Component({
   selector: 'df-journal-page',
   imports: [
+    CollapseToggleComponent,
+    DfCollapsibleComponent,
     FutureLettersComponent,
+    JournalMosaicComponent,
+    JournalWeekComponent,
+    TonightPageComponent,
+    WinsJarComponent,
     FormsModule,
     LucideAngularModule,
     DfButtonComponent,
@@ -92,6 +104,27 @@ export class JournalPageComponent {
   protected readonly more = signal(false);
   protected readonly query = signal('');
   protected readonly error = signal<string | null>(null);
+  protected readonly words = signal<JournalWord[]>([]);
+
+  /** Tonight's questions, or the free editor ("Write freely instead"). */
+  protected readonly mode = signal<'guided' | 'free'>('guided');
+  /** The day just sealed, so its sealed card stays until "Keep writing". */
+  private readonly justSealed = signal<LogicalDate | null>(null);
+
+  /** Guided only for today and yesterday, and only until the page is sealed. */
+  protected readonly showGuided = computed(() => {
+    const d = this.date();
+    if (d && this.justSealed() === d) return true;
+    return this.inPointsWindow() && this.mode() === 'guided' && !this.saved()?.guided;
+  });
+
+  /** The Sunday page shows on Sunday and Monday (then for the week just gone). */
+  protected readonly weekDate = computed<LogicalDate | null>(() => {
+    const t = this.today();
+    if (!t) return null;
+    const dow = new Date(`${t}T12:00:00`).getDay();
+    return dow === 0 ? t : dow === 1 ? plusDays(t, -1) : null;
+  });
 
   protected readonly prompt = computed(() => {
     const d = this.date();
@@ -142,7 +175,7 @@ export class JournalPageComponent {
     try {
       const today = (await firstValueFrom(this.authApi.today())).date;
       this.today.set(today);
-      await Promise.all([this.open(today), this.loadList(true)]);
+      await Promise.all([this.open(today), this.loadList(true), this.loadWords()]);
     } catch {
       this.error.set('Couldn’t load your journal. Check your connection and try again.');
     }
@@ -177,6 +210,8 @@ export class JournalPageComponent {
 
   private fill(entry: JournalEntry | null): void {
     this.saved.set(entry);
+    this.justSealed.set(null);
+    this.mode.set(entry?.note.trim() ? 'free' : 'guided');
     this.note.set(entry?.note ?? '');
     this.win.set(entry?.win ?? '');
     this.grateful.set(entry?.grateful ?? '');
@@ -214,6 +249,46 @@ export class JournalPageComponent {
     } finally {
       this.saving.set(false);
     }
+  }
+
+  /** Tonight's page was sealed: keep its card up, and the list in step. */
+  protected onWritten(entry: JournalEntry): void {
+    this.justSealed.set(entry.date);
+    this.saved.set(entry);
+    this.merge(entry.date, entry);
+    void this.loadWords();
+  }
+
+  /** "Write freely instead", or "Keep writing" after sealing. */
+  protected async onFreeWrite(): Promise<void> {
+    const date = this.date();
+    if (date && this.justSealed() === date) {
+      await this.open(date);
+    }
+    this.mode.set('free');
+  }
+
+  /** Back to tonight's questions from the free editor. */
+  protected useQuestions(): void {
+    this.mode.set('guided');
+  }
+
+  private async loadWords(): Promise<void> {
+    try {
+      this.words.set(await firstValueFrom(this.api.words()));
+    } catch {
+      this.words.set([]);
+    }
+  }
+
+  protected async searchWord(word: string): Promise<void> {
+    this.query.set(word);
+    await this.loadList(true);
+  }
+
+  protected async openDay(date: LogicalDate): Promise<void> {
+    await this.changeDate(date);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   protected async clear(): Promise<void> {

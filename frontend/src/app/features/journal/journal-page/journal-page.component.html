@@ -29,7 +29,17 @@
 
       @if (loadingEntry()) {
         <df-skeleton height="10rem" />
+      } @else if (showGuided()) {
+        <df-tonight-page
+          [date]="d"
+          [today]="today()!"
+          (written)="onWritten($event)"
+          (freeWrite)="onFreeWrite()"
+        />
       } @else {
+        @if (saved()?.sticker; as sticker) {
+          <p class="journal__sealed">Sealed with a sticker: {{ sticker }}</p>
+        }
         <label class="journal__label" for="journal-note">{{ prompt() }}</label>
         <textarea
           id="journal-note"
@@ -83,6 +93,11 @@
             </button>
           }
         </div>
+        @if (inPointsWindow() && !saved()?.guided) {
+          <button type="button" class="journal__switch" (click)="useQuestions()">
+            Answer tonight’s questions instead
+          </button>
+        }
       }
     </df-card>
   } @else if (!error()) {
@@ -90,62 +105,108 @@
   }
 
   @if (today(); as t) {
-    <df-future-letters class="journal__letters" [today]="t" />
-  }
-
-  <section class="journal__past" aria-labelledby="journal-past-title">
-    <h2 class="journal__section-title" id="journal-past-title">Past entries</h2>
-    <form class="journal__search" role="search" (submit)="$event.preventDefault(); search()">
-      <label class="journal__sr" for="journal-search">Search your journal</label>
-      <input
-        id="journal-search"
-        class="journal__line"
-        type="search"
-        placeholder="Search your journal"
-        [ngModel]="query()"
-        (ngModelChange)="query.set($event)"
-        name="q"
-      />
-      <button dfButton type="submit" variant="secondary">
-        <lucide-icon [img]="searchIcon" [size]="16" aria-hidden="true" />
-        Search
-      </button>
-    </form>
-
-    @if (listLoaded()) {
-      @if (entries().length === 0) {
-        <p class="journal__muted">
-          {{
-            query().trim()
-              ? 'No entries match that.'
-              : 'Your entries will show here once you write the first one.'
-          }}
-        </p>
-      } @else {
-        <ul class="journal__list">
-          @for (e of entries(); track e.date) {
-            <li>
-              <button
-                type="button"
-                class="journal__item"
-                [class.journal__item--open]="e.date === date()"
-                (click)="pick(e)"
-              >
-                <span class="journal__item-date">{{ dayLabel(e.date) }}</span>
-                <span class="journal__item-text">{{ preview(e) }}</span>
-                @if (e.win.trim()) {
-                  <span class="journal__item-win">Win: {{ e.win }}</span>
-                }
-              </button>
-            </li>
-          }
-        </ul>
-        @if (more()) {
-          <button dfButton type="button" variant="ghost" (click)="loadList(false)">
-            Show older entries
-          </button>
-        }
+    <div class="journal__folds">
+      @if (weekDate(); as wd) {
+        <df-collapsible
+          key="journal-week"
+          label="Your week, in a page"
+          hint="Open"
+          [today]="t"
+          [defaultCollapsed]="true"
+        >
+          <df-journal-week [date]="wd" />
+        </df-collapsible>
       }
-    }
-  </section>
+      <df-collapsible key="journal-mosaic" label="Mood mosaic" hint="Open" [today]="t" [defaultCollapsed]="true">
+        <df-journal-mosaic [today]="t" (open)="openDay($event)" />
+      </df-collapsible>
+      <df-collapsible key="journal-wins" label="Wins jar" hint="Open" [today]="t" [defaultCollapsed]="true">
+        <df-wins-jar />
+      </df-collapsible>
+      <df-collapsible
+        key="journal-letters"
+        label="Letters to future you"
+        hint="Open"
+        [today]="t"
+        [defaultCollapsed]="true"
+      >
+        <df-future-letters class="journal__letters" [today]="t"><df-collapse-toggle /></df-future-letters>
+      </df-collapsible>
+      <df-collapsible
+        key="journal-pages"
+        label="All pages and search"
+        hint="Open"
+        [today]="t"
+        [defaultCollapsed]="true"
+      >
+        <section class="journal__past" aria-labelledby="journal-past-title">
+          <div class="journal__fold-head">
+            <h2 class="journal__section-title" id="journal-past-title">All pages</h2>
+            <df-collapse-toggle />
+          </div>
+          @if (words().length) {
+            <div class="journal__words" aria-label="Words you use most">
+              @for (w of words(); track w.text) {
+                <button type="button" class="journal__word" (click)="searchWord(w.text)">
+                  {{ w.text }} · {{ w.count }}
+                </button>
+              }
+            </div>
+          }
+          <form class="journal__search" role="search" (submit)="$event.preventDefault(); search()">
+            <label class="journal__sr" for="journal-search">Search your journal</label>
+            <input
+              id="journal-search"
+              class="journal__line"
+              type="search"
+              placeholder="Search your journal"
+              [ngModel]="query()"
+              (ngModelChange)="query.set($event)"
+              name="q"
+            />
+            <button dfButton type="submit" variant="secondary">
+              <lucide-icon [img]="searchIcon" [size]="16" aria-hidden="true" />
+              Search
+            </button>
+          </form>
+
+          @if (listLoaded()) {
+            @if (entries().length === 0) {
+              <p class="journal__muted">
+                {{
+                  query().trim()
+                    ? 'No entries match that.'
+                    : 'Your entries will show here once you write the first one.'
+                }}
+              </p>
+            } @else {
+              <ul class="journal__list">
+                @for (e of entries(); track e.date) {
+                  <li>
+                    <button
+                      type="button"
+                      class="journal__item"
+                      [class.journal__item--open]="e.date === date()"
+                      (click)="pick(e)"
+                    >
+                      <span class="journal__item-date">{{ dayLabel(e.date) }}</span>
+                      <span class="journal__item-text">{{ preview(e) }}</span>
+                      @if (e.win.trim()) {
+                        <span class="journal__item-win">Win: {{ e.win }}</span>
+                      }
+                    </button>
+                  </li>
+                }
+              </ul>
+              @if (more()) {
+                <button dfButton type="button" variant="ghost" (click)="loadList(false)">
+                  Show older entries
+                </button>
+              }
+            }
+          }
+        </section>
+      </df-collapsible>
+    </div>
+  }
 }
