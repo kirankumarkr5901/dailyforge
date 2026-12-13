@@ -14,6 +14,80 @@ export interface JournalEntry {
   /** True when this entry earned its points (written on its day or the day after). */
   earned: boolean;
   updatedAt: string | null;
+  /** 1 (Ash) to 5 (On fire), or null. */
+  mood: number | null;
+  /** True once tonight's-page questions were answered and the page sealed. */
+  guided: boolean;
+  /** The sticker the sealed page earned, e.g. "Showed up anyway". */
+  sticker: string | null;
+}
+
+export interface JournalQuestion {
+  key: string;
+  kind: string;
+  tag: string;
+  title: string;
+  why: string;
+  options: string[];
+  hint: string;
+}
+
+export interface JournalTonight {
+  date: LogicalDate;
+  page: number;
+  streak: number;
+  winsInJar: number;
+  /** What happened that day, e.g. "Push day · Bench Press 85 kg", "5.2 km run". */
+  day: string[];
+  questions: JournalQuestion[];
+  wildcard: JournalQuestion;
+  entry: JournalEntry | null;
+}
+
+export interface JournalAnswer {
+  key: string;
+  answer: string;
+  note: string;
+}
+
+export interface JournalSealed {
+  entry: JournalEntry;
+  points: PointsEnvelope;
+  sticker: string;
+  page: number;
+  streak: number;
+  winsInJar: number;
+}
+
+export interface JournalMonthDay {
+  date: LogicalDate;
+  mood: number | null;
+  sticker: string | null;
+  preview: string;
+}
+
+export interface JournalWin {
+  date: LogicalDate;
+  win: string;
+}
+
+export interface JournalWord {
+  text: string;
+  count: number;
+}
+
+export interface JournalWeek {
+  weekStart: LogicalDate;
+  pages: number;
+  days: { date: LogicalDate; label: string; mood: number | null }[];
+  moodLine: string | null;
+  lines: string[];
+  wins: JournalWin[];
+  /** Next week's focus, once picked. */
+  focus: string | null;
+  focusOptions: string[];
+  lastFocus: string | null;
+  lastFocusResult: string | null;
 }
 
 export interface JournalSave {
@@ -51,5 +125,39 @@ export class JournalApi {
 
   delete(date: LogicalDate): Observable<PointsEnvelope> {
     return this.http.delete<PointsEnvelope>(`${this.base}/${date}`);
+  }
+
+  tonight(date: LogicalDate): Observable<JournalTonight> {
+    return this.http.get<JournalTonight>(`${this.base}/tonight`, { params: { date } });
+  }
+
+  /** The flame alone; pays nothing. */
+  setMood(date: LogicalDate, mood: number): Observable<JournalEntry> {
+    return this.http.put<JournalEntry>(`${this.base}/${date}/mood`, { mood });
+  }
+
+  seal(date: LogicalDate, mood: number, answers: JournalAnswer[]): Observable<JournalSealed> {
+    return this.http.post<JournalSealed>(`${this.base}/${date}/seal`, { mood, answers });
+  }
+
+  /** `month` is YYYY-MM. */
+  month(month: string): Observable<JournalMonthDay[]> {
+    return this.http.get<JournalMonthDay[]>(`${this.base}/month`, { params: { month } });
+  }
+
+  wins(): Observable<JournalWin[]> {
+    return this.http.get<JournalWin[]>(`${this.base}/wins`);
+  }
+
+  words(): Observable<JournalWord[]> {
+    return this.http.get<JournalWord[]>(`${this.base}/words`);
+  }
+
+  week(date: LogicalDate): Observable<JournalWeek> {
+    return this.http.get<JournalWeek>(`${this.base}/week`, { params: { date } });
+  }
+
+  setFocus(weekStart: LogicalDate, focus: string): Observable<void> {
+    return this.http.put<void>(`${this.base}/week/focus`, { weekStart, focus });
   }
 }

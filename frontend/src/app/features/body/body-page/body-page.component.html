@@ -206,6 +206,22 @@
       </df-disclosure>
     }
   }
+
+  <div class="body-page__export">
+    <button
+      dfButton
+      type="button"
+      variant="secondary"
+      [loading]="exporting()"
+      [disabled]="exporting()"
+      (click)="exportForAnalysis()"
+    >
+      Export for analysis
+    </button>
+    <p class="body-page__export-hint">
+      Body, food and training in one Excel file, a row per day, every column explained.
+    </p>
+  </div>
 }
 
 <df-body-log-sheet

@@ -28,6 +28,7 @@ import {
   MEASUREMENTS,
 } from '../../../core/body/body.types';
 import { LogicalDate, formatLong } from '../../../core/time/logical-date';
+import { ExportApi } from '../../../core/export/export.api';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
 import { DfEmptyStateComponent } from '../../../shared/ui/df-empty-state/df-empty-state.component';
@@ -80,6 +81,8 @@ export class BodyPageComponent {
   private readonly api = inject(BodyApi);
   private readonly authApi = inject(AuthApi);
   private readonly toasts = inject(ToastService);
+  private readonly exportApi = inject(ExportApi);
+  protected readonly exporting = signal(false);
 
   private readonly sync = inject(SyncStore);
   protected readonly session = inject(SessionStore);
@@ -231,5 +234,19 @@ export class BodyPageComponent {
     if (value === null) return 'no earlier log';
     const sign = value > 0 ? '+' : '';
     return `${sign}${fmt2(value)} kg`;
+  }
+
+  /** The analysis export: body, nutrition and training, for a spreadsheet or an AI chat. */
+  protected async exportForAnalysis(): Promise<void> {
+    this.exporting.set(true);
+    try {
+      await this.exportApi.downloadAnalysis(this.todayDate() ?? new Date().toISOString().slice(0, 10));
+    } catch {
+      this.toasts.show('The export did not download. Check your connection and try again.', {
+        tone: 'penalty',
+      });
+    } finally {
+      this.exporting.set(false);
+    }
   }
 }

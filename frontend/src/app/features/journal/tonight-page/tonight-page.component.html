@@ -1,0 +1,123 @@
+<section class="tp" [attr.aria-label]="heading()">
+  @if (failed()) {
+    <p class="tp__muted" role="alert">Couldn’t load tonight’s questions.</p>
+    <div class="tp__row">
+      <button dfButton type="button" variant="secondary" (click)="retry()">Try again</button>
+      <button dfButton type="button" variant="ghost" (click)="freeWrite.emit()">Write freely instead</button>
+    </div>
+  } @else if (!data()) {
+    <df-skeleton height="14rem" />
+  } @else {
+    @let d = data()!;
+
+    @if (step() === 0) {
+      <div class="tp__head">
+        <h2 class="tp__title">{{ heading() }}</h2>
+        @if (d.streak > 0) {
+          <span class="tp__pill">{{ d.streak }} night{{ d.streak === 1 ? '' : 's' }} in a row</span>
+        }
+      </div>
+      <p class="tp__ask">How’s the fire tonight?</p>
+      <div class="tp__flames" role="radiogroup" aria-label="Tonight’s mood">
+        @for (m of moods; track m.level) {
+          <button
+            type="button"
+            role="radio"
+            class="tp__flame"
+            [class.tp__flame--on]="mood() === m.level"
+            [attr.aria-checked]="mood() === m.level"
+            (click)="pickMood(m.level)"
+          >
+            <df-mood-flame [level]="m.level" [size]="40" />
+            <span class="tp__flame-name">{{ m.name }}</span>
+          </button>
+        }
+      </div>
+      @if (d.day.length) {
+        <p class="tp__day"><span class="tp__muted">Your day:</span> {{ d.day.join(' · ') }}</p>
+      }
+      <button dfButton type="button" variant="primary" [disabled]="!mood()" (click)="begin()">
+        {{ mood() ? '3 quick questions · about 1 min' : 'Pick a flame to start' }}
+      </button>
+      <button type="button" class="tp__link" (click)="freeWrite.emit()">Write freely instead</button>
+    } @else if (step() <= 3 && question(); as q) {
+      <div class="tp__bar" aria-hidden="true">
+        @for (s of [1, 2, 3]; track s) {
+          <span class="tp__seg" [class.tp__seg--done]="s < step()" [class.tp__seg--now]="s === step()"></span>
+        }
+      </div>
+      <p class="tp__sr">Question {{ step() }} of 3</p>
+      <span class="tp__tag">{{ q.tag }}</span>
+      <h2 class="tp__q">{{ q.title }}</h2>
+      <p class="tp__muted">{{ q.why }}</p>
+      <div class="tp__options">
+        @for (o of q.options; track o) {
+          <button
+            type="button"
+            class="tp__option"
+            [class.tp__option--on]="current()?.answer === o"
+            [attr.aria-pressed]="current()?.answer === o"
+            (click)="choose(o)"
+          >
+            {{ o }}
+          </button>
+        }
+      </div>
+      <label class="tp__label" for="tp-note">Add a line (optional)</label>
+      <input
+        id="tp-note"
+        class="tp__input"
+        type="text"
+        maxlength="300"
+        [placeholder]="q.hint"
+        [ngModel]="current()?.note ?? ''"
+        (ngModelChange)="setNote($event)"
+      />
+      @if (canRoll()) {
+        <button type="button" class="tp__dice" (click)="roll()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="4" />
+            <circle cx="8" cy="8" r="1.2" fill="currentColor" />
+            <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+            <circle cx="16" cy="16" r="1.2" fill="currentColor" />
+          </svg>
+          Roll a wildcard question instead
+        </button>
+      }
+      <div class="tp__row">
+        <button dfButton type="button" variant="ghost" (click)="back()">Back</button>
+        <button
+          dfButton
+          type="button"
+          variant="primary"
+          class="tp__next"
+          [loading]="sealing()"
+          [disabled]="sealing() || (step() === 3 && answeredCount() === 0)"
+          (click)="next()"
+        >
+          @if (step() < 3) {
+            {{ current()?.answer || current()?.note ? 'Next' : 'Skip' }}
+          } @else {
+            Seal the page
+          }
+        </button>
+      </div>
+      @if (step() === 3 && answeredCount() === 0) {
+        <p class="tp__muted">Answer at least one question to seal the page.</p>
+      }
+    } @else if (sealed(); as s) {
+      <article class="tp__paper">
+        <span class="tp__stamp">Page {{ s.page }} sealed</span>
+        <span class="tp__date">{{ longDate() }}</span>
+        <p class="tp__words">{{ s.entry.note }}</p>
+      </article>
+      <dl class="tp__stats">
+        <div><dt>points</dt><dd>+{{ s.points.delta }}</dd></div>
+        <div><dt>{{ s.streak === 1 ? 'night' : 'nights' }} in a row</dt><dd>{{ s.streak }}</dd></div>
+        <div><dt>wins in the jar</dt><dd>{{ s.winsInJar }}</dd></div>
+      </dl>
+      <p class="tp__sticker">Sticker: <strong>{{ s.sticker }}</strong></p>
+      <button dfButton type="button" variant="secondary" (click)="freeWrite.emit()">Keep writing</button>
+    }
+  }
+</section>

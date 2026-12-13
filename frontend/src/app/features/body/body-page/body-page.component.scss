@@ -206,3 +206,18 @@
   font-size: var(--text-sm);
   font-weight: 700;
 }
+
+/* One quiet button at the bottom: the analysis export. */
+.body-page__export {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin-top: var(--space-4);
+}
+
+.body-page__export-hint {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+}

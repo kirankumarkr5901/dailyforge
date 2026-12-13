@@ -2,6 +2,7 @@ package com.dailyforge.journal.api;
 
 import com.dailyforge.common.error.ApiException;
 import com.dailyforge.common.security.CurrentUser;
+import com.dailyforge.journal.domain.JournalGuideService;
 import com.dailyforge.journal.domain.JournalService;
 import com.dailyforge.points.api.PointsDtos.PointsEnvelope;
 import java.time.Instant;
@@ -29,9 +30,11 @@ public class JournalController {
         this.currentUser = currentUser;
     }
 
-    public record EntryResponse(LocalDate date, String note, String win, String grateful, boolean earned, Instant updatedAt) {
+    public record EntryResponse(LocalDate date, String note, String win, String grateful, boolean earned, Instant updatedAt,
+            Integer mood, boolean guided, String sticker) {
         static EntryResponse of(JournalService.Entry e) {
-            return new EntryResponse(e.date(), e.note(), e.win(), e.grateful(), e.earned(), e.updatedAt());
+            return new EntryResponse(e.date(), e.note(), e.win(), e.grateful(), e.earned(), e.updatedAt(),
+                    e.mood(), e.guided(), JournalGuideService.stickerLabel(e.sticker()));
         }
     }
 
