@@ -38,6 +38,8 @@ class JournalGuideTest {
     @Autowired private UserRepository users;
     @Autowired private UserSettingsRepository settings;
     @Autowired private WorkoutClockTestConfig.MutableClock clock;
+    @Autowired private com.dailyforge.journal.domain.SealedPageRepair repair;
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     private static final LocalDate SUNDAY = LocalDate.of(2026, 3, 15);
 
@@ -123,5 +125,27 @@ class JournalGuideTest {
         assertThat(q.kind()).isEqualTo("FOCUS");
         guide.seal(user, nextSunday, 4, List.of(new AnswerIn("focus", "Mostly", "")));
         assertThat(guide.week(user, nextSunday).lastFocusResult()).isEqualTo("Mostly");
+    }
+
+    @Test
+    void aSealedPageWhoseWordsWereWipedIsWrittenAgainFromItsAnswers() {
+        clock.set(SUNDAY.atStartOfDay(ZoneOffset.UTC).toInstant().plusSeconds(3600 * 21));
+        UUID user = TestUsers.create(users, settings);
+        runs.log(user, SUNDAY, 5200, 1800, RunType.EASY, null, null);
+        guide.seal(user, SUNDAY, 4, List.of(
+                new AnswerIn("run", "Hard", "legs heavy"), new AnswerIn("win", "5.2 km run", "")));
+        // A save can no longer blank a sealed page...
+        journal.save(user, SUNDAY, "", "", "");
+        assertThat(journal.get(user, SUNDAY).orElseThrow().note()).isNotEmpty();
+        // ...but pages the bug already emptied look like this, and keep their points.
+        jdbc.update("UPDATE journal_entry SET note = '', win = '' WHERE user_id = ?", user);
+        assertThat(paid(user)).isEqualTo(1);
+
+        repair.repair();
+        var page = journal.get(user, SUNDAY).orElseThrow();
+        assertThat(page.note()).isEqualTo("Felt good tonight. You ran 5.2 km, felt hard. Legs heavy. Win: 5.2 km run.");
+        assertThat(page.win()).isEqualTo("5.2 km run");
+        repair.repair(); // nothing more to do
+        assertThat(journal.get(user, SUNDAY).orElseThrow().note()).isEqualTo(page.note());
     }
 }

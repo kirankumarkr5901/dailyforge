@@ -36,10 +36,10 @@
           (written)="onWritten($event)"
           (freeWrite)="onFreeWrite()"
         />
+      } @else if (mode() === 'sealed' && saved(); as s) {
+        <df-sealed-page [date]="s.date" [note]="s.note" [win]="s.win" [sticker]="s.sticker" />
+        <button dfButton type="button" variant="secondary" (click)="mode.set('free')">Keep writing</button>
       } @else {
-        @if (saved()?.sticker; as sticker) {
-          <p class="journal__sealed">Sealed with a sticker: {{ sticker }}</p>
-        }
         <label class="journal__label" for="journal-note">{{ prompt() }}</label>
         <textarea
           id="journal-note"
@@ -193,6 +193,9 @@
                       <span class="journal__item-text">{{ preview(e) }}</span>
                       @if (e.win.trim()) {
                         <span class="journal__item-win">Win: {{ e.win }}</span>
+                      }
+                      @if (e.sticker) {
+                        <span class="journal__item-sticker">{{ e.sticker }}</span>
                       }
                     </button>
                   </li>

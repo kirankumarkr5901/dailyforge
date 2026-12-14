@@ -27,6 +27,7 @@ import { DfSkeletonComponent } from '../../../shared/ui/df-skeleton/df-skeleton.
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 import { MOODS } from '../mood-flame/mood';
 import { MoodFlameComponent } from '../mood-flame/mood-flame.component';
+import { SealedPageComponent } from '../sealed-page/sealed-page.component';
 
 /** Remembers the night's one wildcard roll on this phone. */
 const WILD_KEY = 'df.journal.wild';
@@ -38,7 +39,7 @@ const WILD_KEY = 'df.journal.wild';
  */
 @Component({
   selector: 'df-tonight-page',
-  imports: [FormsModule, DfButtonComponent, DfSkeletonComponent, MoodFlameComponent],
+  imports: [FormsModule, DfButtonComponent, DfSkeletonComponent, MoodFlameComponent, SealedPageComponent],
   templateUrl: './tonight-page.component.html',
   styleUrl: './tonight-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -204,10 +205,6 @@ export class TonightPageComponent {
 
   protected retry(): void {
     void this.load(this.date());
-  }
-
-  protected longDate(): string {
-    return formatLong(this.date());
   }
 }
 

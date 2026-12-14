@@ -120,6 +120,11 @@ public class JournalService {
             throw ApiException.outOfRange("win", "Keep each prompt under " + MAX_LINE + " characters.");
         }
         Optional<Entry> before = get(userId, date);
+        if (n.isEmpty() && w.isEmpty() && g.isEmpty() && before.map(Entry::guided).orElse(false)) {
+            // A sealed page is never blanked by a save (an older app could send its empty
+            // editor over it); deleting the day is how it goes.
+            return new Write(before.get(), points.nothing(userId));
+        }
         if (n.isEmpty() && w.isEmpty() && g.isEmpty()
                 && before.map(e -> e.mood() == null && !e.guided()).orElse(true)) {
             return new Write(null, delete(userId, date));

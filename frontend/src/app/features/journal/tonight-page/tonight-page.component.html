@@ -106,11 +106,7 @@
         <p class="tp__muted">Answer at least one question to seal the page.</p>
       }
     } @else if (sealed(); as s) {
-      <article class="tp__paper">
-        <span class="tp__stamp">Page {{ s.page }} sealed</span>
-        <span class="tp__date">{{ longDate() }}</span>
-        <p class="tp__words">{{ s.entry.note }}</p>
-      </article>
+      <df-sealed-page [date]="s.entry.date" [note]="s.entry.note" [page]="s.page" />
       <dl class="tp__stats">
         <div><dt>points</dt><dd>+{{ s.points.delta }}</dd></div>
         <div><dt>{{ s.streak === 1 ? 'night' : 'nights' }} in a row</dt><dd>{{ s.streak }}</dd></div>
