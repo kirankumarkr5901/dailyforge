@@ -94,3 +94,27 @@
   color: var(--ink-muted);
   font-size: var(--text-xs);
 }
+
+/*
+ * Two steppers side by side on a phone (minutes and seconds) leave the box about
+ * 50 px, too little for "0 min" (owner-reported: the 0 showed as "("). Where the
+ * parent makes the stepper a size container, a narrow one gets slimmer buttons and
+ * drops the unit, which its label already says.
+ */
+@container (max-width: 13rem) {
+  .df-stepper__row {
+    gap: var(--space-1);
+  }
+
+  .df-stepper__nudge {
+    width: 2.25rem;
+  }
+
+  .df-stepper__field {
+    padding-inline: var(--space-1);
+  }
+
+  .df-stepper__suffix {
+    display: none;
+  }
+}
