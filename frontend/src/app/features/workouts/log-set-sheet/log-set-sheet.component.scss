@@ -44,3 +44,9 @@
   grid-template-columns: 1fr 1fr;
   gap: var(--space-3);
 }
+
+/* Lets each stepper in a pair size itself to its half (see df-stepper-input). */
+.log-set__pair > * {
+  container-type: inline-size;
+  min-width: 0;
+}
