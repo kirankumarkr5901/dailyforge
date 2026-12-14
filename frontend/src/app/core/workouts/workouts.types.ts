@@ -1,4 +1,5 @@
 import { ExerciseMeasure } from './measure';
+import { ExerciseType } from './exercise-type';
 /** Mirrors the backend's WorkoutDtos (spec §6, §8.3). */
 
 import { LogicalDate } from '../time/logical-date';
@@ -23,6 +24,8 @@ export interface Exercise {
   archived: boolean;
   /** Sent back as If-Match when editing, so a stale device cannot overwrite a newer one. */
   version: number;
+  /** Compound, isolation, isometric, explosive or cardio. */
+  type?: ExerciseType;
 }
 
 export interface CreateExercisePayload {
@@ -33,6 +36,8 @@ export interface CreateExercisePayload {
   secondaryMuscles?: string[];
   isElite?: boolean;
   measure?: ExerciseMeasure;
+  /** Left out, the server guesses it from the name. */
+  type?: ExerciseType;
 }
 
 /** Every field optional: a PATCH changes only what it names. */
@@ -44,6 +49,8 @@ export interface UpdateExercisePayload {
   secondaryMuscles?: string[];
   isElite?: boolean;
   measure?: ExerciseMeasure;
+  /** Left out, the server guesses it from the name. */
+  type?: ExerciseType;
 }
 
 export interface PlanExercise {
@@ -105,6 +112,8 @@ export interface WorkoutSet {
 }
 
 export interface ExerciseBoardEntry {
+  /** Compound, isolation, isometric, explosive or cardio. */
+  type?: ExerciseType;
   exerciseId: string;
   name: string;
   kind: ExerciseKind;

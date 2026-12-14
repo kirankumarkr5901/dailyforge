@@ -294,6 +294,33 @@ class ProteinAndDeloadIntegrationTest {
         mockMvc.perform(auth(get("/api/v1/protein/barcode/abcdefghij"))).andExpect(status().is4xxClientError());
     }
 
+    /**
+     * A pack Open Food Facts doesn't know: the checked label values are kept for this
+     * user, and the scan finds them without going out (the code below isn't a real one).
+     */
+    @Test
+    void aSavedLabelIsWhatTheNextScanFinds() throws Exception {
+        String body = "{\"name\":\"Cake Gobbles\",\"proteinG\":5.2,\"kcal\":421,\"fatG\":19.5,"
+                + "\"carbsG\":55.1,\"fiberG\":1.2,\"sugarG\":31,\"servingG\":null,\"packG\":60}";
+        assertThat(call(put("/api/v1/protein/barcode/0000000000017").content(body)).get("name").asString())
+                .isEqualTo("Cake Gobbles");
+        var found = call(get("/api/v1/protein/barcode/0000000000017"));
+        assertThat(found.get("kcal").asDouble()).isEqualTo(421.0);
+        assertThat(found.get("packG").asDouble()).isEqualTo(60.0);
+
+        // Saved again, it replaces the first values rather than adding a second row.
+        call(put("/api/v1/protein/barcode/0000000000017").content(body.replace("421", "425")));
+        assertThat(call(get("/api/v1/protein/barcode/0000000000017")).get("kcal").asDouble()).isEqualTo(425.0);
+
+        // Values that can't be per 100 g are refused.
+        mockMvc.perform(auth(put("/api/v1/protein/barcode/0000000000017"))
+                        .content(body.replace("\"fatG\":19.5", "\"fatG\":90")))
+                .andExpect(status().is4xxClientError());
+        // Reading a label needs the AI, which is off in tests.
+        mockMvc.perform(auth(post("/api/v1/protein/barcode/0000000000017/label")).content("{\"photo\":\"/9j/4AAQ\"}"))
+                .andExpect(status().isServiceUnavailable());
+    }
+
     /** A food saved from a photo or a scan says so; one added in Settings is on the list. */
     @Test
     void aFoodRemembersWhereItWasSavedFrom() throws Exception {

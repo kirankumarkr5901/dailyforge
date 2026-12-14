@@ -17,7 +17,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
 import { ProteinApi } from '../../../core/nutrition/protein.api';
-import { NutritionAmounts, ProteinDayWrite } from '../../../core/nutrition/protein.types';
+import {
+  BarcodeProduct,
+  NutritionAmounts,
+  ProteinDayWrite,
+} from '../../../core/nutrition/protein.types';
+import { shrink } from '../../../core/photos/photos.api';
 import { LogicalDate } from '../../../core/time/logical-date';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfInputComponent } from '../../../shared/ui/df-input/df-input.component';
@@ -88,12 +93,31 @@ export class BarcodeScannerComponent {
   private readonly video = viewChild<ElementRef<HTMLVideoElement>>('video');
 
   protected readonly status = signal<
-    'starting' | 'scanning' | 'looking' | 'found' | 'missing' | 'nocamera'
+    'starting' | 'scanning' | 'looking' | 'found' | 'missing' | 'nocamera' | 'reading' | 'check'
   >('starting');
   protected readonly product = signal<Product | null>(null);
   protected readonly servingG = signal(100);
   protected readonly manualCode = signal('');
   protected readonly busy = signal(false);
+  /** The last barcode looked up, for reading its label when Open Food Facts falls short. */
+  protected readonly code = signal<string | null>(null);
+  /** The label's values as read, for the user to check before they're kept. */
+  protected readonly draft = signal<BarcodeProduct | null>(null);
+
+  /** Open Food Facts knows the pack but not what's in it. */
+  protected readonly noValues = computed(() => {
+    const p = this.product()?.per100;
+    return !!p && !p.grams && !p.kcal && !p.fatG && !p.carbsG;
+  });
+
+  protected readonly draftFields = [
+    { key: 'proteinG', label: 'Protein g' },
+    { key: 'kcal', label: 'kcal' },
+    { key: 'carbsG', label: 'Carbs g' },
+    { key: 'fatG', label: 'Fat g' },
+    { key: 'fiberG', label: 'Fibre g' },
+    { key: 'sugarG', label: 'Sugar g' },
+  ] as const;
 
   /** The product's values for the chosen serving, rounded to whole numbers. */
   protected readonly serving = computed<NutritionAmounts | null>(() => {
@@ -251,26 +275,10 @@ export class BarcodeScannerComponent {
   private async lookup(code: string): Promise<void> {
     this.stopCamera();
     this.status.set('looking');
+    this.code.set(code.replace(/\D/g, ''));
     try {
       // Through our own API: the phone only ever talks to the server it already reaches.
-      const p = await firstValueFrom(this.api.barcode(code));
-      this.product.set({
-        code: p.code,
-        name: p.name,
-        per100: {
-          grams: p.proteinG,
-          kcal: p.kcal,
-          fatG: p.fatG,
-          carbsG: p.carbsG,
-          fiberG: p.fiberG,
-          sugarG: p.sugarG,
-        },
-        servingG: p.servingG,
-        packG: p.packG ?? null,
-      });
-      // Owner request: start at the whole pack (75 g pack, 75 g), else one serving, else 100 g.
-      this.servingG.set(round2(p.packG ?? p.servingG ?? 100) || 100);
-      this.status.set('found');
+      this.show(await firstValueFrom(this.api.barcode(code)));
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 404) {
         this.status.set('missing');
@@ -284,6 +292,91 @@ export class BarcodeScannerComponent {
       this.toasts.show(message, { tone: 'penalty' });
       this.status.set('missing');
     }
+  }
+
+  /** A photo of the pack's nutrition table, read by the AI, then checked by the user. */
+  protected async onLabelPhoto(event: Event): Promise<void> {
+    const inputEl = event.target as HTMLInputElement;
+    const file = inputEl.files?.[0];
+    inputEl.value = '';
+    const code = this.code();
+    if (!file || !code) return;
+    this.status.set('reading');
+    try {
+      // Small print needs more pixels than a plate does.
+      let blob: Blob = file;
+      try {
+        blob = await shrink(file, 1600);
+      } catch {
+        // A photo the browser can't open (HEIC) goes as it is; the server reads it.
+      }
+      const read = await firstValueFrom(this.api.readBarcodeLabel(code, await toBase64(blob)));
+      this.draft.set({ ...read, name: read.name || this.product()?.name || '' });
+      this.status.set('check');
+    } catch (error) {
+      const message =
+        error instanceof HttpErrorResponse && error.status === 0
+          ? 'No connection. Check your signal and try again.'
+          : ((error as HttpErrorResponse)?.error?.message ??
+            'Could not read that label. Try again.');
+      this.toasts.show(message, { tone: 'penalty' });
+      this.status.set(this.product() ? 'found' : 'missing');
+    }
+  }
+
+  protected setDraft(key: keyof BarcodeProduct, value: string): void {
+    const d = this.draft();
+    if (!d) return;
+    if (key === 'name') {
+      this.draft.set({ ...d, name: value });
+      return;
+    }
+    const n = Number(value.replace(',', '.'));
+    this.draft.set({ ...d, [key]: Number.isFinite(n) && n >= 0 ? n : 0 });
+  }
+
+  /** Keeps the checked values for this barcode and carries on as if it had been found. */
+  protected async saveDraft(): Promise<void> {
+    const d = this.draft();
+    const code = this.code();
+    if (!d || !code || this.busy()) return;
+    if (!d.name.trim()) {
+      this.toasts.show('Give the food a name.');
+      return;
+    }
+    this.busy.set(true);
+    try {
+      this.show(await firstValueFrom(this.api.saveBarcodeFood(code, d)));
+      this.draft.set(null);
+      this.toasts.show('Saved. The next scan of this pack fills in by itself.');
+    } catch (error) {
+      this.toasts.show(
+        (error as HttpErrorResponse)?.error?.message ?? 'That did not save. Try again.',
+        { tone: 'penalty' },
+      );
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private show(p: BarcodeProduct): void {
+    this.product.set({
+      code: p.code,
+      name: p.name,
+      per100: {
+        grams: p.proteinG,
+        kcal: p.kcal,
+        fatG: p.fatG,
+        carbsG: p.carbsG,
+        fiberG: p.fiberG,
+        sugarG: p.sugarG,
+      },
+      servingG: p.servingG,
+      packG: p.packG ?? null,
+    });
+    // Owner request: start at the whole pack (75 g pack, 75 g), else one serving, else 100 g.
+    this.servingG.set(round2(p.packG ?? p.servingG ?? 100) || 100);
+    this.status.set('found');
   }
 
   private nameWithServing(): string {
@@ -447,4 +540,13 @@ async function nativeFormats(): Promise<string[]> {
   } catch {
     return [];
   }
+}
+
+function toBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
 }

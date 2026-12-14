@@ -60,6 +60,10 @@ public class Exercise {
     @Column(name = "measure", nullable = false, length = 10)
     private ExerciseMeasure measure = ExerciseMeasure.REPS;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "exercise_type", nullable = false, length = 12)
+    private ExerciseType type = ExerciseType.COMPOUND;
+
     @Column(name = "archived_at")
     private Instant archivedAt;
 
@@ -94,6 +98,7 @@ public class Exercise {
         exercise.equipment = equipment;
         exercise.muscleGroups = String.join(",", MainMuscles.normalise(muscleGroups));
         exercise.elite = elite;
+        exercise.type = ExerciseType.guess(name, kind, ExerciseMeasure.REPS);
         return exercise;
     }
 
@@ -199,6 +204,15 @@ public class Exercise {
     /** The helper muscles, as tracked keys. */
     public ExerciseMeasure getMeasure() {
         return measure == null ? ExerciseMeasure.REPS : measure;
+    }
+
+    public ExerciseType getType() {
+        return type;
+    }
+
+    /** Null means "guess from the name, kind and unit". */
+    public void setType(ExerciseType type) {
+        this.type = type != null ? type : ExerciseType.guess(name, kind, measure);
     }
 
     public void setMeasure(ExerciseMeasure measure) {

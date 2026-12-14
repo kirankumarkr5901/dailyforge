@@ -30,6 +30,12 @@
         [ngModel]="measure()"
         (ngModelChange)="measure.set($event)"
       />
+      <df-select
+        label="Style"
+        [options]="typeOptions"
+        [ngModel]="type()"
+        (ngModelChange)="type.set($event)"
+      />
     </div>
 
     <div class="exercise-edit__muscle-field">

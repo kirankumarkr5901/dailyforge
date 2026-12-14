@@ -118,3 +118,33 @@
     font-weight: 600;
   }
 }
+
+.scan__photo-btn--label {
+  border-color: var(--heat-2);
+}
+
+.scan__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  gap: var(--space-2);
+}
+
+.scan__field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+.scan__field input {
+  width: 100%;
+  min-height: var(--tap-min, 44px);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface-sunken);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px; /* no zoom on focus on phones */
+}

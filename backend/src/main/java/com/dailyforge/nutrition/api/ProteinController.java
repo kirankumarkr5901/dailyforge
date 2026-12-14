@@ -39,18 +39,21 @@ public class ProteinController {
     private final com.dailyforge.nutrition.domain.MealService meals;
     private final com.dailyforge.nutrition.domain.BarcodeLookupService barcodes;
     private final com.dailyforge.nutrition.domain.MealPhotoService mealPhotos;
+    private final com.dailyforge.nutrition.domain.BarcodeFoodService barcodeFoods;
 
     public ProteinController(
             ProteinService protein,
             CurrentUser currentUser,
             com.dailyforge.nutrition.domain.MealService meals,
             com.dailyforge.nutrition.domain.BarcodeLookupService barcodes,
-            com.dailyforge.nutrition.domain.MealPhotoService mealPhotos) {
+            com.dailyforge.nutrition.domain.MealPhotoService mealPhotos,
+            com.dailyforge.nutrition.domain.BarcodeFoodService barcodeFoods) {
         this.protein = protein;
         this.currentUser = currentUser;
         this.meals = meals;
         this.barcodes = barcodes;
         this.mealPhotos = mealPhotos;
+        this.barcodeFoods = barcodeFoods;
     }
 
     // ------------------------------------------------------------------ meal photos
@@ -106,15 +109,36 @@ public class ProteinController {
         return DayWriteResponse.of(protein.logMany(currentUser.require(), request.date(), entries));
     }
 
-    /** A packaged food by barcode, from Open Food Facts via the server. 404 when unknown. */
+    /**
+     * A packaged food by barcode: the user's own saved label first, then Open Food Facts
+     * via the server. 404 when neither knows it.
+     */
     @GetMapping("/barcode/{code}")
     public com.dailyforge.nutrition.domain.BarcodeLookupService.Product barcode(@PathVariable String code) {
-        currentUser.require();
+        var own = barcodeFoods.find(currentUser.require(), code);
+        if (own != null) {
+            return own;
+        }
         var product = barcodes.lookup(code);
         if (product == null) {
             throw com.dailyforge.common.error.ApiException.notFound("That barcode");
         }
         return product;
+    }
+
+    /** The AI's reading of the pack's nutrition table, per 100 g. Nothing is saved yet. */
+    @PostMapping("/barcode/{code}/label")
+    public com.dailyforge.nutrition.domain.BarcodeLookupService.Product readLabel(
+            @PathVariable String code, @Valid @RequestBody MealPhotoRequest request) {
+        return barcodeFoods.readLabel(currentUser.require(), code, request.photo());
+    }
+
+    /** Keeps the checked per-100 g values against the barcode, so the next scan fills in. */
+    @PutMapping("/barcode/{code}")
+    public com.dailyforge.nutrition.domain.BarcodeLookupService.Product saveBarcodeFood(
+            @PathVariable String code,
+            @RequestBody com.dailyforge.nutrition.domain.BarcodeLookupService.Product values) {
+        return barcodeFoods.save(currentUser.require(), code, values);
     }
 
     /** {@code date} is optional: omitted means "today" in the user's own time zone. */

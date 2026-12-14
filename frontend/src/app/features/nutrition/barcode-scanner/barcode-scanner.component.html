@@ -12,74 +12,162 @@
       }
       @case ('missing') {
         <p class="scan__muted">
-          Not found in Open Food Facts. Try again, or add it as "Something else".
+          This pack isn't in Open Food Facts. Photo its nutrition table and it's saved for next
+          time.
         </p>
-        <button dfButton type="button" variant="secondary" (click)="scanAgain()">Scan again</button>
+        @if (code()) {
+          <label class="scan__photo-btn scan__photo-btn--label">
+            Photo the nutrition table
+            <input
+              class="scan__file"
+              type="file"
+              accept="image/*"
+              capture="environment"
+              (change)="onLabelPhoto($event)"
+            />
+          </label>
+        }
+        <button dfButton type="button" variant="ghost" (click)="scanAgain()">Scan again</button>
       }
-      @case ('found') {
-        @if (product(); as p) {
-          <div class="scan__product">
-            <h3 class="scan__name">{{ p.name }}</h3>
-            <p class="scan__muted">
-              Per 100 g: {{ p.per100.grams }} g protein · {{ p.per100.kcal }} kcal ·
-              {{ p.per100.carbsG }} g carbs · {{ p.per100.fatG }} g fat
-            </p>
+      @case ('reading') {
+        <p class="scan__muted">Reading the label…</p>
+      }
+      @case ('check') {
+        @if (draft(); as d) {
+          <p class="scan__muted">Check these against the label (per 100 g), then save.</p>
+          <label class="scan__field scan__field--name">
+            <span>Name</span>
+            <input
+              type="text"
+              maxlength="60"
+              [value]="d.name"
+              (input)="setDraft('name', $any($event.target).value)"
+            />
+          </label>
+          <div class="scan__grid">
+            @for (f of draftFields; track f.key) {
+              <label class="scan__field">
+                <span>{{ f.label }}</span>
+                <input
+                  type="number"
+                  inputmode="decimal"
+                  min="0"
+                  [value]="d[f.key]"
+                  (input)="setDraft(f.key, $any($event.target).value)"
+                />
+              </label>
+            }
+            <label class="scan__field">
+              <span>Pack g</span>
+              <input
+                type="number"
+                inputmode="decimal"
+                min="0"
+                [value]="d.packG ?? ''"
+                (input)="setDraft('packG', $any($event.target).value)"
+              />
+            </label>
           </div>
-          <df-stepper-input
-            label="How much you had"
-            [decimals]="2"
-            suffix="g"
-            [hint]="p.packG ? null : p.servingG ? 'One serving is ' + p.servingG + ' g.' : null"
-            [min]="1"
-            [max]="2000"
-            [step]="5"
-            [ngModel]="servingG()"
-            (ngModelChange)="servingG.set($event)"
-          />
-          @if (presets().length) {
-            <div class="scan__presets" role="group" aria-label="Quick amounts">
-              @for (q of presets(); track q.label) {
-                <button
-                  type="button"
-                  class="scan__preset"
-                  [attr.aria-pressed]="servingG() === q.g"
-                  (click)="servingG.set(q.g)"
-                >
-                  {{ q.label }}
-                </button>
-              }
-            </div>
-          }
-          @if (serving(); as s) {
-            <p class="scan__totals">
-              {{ s.grams }} g protein · {{ s.kcal }} kcal · {{ s.carbsG }} g carbs · {{ s.fatG }} g
-              fat · {{ s.fiberG }} g fiber · {{ s.sugarG }} g sugar
-            </p>
-          }
           <button
             dfButton
             type="button"
             variant="primary"
             [fullWidth]="true"
             [disabled]="busy()"
-            (click)="addToToday()"
+            (click)="saveDraft()"
           >
-            Add to today
+            Save and use
           </button>
-          <div class="scan__row">
-            <button
-              dfButton
-              type="button"
-              variant="ghost"
-              [disabled]="busy()"
-              (click)="saveAsFood()"
-            >
-              Save as a food
-            </button>
+          <button dfButton type="button" variant="ghost" (click)="scanAgain()">Cancel</button>
+        }
+      }
+      @case ('found') {
+        @if (product(); as p) {
+          @if (noValues()) {
+            <div class="scan__product">
+              <h3 class="scan__name">{{ p.name }}</h3>
+              <p class="scan__muted">
+                Open Food Facts has this pack without nutrition values. Photo its nutrition table
+                and it's saved for next time.
+              </p>
+            </div>
+            <label class="scan__photo-btn scan__photo-btn--label">
+              Photo the nutrition table
+              <input
+                class="scan__file"
+                type="file"
+                accept="image/*"
+                capture="environment"
+                (change)="onLabelPhoto($event)"
+              />
+            </label>
             <button dfButton type="button" variant="ghost" (click)="scanAgain()">
               Scan another
             </button>
-          </div>
+          } @else {
+            <div class="scan__product">
+              <h3 class="scan__name">{{ p.name }}</h3>
+              <p class="scan__muted">
+                Per 100 g: {{ p.per100.grams }} g protein · {{ p.per100.kcal }} kcal ·
+                {{ p.per100.carbsG }} g carbs · {{ p.per100.fatG }} g fat
+              </p>
+            </div>
+            <df-stepper-input
+              label="How much you had"
+              [decimals]="2"
+              suffix="g"
+              [hint]="p.packG ? null : p.servingG ? 'One serving is ' + p.servingG + ' g.' : null"
+              [min]="1"
+              [max]="2000"
+              [step]="5"
+              [ngModel]="servingG()"
+              (ngModelChange)="servingG.set($event)"
+            />
+            @if (presets().length) {
+              <div class="scan__presets" role="group" aria-label="Quick amounts">
+                @for (q of presets(); track q.label) {
+                  <button
+                    type="button"
+                    class="scan__preset"
+                    [attr.aria-pressed]="servingG() === q.g"
+                    (click)="servingG.set(q.g)"
+                  >
+                    {{ q.label }}
+                  </button>
+                }
+              </div>
+            }
+            @if (serving(); as s) {
+              <p class="scan__totals">
+                {{ s.grams }} g protein · {{ s.kcal }} kcal · {{ s.carbsG }} g carbs ·
+                {{ s.fatG }} g fat · {{ s.fiberG }} g fiber · {{ s.sugarG }} g sugar
+              </p>
+            }
+            <button
+              dfButton
+              type="button"
+              variant="primary"
+              [fullWidth]="true"
+              [disabled]="busy()"
+              (click)="addToToday()"
+            >
+              Add to today
+            </button>
+            <div class="scan__row">
+              <button
+                dfButton
+                type="button"
+                variant="ghost"
+                [disabled]="busy()"
+                (click)="saveAsFood()"
+              >
+                Save as a food
+              </button>
+              <button dfButton type="button" variant="ghost" (click)="scanAgain()">
+                Scan another
+              </button>
+            </div>
+          }
         }
       }
       @default {
@@ -96,7 +184,12 @@
       }
     }
 
-    @if (status() !== 'found' && status() !== 'looking') {
+    @if (
+      status() === 'starting' ||
+      status() === 'scanning' ||
+      status() === 'nocamera' ||
+      status() === 'missing'
+    ) {
       <label class="scan__photo-btn" (click)="releaseCamera()">
         Blurry? Take a photo of the barcode
         <input
