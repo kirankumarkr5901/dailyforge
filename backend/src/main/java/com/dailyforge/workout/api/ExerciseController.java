@@ -69,7 +69,8 @@ public class ExerciseController {
                         request.muscleGroups() != null ? request.muscleGroups() : List.of(),
                         request.secondaryMuscles() != null ? request.secondaryMuscles() : List.of(),
                         Boolean.TRUE.equals(request.isElite()),
-                        request.measure());
+                        request.measure(),
+                        request.type());
         return ExerciseResponse.of(exercise, userId);
     }
 
@@ -84,7 +85,7 @@ public class ExerciseController {
         Exercise exercise =
                 exercises.update(
                         id, userId, request.name(), request.kind(), request.equipment(), request.muscleGroups(),
-                        request.secondaryMuscles(), request.isElite(), request.measure());
+                        request.secondaryMuscles(), request.isElite(), request.measure(), request.type());
         return ExerciseResponse.of(exercise, userId);
     }
 

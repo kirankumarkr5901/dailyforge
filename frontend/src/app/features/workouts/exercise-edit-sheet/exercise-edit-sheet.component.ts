@@ -13,6 +13,7 @@ import { LucideAngularModule, Star } from 'lucide-angular';
 
 import { WorkoutsApi } from '../../../core/workouts/workouts.api';
 import { ExerciseMeasure, MEASURE_OPTIONS } from '../../../core/workouts/measure';
+import { EXERCISE_TYPE_OPTIONS, ExerciseType } from '../../../core/workouts/exercise-type';
 import { Equipment, Exercise, ExerciseKind } from '../../../core/workouts/workouts.types';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfInputComponent } from '../../../shared/ui/df-input/df-input.component';
@@ -33,6 +34,7 @@ export interface ExerciseEditTarget {
   secondaryMuscles?: string[];
   isElite: boolean;
   measure?: ExerciseMeasure;
+  type?: ExerciseType;
   version: number;
 }
 
@@ -78,6 +80,7 @@ export class ExerciseEditSheetComponent {
   protected readonly kind = signal<ExerciseKind>('STRENGTH');
   /** What a set counts: reps, seconds or metres; weight goes with any of them. */
   protected readonly measure = signal<ExerciseMeasure>('REPS');
+  protected readonly type = signal<ExerciseType>('COMPOUND');
   protected readonly equipment = signal<Equipment>('BARBELL');
   protected readonly muscleGroups = signal<readonly string[]>([]);
   /** Helper (indirect) muscles. */
@@ -90,6 +93,7 @@ export class ExerciseEditSheetComponent {
   protected readonly muscleOptions = MUSCLES;
   protected readonly kindOptions: readonly DfSelectOption[] = KIND_OPTIONS;
   protected readonly measureOptions: readonly DfSelectOption[] = MEASURE_OPTIONS;
+  protected readonly typeOptions: readonly DfSelectOption[] = EXERCISE_TYPE_OPTIONS;
   protected readonly equipmentOptions: readonly DfSelectOption[] = EQUIPMENT_OPTIONS;
 
   constructor() {
@@ -103,6 +107,7 @@ export class ExerciseEditSheetComponent {
       this.name.set(target.name);
       this.kind.set(target.kind);
       this.measure.set(target.measure ?? 'REPS');
+      this.type.set(target.type ?? 'COMPOUND');
       this.equipment.set(target.equipment);
       this.muscleGroups.set([...target.muscleGroups]);
       this.secondary.set([...(target.secondaryMuscles ?? [])]);
@@ -146,6 +151,7 @@ export class ExerciseEditSheetComponent {
             secondaryMuscles: [...this.secondary()],
             isElite: this.elite(),
             measure: this.measure(),
+            type: this.type(),
           },
           target.version,
         ),

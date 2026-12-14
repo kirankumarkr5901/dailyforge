@@ -6,6 +6,9 @@
         <df-chip tone="equipment" [equipment]="equipmentTone(entry().equipment)">{{
           equipmentLabel(entry().equipment)
         }}</df-chip>
+        @if (typeLabel(entry().type); as tag) {
+          <df-chip tone="neutral">{{ tag }}</df-chip>
+        }
         @if (entry().stalled) {
           <df-chip tone="penalty">No gain in 4 weeks</df-chip>
         }

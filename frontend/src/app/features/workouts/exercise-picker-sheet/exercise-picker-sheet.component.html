@@ -22,9 +22,9 @@
                     <lucide-icon [img]="starIcon" [size]="14" aria-hidden="true" />
                   }
                 </span>
-                @if (exercise.muscleGroups.length > 0) {
+                @if (exercise.muscleGroups.length > 0 || exercise.type) {
                   <span class="exercise-picker__result-muscles">{{
-                    labels(exercise.muscleGroups)
+                    tagLine(exercise)
                   }}</span>
                 }
               </span>

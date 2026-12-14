@@ -1,7 +1,9 @@
 package com.dailyforge.workout;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -82,6 +84,23 @@ class WorkoutControllerIntegrationTest {
                         .getResponse()
                         .getContentAsString();
         return json.readTree(body).get("id").asString();
+    }
+
+    @Test
+    void anExerciseIsTaggedByItsTypeGuessedOrChosenAndEditable() throws Exception {
+        String access = accessTokenFor("types@example.com");
+        String id = createExercise(access, "Box jumps");
+        String guessed = mockMvc.perform(get("/api/v1/exercises").header("Authorization", "Bearer " + access))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(guessed).contains("\"name\":\"Box jumps\"").contains("\"type\":\"EXPLOSIVE\"");
+        assertThat(guessed).contains("\"name\":\"Burpees\"");
+
+        String edited = mockMvc.perform(patch("/api/v1/exercises/" + id)
+                        .header("Authorization", "Bearer " + access)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"COMPOUND\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(json.readTree(edited).get("type").asString()).isEqualTo("COMPOUND");
     }
 
     @Test

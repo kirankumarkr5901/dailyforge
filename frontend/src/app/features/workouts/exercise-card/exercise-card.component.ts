@@ -23,6 +23,7 @@ import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
 import { DfChipComponent } from '../../../shared/ui/df-chip/df-chip.component';
 import { DfIconButtonComponent } from '../../../shared/ui/df-icon-button/df-icon-button.component';
 import { equipmentLabel, equipmentTone } from '../equipment-tone';
+import { typeLabel } from '../../../core/workouts/exercise-type';
 
 import { SessionStore } from '../../../core/auth/session.store';
 /**
@@ -125,6 +126,7 @@ export class ExerciseCardComponent {
 
   protected readonly equipmentTone = equipmentTone;
   protected readonly equipmentLabel = equipmentLabel;
+  protected readonly typeLabel = typeLabel;
 
   /**
    * Three states, and the middle one is the point.

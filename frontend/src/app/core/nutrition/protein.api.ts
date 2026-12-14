@@ -106,6 +106,22 @@ export class ProteinApi {
   }
 
   /** A packaged food by barcode (Open Food Facts, via the server). 404 when unknown. */
+  /** The AI's reading of a pack's nutrition table, per 100 g; nothing is saved. */
+  readBarcodeLabel(code: string, photo: string): Observable<BarcodeProduct> {
+    return this.http.post<BarcodeProduct>(
+      `${this.base}/protein/barcode/${encodeURIComponent(code)}/label`,
+      { photo },
+    );
+  }
+
+  /** Keeps checked per-100 g values against the barcode, so the next scan fills in. */
+  saveBarcodeFood(code: string, values: BarcodeProduct): Observable<BarcodeProduct> {
+    return this.http.put<BarcodeProduct>(
+      `${this.base}/protein/barcode/${encodeURIComponent(code)}`,
+      values,
+    );
+  }
+
   barcode(code: string): Observable<BarcodeProduct> {
     return this.http.get<BarcodeProduct>(
       `${this.base}/protein/barcode/${encodeURIComponent(code)}`,

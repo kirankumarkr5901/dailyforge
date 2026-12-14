@@ -785,6 +785,7 @@ export class WorkoutsPageComponent {
       muscleGroups: entry.muscleGroups,
       secondaryMuscles: entry.secondaryMuscles,
       measure: entry.measure,
+      type: entry.type,
       isElite: entry.isElite,
       version: entry.version,
     });

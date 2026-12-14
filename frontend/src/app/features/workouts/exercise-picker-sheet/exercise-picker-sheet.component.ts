@@ -23,6 +23,7 @@ import { LucideAngularModule, Search, Star } from 'lucide-angular';
 
 import { WorkoutsApi } from '../../../core/workouts/workouts.api';
 import { ExerciseMeasure, MEASURE_OPTIONS } from '../../../core/workouts/measure';
+import { typeLabel } from '../../../core/workouts/exercise-type';
 import { Equipment, Exercise, ExerciseKind } from '../../../core/workouts/workouts.types';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfChipComponent } from '../../../shared/ui/df-chip/df-chip.component';
@@ -94,6 +95,11 @@ export class ExercisePickerSheetComponent {
 
   protected labels(keys: readonly string[]): string {
     return keys.map(muscleLabel).join(', ');
+  }
+
+  /** "Explosive · Quads, Chest": the tag leads the muscles line, no extra chip. */
+  protected tagLine(exercise: Exercise): string {
+    return [typeLabel(exercise.type), this.labels(exercise.muscleGroups)].filter(Boolean).join(' · ');
   }
 
   protected readonly equipmentTone = equipmentTone;

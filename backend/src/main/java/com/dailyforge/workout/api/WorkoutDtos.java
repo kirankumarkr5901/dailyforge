@@ -42,7 +42,9 @@ public final class WorkoutDtos {
             List<String> secondaryMuscles,
             Boolean isElite,
             /** Reps (default), TIME (seconds) or DISTANCE (metres). */
-            com.dailyforge.workout.domain.ExerciseMeasure measure) {}
+            com.dailyforge.workout.domain.ExerciseMeasure measure,
+            /** Compound, isolation, isometric, explosive or cardio; guessed when left out. */
+            com.dailyforge.workout.domain.ExerciseType type) {}
 
     public record UpdateExerciseRequest(
             @Size(max = 120) String name,
@@ -51,7 +53,9 @@ public final class WorkoutDtos {
             List<String> muscleGroups,
             List<String> secondaryMuscles,
             Boolean isElite,
-            com.dailyforge.workout.domain.ExerciseMeasure measure) {}
+            com.dailyforge.workout.domain.ExerciseMeasure measure,
+            /** Null keeps the tag. */
+            com.dailyforge.workout.domain.ExerciseType type) {}
 
     public record ExerciseResponse(
             UUID id,
@@ -65,7 +69,8 @@ public final class WorkoutDtos {
             boolean ownedByMe,
             boolean archived,
             /** Sent back on edit as If-Match so a stale device cannot overwrite a newer one. */
-            long version) {
+            long version,
+            com.dailyforge.workout.domain.ExerciseType type) {
 
         public static ExerciseResponse of(Exercise exercise, UUID viewerId) {
             return new ExerciseResponse(
@@ -79,7 +84,8 @@ public final class WorkoutDtos {
                     exercise.isElite(),
                     exercise.isOwnedBy(viewerId),
                     exercise.isArchived(),
-                    exercise.getVersion());
+                    exercise.getVersion(),
+                    exercise.getType());
         }
     }
 
@@ -278,7 +284,9 @@ public final class WorkoutDtos {
             UUID supersetPartnerId,
             boolean supersetInPlan,
             /** The plan's stand-ins for this exercise, closest first; empty when swapped or none. */
-            List<String> planSwaps) {}
+            List<String> planSwaps,
+            /** Compound, isolation, isometric, explosive or cardio. */
+            com.dailyforge.workout.domain.ExerciseType type) {}
 
     public record PlanSwapsRequest(@NotNull @Size(max = 2) List<@Size(max = 80) String> swaps) {}
 

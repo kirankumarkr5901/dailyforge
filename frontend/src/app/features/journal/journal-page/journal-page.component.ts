@@ -28,6 +28,7 @@ import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 import { FutureLettersComponent } from '../future-letters/future-letters.component';
 import { JournalMosaicComponent } from '../journal-book/journal-mosaic.component';
 import { JournalWeekComponent } from '../journal-book/journal-week.component';
+import { SealedPageComponent } from '../sealed-page/sealed-page.component';
 import { WinsJarComponent } from '../journal-book/wins-jar.component';
 import { TonightPageComponent } from '../tonight-page/tonight-page.component';
 
@@ -62,6 +63,7 @@ const PAGE = 20;
     FutureLettersComponent,
     JournalMosaicComponent,
     JournalWeekComponent,
+    SealedPageComponent,
     TonightPageComponent,
     WinsJarComponent,
     FormsModule,
@@ -106,8 +108,8 @@ export class JournalPageComponent {
   protected readonly error = signal<string | null>(null);
   protected readonly words = signal<JournalWord[]>([]);
 
-  /** Tonight's questions, or the free editor ("Write freely instead"). */
-  protected readonly mode = signal<'guided' | 'free'>('guided');
+  /** Tonight's questions, a sealed page as paper, or the free editor. */
+  protected readonly mode = signal<'guided' | 'sealed' | 'free'>('guided');
   /** The day just sealed, so its sealed card stays until "Keep writing". */
   private readonly justSealed = signal<LogicalDate | null>(null);
 
@@ -211,7 +213,7 @@ export class JournalPageComponent {
   private fill(entry: JournalEntry | null): void {
     this.saved.set(entry);
     this.justSealed.set(null);
-    this.mode.set(entry?.note.trim() ? 'free' : 'guided');
+    this.mode.set(entry?.guided ? 'sealed' : entry?.note.trim() ? 'free' : 'guided');
     this.note.set(entry?.note ?? '');
     this.win.set(entry?.win ?? '');
     this.grateful.set(entry?.grateful ?? '');
@@ -255,6 +257,11 @@ export class JournalPageComponent {
   protected onWritten(entry: JournalEntry): void {
     this.justSealed.set(entry.date);
     this.saved.set(entry);
+    // The editor's fields must match the sealed page, or a later save would write the
+    // old (empty) fields over it.
+    this.note.set(entry.note);
+    this.win.set(entry.win);
+    this.grateful.set(entry.grateful);
     this.merge(entry.date, entry);
     void this.loadWords();
   }
@@ -291,11 +298,24 @@ export class JournalPageComponent {
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  /** Deletes the whole day: words, mood, answers and sticker. */
   protected async clear(): Promise<void> {
-    this.note.set('');
-    this.win.set('');
-    this.grateful.set('');
-    await this.save();
+    const date = this.date();
+    if (!date || this.saving()) return;
+    this.saving.set(true);
+    try {
+      const points = await firstValueFrom(this.api.delete(date));
+      this.points.applyEnvelope(points);
+      this.fill(null);
+      this.merge(date, null);
+      this.toasts.show(points.delta < 0 ? `Entry removed. ${points.delta} pts` : 'Entry removed.', {
+        tone: points.delta < 0 ? 'penalty' : 'earned',
+      });
+    } catch {
+      this.toasts.show('That did not delete. Check your connection and try again.', { tone: 'penalty' });
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   /** Keeps the list below in step with a save, without reloading it. */

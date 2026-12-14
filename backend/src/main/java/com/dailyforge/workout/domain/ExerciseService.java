@@ -60,9 +60,25 @@ public class ExerciseService {
             List<String> secondaryMuscles,
             boolean elite,
             ExerciseMeasure measure) {
+        return create(userId, name, kind, equipment, muscleGroups, secondaryMuscles, elite, measure, null);
+    }
+
+    /** {@code type} null is guessed from the name, kind and unit. */
+    @Transactional
+    public Exercise create(
+            UUID userId,
+            String name,
+            ExerciseKind kind,
+            Equipment equipment,
+            List<String> muscleGroups,
+            List<String> secondaryMuscles,
+            boolean elite,
+            ExerciseMeasure measure,
+            ExerciseType type) {
         Exercise exercise = Exercise.create(userId, name, kind, equipment, muscleGroups,
                 secondaryMuscles == null ? List.of() : secondaryMuscles, elite);
         exercise.setMeasure(measure);
+        exercise.setType(type);
         return exercises.save(exercise);
     }
 
@@ -103,6 +119,22 @@ public class ExerciseService {
             List<String> secondaryMuscles,
             Boolean elite,
             ExerciseMeasure measure) {
+        return update(id, userId, name, kind, equipment, muscleGroups, secondaryMuscles, elite, measure, null);
+    }
+
+    /** {@code type} null keeps the tag as it is. */
+    @Transactional
+    public Exercise update(
+            UUID id,
+            UUID userId,
+            String name,
+            ExerciseKind kind,
+            Equipment equipment,
+            List<String> muscleGroups,
+            List<String> secondaryMuscles,
+            Boolean elite,
+            ExerciseMeasure measure,
+            ExerciseType type) {
         Exercise exercise = requireOwned(id, userId);
         exercise.update(
                 name != null ? name : exercise.getName(),
@@ -115,6 +147,9 @@ public class ExerciseService {
         }
         if (measure != null) {
             exercise.setMeasure(measure);
+        }
+        if (type != null) {
+            exercise.setType(type);
         }
         return exercises.save(exercise);
     }
