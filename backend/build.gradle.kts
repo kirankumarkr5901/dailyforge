@@ -56,6 +56,8 @@ dependencies {
 	testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-security-test")
 	testRuntimeOnly("com.h2database:h2")
+	// A real PostgreSQL for queries H2 lets through but production refuses (owner-reported 2026-12-19).
+	testImplementation("io.zonky.test:embedded-postgres:2.1.0")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 

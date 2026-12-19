@@ -59,8 +59,9 @@ public class BarcodeFoodService {
                         rs.getDouble("carbs_g"),
                         rs.getDouble("fiber_g"),
                         rs.getDouble("sugar_g"),
-                        (Double) rs.getObject("serving_g", Double.class),
-                        (Double) rs.getObject("pack_g", Double.class)),
+                        // NUMERIC columns: PostgreSQL won't hand them over as Double.
+                        grams(rs.getBigDecimal("serving_g")),
+                        grams(rs.getBigDecimal("pack_g"))),
                 userId, code);
         return rows.isEmpty() ? null : rows.get(0);
     }
@@ -173,6 +174,10 @@ public class BarcodeFoodService {
             throw ApiException.outOfRange(field, "Per 100 g, that has to be between 0 and " + max + ".");
         }
         return Math.round(value * 100) / 100.0;
+    }
+
+    private static Double grams(java.math.BigDecimal g) {
+        return g == null ? null : g.doubleValue();
     }
 
     private static Double grams(Double g) {

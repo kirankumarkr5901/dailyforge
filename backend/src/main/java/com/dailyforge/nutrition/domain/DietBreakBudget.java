@@ -31,11 +31,12 @@ public class DietBreakBudget {
 
     @Transactional(readOnly = true)
     public int treatExtra(UUID userId, LocalDate date) {
-        Integer extra = jdbc.query(
-                "SELECT SUM(extra_kcal) FROM treat_meal WHERE user_id = ? AND used_on = ?",
-                rs -> rs.next() ? (Integer) rs.getObject(1, Integer.class) : null,
-                userId, java.sql.Date.valueOf(date));
-        return extra == null ? 0 : extra;
+        // SUM is a BIGINT on PostgreSQL: read as a Number, never as an Integer (that read
+        // passes on H2 and fails in production; owner-reported, 2026-12-19).
+        Number extra = jdbc.queryForObject(
+                "SELECT COALESCE(SUM(extra_kcal), 0) FROM treat_meal WHERE user_id = ? AND used_on = ?",
+                Number.class, userId, java.sql.Date.valueOf(date));
+        return extra == null ? 0 : extra.intValue();
     }
 
     @Transactional(readOnly = true)
