@@ -23,9 +23,19 @@ public class DietBreakBudget {
         this.jdbc = jdbc;
     }
 
+    /** Plus a treat meal's extra calories on the day one was used (see TreatMealService). */
     @Transactional(readOnly = true)
     public int budgetFor(UUID userId, LocalDate date, int savedBudget) {
-        return breakOn(userId, date).map(Break::maintenanceKcal).orElse(savedBudget);
+        return breakOn(userId, date).map(Break::maintenanceKcal).orElse(savedBudget) + treatExtra(userId, date);
+    }
+
+    @Transactional(readOnly = true)
+    public int treatExtra(UUID userId, LocalDate date) {
+        Integer extra = jdbc.query(
+                "SELECT SUM(extra_kcal) FROM treat_meal WHERE user_id = ? AND used_on = ?",
+                rs -> rs.next() ? (Integer) rs.getObject(1, Integer.class) : null,
+                userId, java.sql.Date.valueOf(date));
+        return extra == null ? 0 : extra;
     }
 
     @Transactional(readOnly = true)
