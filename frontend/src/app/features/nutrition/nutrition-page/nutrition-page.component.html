@@ -1,5 +1,8 @@
 <div class="nutrition__header">
   <h1 class="nutrition__title">Nutrition</h1>
+  @if (session.isAuthenticated()) {
+    <df-treat-meal (changed)="onDietBreakChanged()" />
+  }
 </div>
 
 @if (!session.isResolved() || (session.isAuthenticated() && loading() && !day())) {

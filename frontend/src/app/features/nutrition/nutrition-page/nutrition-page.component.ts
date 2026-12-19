@@ -32,6 +32,7 @@ import { DfStepperInputComponent } from '../../../shared/ui/df-stepper-input/df-
 import { LogicalDate, formatLong, plusDays } from '../../../core/time/logical-date';
 import { CalorieSuggestionComponent } from '../calorie-suggestion/calorie-suggestion.component';
 import { DietBreakComponent } from '../diet-break/diet-break.component';
+import { TreatMealComponent } from '../treat-meal/treat-meal.component';
 import { NutritionHistoryComponent } from '../nutrition-history/nutrition-history.component';
 import { MealPhotoComponent } from '../meal-photo/meal-photo.component';
 import { PointsStore } from '../../../core/points/points.store';
@@ -77,6 +78,7 @@ const DAYS_BACK = 7;
     FoodListComponent,
     CalorieSuggestionComponent,
     DietBreakComponent,
+    TreatMealComponent,
     NutritionHistoryComponent,
   ],
   templateUrl: './nutrition-page.component.html',
