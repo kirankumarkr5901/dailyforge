@@ -5,12 +5,11 @@ import { environment } from '../../../environments/environment';
 import {
   CoachToday,
   FitnessAge,
-  PredictionStatus,
   RouletteStatus,
   Trophy,
 } from './play.types';
 
-/** Fitness age, predict your week, the spare-day roulette, trophies and the coach. */
+/** Fitness age, the spare-day roulette, trophies and the coach. */
 @Injectable({ providedIn: 'root' })
 export class PlayApi {
   private readonly http = inject(HttpClient);
@@ -18,14 +17,6 @@ export class PlayApi {
 
   fitnessAge(): Observable<FitnessAge> {
     return this.http.get<FitnessAge>(`${this.base}/fitness-age`);
-  }
-
-  prediction(): Observable<PredictionStatus> {
-    return this.http.get<PredictionStatus>(`${this.base}/prediction`);
-  }
-
-  predict(workouts: number, km: number): Observable<PredictionStatus> {
-    return this.http.post<PredictionStatus>(`${this.base}/prediction`, { workouts, km });
   }
 
   roulette(): Observable<RouletteStatus> {

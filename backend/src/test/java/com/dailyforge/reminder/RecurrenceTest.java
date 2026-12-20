@@ -67,6 +67,28 @@ class RecurrenceTest {
         assertThat(sunday.pushDueOn(SUN.plusDays(1))).isNull();
     }
 
+    /** Owner-reported: done on Saturday, "Every weekend" came back on Sunday. */
+    @Test
+    void everyWeekendIsDueOnceAndSundayIsStillOnTime() {
+        Recurrence r = days(0b110_0000, 1);
+        LocalDate sat = LocalDate.of(2026, 12, 12);
+        LocalDate sunday = sat.plusDays(1);
+
+        assertThat(r.dueBetween(sat, sunday)).isEmpty(); // done on Saturday: nothing on Sunday
+        assertThat(r.dueBetween(SUN, sunday)).containsExactly(sat); // not done yet: still Saturday's
+        assertThat(r.onTime(sat, sunday)).isTrue();
+        assertThat(r.onTime(sat, sunday.plusDays(1))).isFalse();
+        assertThat(r.pushDueOn(sunday)).isEqualTo(sat);
+        assertThat(r.nextAfter(sat)).isEqualTo(sat.plusWeeks(1));
+        assertThat(r.describe()).isEqualTo("Every weekend");
+        // Started on a Sunday, that first Sunday still counts, for that day only.
+        assertThat(r.occursOn(SUN)).isTrue();
+        assertThat(r.onTime(SUN, SUN.plusDays(1))).isFalse();
+        // Every day stays every day, and a weekend with another day keeps its days apart.
+        assertThat(days(127, 1).dueBetween(sat, sunday)).containsExactly(sunday);
+        assertThat(days(0b111_0000, 1).dueBetween(sat, sunday)).containsExactly(sunday);
+    }
+
     @Test
     void theLastFridayIsTheFridayWithNoneAfterIt() {
         Recurrence r = nth(Recurrence.LAST, 5);

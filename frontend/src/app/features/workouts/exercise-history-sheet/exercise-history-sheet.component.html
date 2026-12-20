@@ -12,14 +12,19 @@
       <p class="exercise-history__empty">Nothing logged for this exercise yet.</p>
     } @else {
       <df-progress-chart [entries]="entries()" [equipment]="equipment()" [measure]="measure()" />
-      <ul class="exercise-history__list">
-        @for (entry of entries(); track entry.set.id) {
-          <li class="exercise-history__row">
-            <span class="exercise-history__date">{{ formatLong(entry.date) }}</span>
-            <span class="exercise-history__value">{{ setLabel(entry) }}</span>
-          </li>
-        }
-      </ul>
+      <df-disclosure
+        heading="All sets"
+        [summary]="entries().length + (entries().length === 1 ? ' set' : ' sets')"
+      >
+        <ul class="exercise-history__list">
+          @for (entry of entries(); track entry.set.id) {
+            <li class="exercise-history__row">
+              <span class="exercise-history__date">{{ formatLong(entry.date) }}</span>
+              <span class="exercise-history__value">{{ setLabel(entry) }}</span>
+            </li>
+          }
+        </ul>
+      </df-disclosure>
     }
   </div>
 </df-sheet>

@@ -13,6 +13,7 @@ import { formatLong } from '../../../core/time/logical-date';
 import { Equipment, ExerciseHistoryEntry } from '../../../core/workouts/workouts.types';
 import { ExerciseMeasure, cardioText, setText } from '../../../core/workouts/measure';
 import { WorkoutsApi } from '../../../core/workouts/workouts.api';
+import { DfDisclosureComponent } from '../../../shared/ui/df-disclosure/df-disclosure.component';
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
 import { DfSkeletonComponent } from '../../../shared/ui/df-skeleton/df-skeleton.component';
 import { ProgressChartComponent } from './progress-chart/progress-chart.component';
@@ -24,7 +25,7 @@ import { ProgressChartComponent } from './progress-chart/progress-chart.componen
  */
 @Component({
   selector: 'df-exercise-history-sheet',
-  imports: [DfSheetComponent, DfSkeletonComponent, ProgressChartComponent],
+  imports: [DfDisclosureComponent, DfSheetComponent, DfSkeletonComponent, ProgressChartComponent],
   templateUrl: './exercise-history-sheet.component.html',
   styleUrl: './exercise-history-sheet.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

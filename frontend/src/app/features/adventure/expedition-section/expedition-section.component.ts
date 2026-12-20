@@ -9,6 +9,7 @@ import { PointsStore } from '../../../core/points/points.store';
 import { LogicalDate, formatLong, plusDays } from '../../../core/time/logical-date';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
+import { DfDisclosureComponent } from '../../../shared/ui/df-disclosure/df-disclosure.component';
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 import { runAction } from '../../../core/points/run-action';
@@ -19,7 +20,7 @@ import { runAction } from '../../../core/points/run-action';
  */
 @Component({
   selector: 'df-expedition-section',
-  imports: [FormsModule, LucideAngularModule, DfButtonComponent, DfCardComponent, DfSheetComponent],
+  imports: [FormsModule, LucideAngularModule, DfButtonComponent, DfCardComponent, DfDisclosureComponent, DfSheetComponent],
   template: `
     <section aria-labelledby="exp-title">
       <div class="adv__head">
@@ -98,7 +99,7 @@ import { runAction } from '../../../core/points/run-action';
       }
 
       @if (status().recentClimbs.length > 0) {
-        <p class="adv__label">Climbs you logged</p>
+        <df-disclosure heading="Climbs you logged" [summary]="status().recentClimbs.length + ''">
         <ul class="exp__log">
           @for (c of status().recentClimbs; track c.id) {
             <li>
@@ -109,6 +110,7 @@ import { runAction } from '../../../core/points/run-action';
             </li>
           }
         </ul>
+        </df-disclosure>
       }
     </section>
 

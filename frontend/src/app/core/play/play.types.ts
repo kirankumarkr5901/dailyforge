@@ -47,28 +47,6 @@ export interface FitnessAge {
   untested: string[];
 }
 
-export type PredictionResult = 'EXACT' | 'CLOSE' | 'MISS';
-
-export interface Prediction {
-  weekStart: LogicalDate;
-  workouts: number;
-  km: number;
-  actualWorkouts: number | null;
-  actualKm: number | null;
-  result: PredictionResult | null;
-}
-
-export interface PredictionStatus {
-  weekStart: LogicalDate;
-  canPredict: boolean;
-  current: Prediction | null;
-  workoutsSoFar: number;
-  kmSoFar: number;
-  last: Prediction | null;
-  exactPoints: number;
-  closePoints: number;
-}
-
 export interface RouletteOption {
   id: string;
   label: string;

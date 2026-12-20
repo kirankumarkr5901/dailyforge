@@ -37,8 +37,6 @@ public class PointCostsService {
             new Editable("CAMPAIGN_CHAPTER", "points", "Campaign chapter", "pts", 0, 1000),
             new Editable("BUCKET_DONE", "points", "Bucket list item", "pts", 0, 1000),
             new Editable("EVENT_DONE", "points", "Seasonal event finished", "pts", 0, 5000),
-            new Editable("PREDICT_WEEK", "exactPoints", "Week predicted spot on", "pts", 0, 1000),
-            new Editable("PREDICT_WEEK", "closePoints", "Week predicted closely", "pts", 0, 1000),
             new Editable("EXERCISE_CHALLENGE", "finishPoints", "30-day exercise challenge finished", "pts", 0, 5000),
             new Editable("TREAT_MEAL", "points", "Treat meal price", "pts", 0, 2000),
             new Editable("TREAT_MEAL", "extraKcal", "Treat meal extra calories", "kcal", 0, 2000));

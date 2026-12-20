@@ -121,6 +121,8 @@ export class ReminderFormSheetComponent {
   protected readonly notes = signal('');
   protected readonly pattern = signal<Pattern>('WEEKLY');
   protected readonly daysMask = signal(0);
+  /** Saturday and Sunday only, which the server treats as one weekend (Recurrence.java). */
+  protected readonly weekendMask = 0b110_0000;
   protected readonly everyWeeks = signal('1');
   protected readonly nth = signal('2');
   protected readonly weekday = signal('0');

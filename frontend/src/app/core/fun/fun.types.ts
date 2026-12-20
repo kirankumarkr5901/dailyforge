@@ -10,20 +10,6 @@ export interface FunTotals {
   distanceLine: string | null;
 }
 
-export interface LiftForecast {
-  lift: string;
-  currentKg: number;
-  targetKg: number;
-  fromGoal: boolean;
-  reachBy: LogicalDate | null;
-  note: string | null;
-}
-
-export interface Forecast {
-  asOf: LogicalDate;
-  lifts: LiftForecast[];
-}
-
 export interface OnThisDay {
   label: string;
   date: LogicalDate;

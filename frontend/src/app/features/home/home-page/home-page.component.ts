@@ -39,12 +39,10 @@ import { WeekReviewComponent } from '../week-review/week-review.component';
 import { FutureYouComponent } from '../future-you/future-you.component';
 import { CollapseToggleComponent } from '../../../shared/ui/df-collapsible/collapse-toggle.component';
 import { DfCollapsibleComponent } from '../../../shared/ui/df-collapsible/df-collapsible.component';
-import { FunForecastComponent } from '../fun-forecast/fun-forecast.component';
 import { OnThisDayComponent } from '../on-this-day/on-this-day.component';
 import { LettersReadyComponent } from '../letters-ready/letters-ready.component';
 import { WrappedBannerComponent } from '../wrapped-banner/wrapped-banner.component';
 import { AdventureHomeCardComponent } from '../adventure-home-card/adventure-home-card.component';
-import { PredictWeekComponent } from '../predict-week/predict-week.component';
 import { DfDisclosureComponent } from '../../../shared/ui/df-disclosure/df-disclosure.component';
 
 type Period = 'today' | 'thisWeek' | 'thisMonth';
@@ -99,12 +97,10 @@ interface DayGroup {
     FutureYouComponent,
     DfCollapsibleComponent,
     CollapseToggleComponent,
-    FunForecastComponent,
     OnThisDayComponent,
     LettersReadyComponent,
     WrappedBannerComponent,
     AdventureHomeCardComponent,
-    PredictWeekComponent,
     HomeRemindersComponent,
   ],
   templateUrl: './home-page.component.html',
