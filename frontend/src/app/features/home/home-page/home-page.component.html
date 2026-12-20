@@ -51,7 +51,6 @@
         <!-- What's new today: each shows only on its day or when there is something to say. -->
         <df-wrapped-banner style="--o: 3" [today]="home.date" />
         <df-letters-ready style="--o: 4" [today]="home.date" />
-        <df-predict-week style="--o: 5" [today]="home.date" />
         <df-collapsible style="--o: 6" key="week-review" label="Weekly review" [today]="home.date">
           <df-week-review [today]="home.date" />
         </df-collapsible>
@@ -120,9 +119,6 @@
         </df-card>
         </df-collapsible>
 
-        <df-collapsible style="--o: 14" key="forecast" label="Strength forecast" [today]="home.date">
-          <df-fun-forecast [today]="home.date" />
-        </df-collapsible>
         <df-collapsible style="--o: 15" key="adventure" label="Weekend dare and adventures" [today]="home.date">
           <df-adventure-home-card [today]="home.date" />
         </df-collapsible>

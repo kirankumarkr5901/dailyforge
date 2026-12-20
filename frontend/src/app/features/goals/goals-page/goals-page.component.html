@@ -4,7 +4,9 @@
   @if (session.isAuthenticated() && (session.editingEnabled() || ai.enabled())) {
     <span class="goals-page__header-actions">
       @if (ai.enabled()) {
-        <button dfButton type="button" variant="secondary" (click)="plannerOpen.set(true)">Plan with AI</button>
+        <button dfButton type="button" variant="secondary" (click)="plannerOpen.set(true)">
+          Plan with AI
+        </button>
       }
       @if (session.editingEnabled()) {
         <button dfButton type="button" variant="primary" (click)="openForm()">
@@ -22,7 +24,11 @@
     <df-skeleton height="6rem" />
   </df-card>
 } @else if (!session.isAuthenticated()) {
-  <df-empty-state [icon]="awardIcon" title="You are browsing as a guest" body="Sign in to set goals that track themselves from what you log.">
+  <df-empty-state
+    [icon]="awardIcon"
+    title="You are browsing as a guest"
+    body="Sign in to set goals that track themselves from what you log."
+  >
     <button dfButton type="button" variant="primary" (click)="signIn()">Sign in</button>
   </df-empty-state>
 } @else {
@@ -35,7 +41,11 @@
   }
 
   @if (goals().length === 0) {
-    <df-empty-state [icon]="awardIcon" title="No goals yet" body="Create a goal and its progress will track itself from what you log.">
+    <df-empty-state
+      [icon]="awardIcon"
+      title="No goals yet"
+      body="Create a goal and its progress will track itself from what you log."
+    >
       @if (session.editingEnabled()) {
         <button dfButton type="button" variant="primary" (click)="openForm()">New goal</button>
       }
@@ -50,7 +60,11 @@
               <span class="goals-page__goal-header-side">
                 <span class="goals-page__goal-reward">+{{ goal.rewardPoints }} pts</span>
                 @if (goal.missPenalty > 0 && goal.status === 'ACTIVE') {
-                  <span class="goals-page__goal-penalty" title="Charged if the deadline passes undone">−{{ goal.missPenalty }} if missed</span>
+                  <span
+                    class="goals-page__goal-penalty"
+                    title="Charged if the deadline passes undone"
+                    >−{{ goal.missPenalty }} if missed</span
+                  >
                 }
                 @if (session.editingEnabled()) {
                   <button
@@ -72,7 +86,9 @@
                     (click)="hide(goal)"
                   ></button>
                   @if (armedDeleteId() === goal.id) {
-                    <button dfButton type="button" variant="danger" (click)="remove(goal)">Delete?</button>
+                    <button dfButton type="button" variant="danger" (click)="remove(goal)">
+                      Delete?
+                    </button>
                   } @else {
                     <button
                       dfIconButton
@@ -90,7 +106,10 @@
 
             @if (goal.targetValue != null) {
               <div class="goals-page__progress-track">
-                <div class="goals-page__progress-fill" [style.width.%]="goal.progressFraction * 100"></div>
+                <div
+                  class="goals-page__progress-fill"
+                  [style.width.%]="goal.progressFraction * 100"
+                ></div>
               </div>
               <p class="goals-page__progress-label">
                 <span>{{ progressText(goal) }}</span>
@@ -98,7 +117,8 @@
                   <span
                     class="goals-page__pace"
                     [class.goals-page__pace--behind]="pace.includes('behind')"
-                  >{{ pace }}</span>
+                    >{{ pace }}</span
+                  >
                 }
               </p>
             }
@@ -143,16 +163,28 @@
                   </button>
                 }
               } @else if (goal.kind === 'CUSTOM') {
-                <button dfButton type="button" variant="secondary" [fullWidth]="true" (click)="complete(goal)">
+                <button
+                  dfButton
+                  type="button"
+                  variant="secondary"
+                  [fullWidth]="true"
+                  (click)="complete(goal)"
+                >
                   Mark complete
                 </button>
               }
               @if (session.editingEnabled() && isEndingShort(goal)) {
-                <button dfButton type="button" variant="ghost" (click)="extend(goal)">Extend a week</button>
+                <button dfButton type="button" variant="ghost" (click)="extend(goal)">
+                  Extend a week
+                </button>
               }
             </div>
             @if (planFor(goal.id); as plan) {
-              <df-goal-milestones [plan]="plan" [today]="todayDate()" (changed)="goalPlans.set($event)" />
+              <df-goal-milestones
+                [plan]="plan"
+                [today]="todayDate()"
+                (changed)="goalPlans.set($event)"
+              />
             }
           </df-card>
         }
@@ -160,37 +192,51 @@
     }
 
     @if (otherGoals().length > 0) {
-      <h2 class="goals-page__section-title">History</h2>
-      <div class="goals-page__list">
-        @for (goal of otherGoals(); track goal.id) {
-          <df-card [class.goals-page__goal--completed]="goal.status === 'COMPLETED'">
-            <div class="goals-page__goal-header">
-              <h3 class="goals-page__goal-title">{{ goal.title }}</h3>
-              <span
-                class="goals-page__status"
-                [class.goals-page__status--completed]="goal.status === 'COMPLETED'"
-              >{{ statusLabel(goal.status) }}</span>
-            </div>
+      <df-disclosure
+        class="goals-page__history"
+        heading="History"
+        [summary]="otherGoals().length + (otherGoals().length === 1 ? ' goal' : ' goals')"
+      >
+        <div class="goals-page__list">
+          @for (goal of otherGoals(); track goal.id) {
+            <df-card [class.goals-page__goal--completed]="goal.status === 'COMPLETED'">
+              <div class="goals-page__goal-header">
+                <h3 class="goals-page__goal-title">{{ goal.title }}</h3>
+                <span
+                  class="goals-page__status"
+                  [class.goals-page__status--completed]="goal.status === 'COMPLETED'"
+                  >{{ statusLabel(goal.status) }}</span
+                >
+              </div>
 
-            <div class="goals-page__goal-actions">
-              @if (goal.status === 'COMPLETED') {
-                <button dfButton type="button" variant="ghost" (click)="reopen(goal)">Reopen</button>
-              }
-              @if (session.editingEnabled()) {
-                @if (goal.status === 'FAILED') {
-                  <button dfButton type="button" variant="ghost" (click)="extend(goal)">Extend a week</button>
+              <div class="goals-page__goal-actions">
+                @if (goal.status === 'COMPLETED') {
+                  <button dfButton type="button" variant="ghost" (click)="reopen(goal)">
+                    Reopen
+                  </button>
                 }
-                <button dfButton type="button" variant="ghost" (click)="hide(goal)">Hide</button>
-                @if (armedDeleteId() === goal.id) {
-                  <button dfButton type="button" variant="danger" (click)="remove(goal)">Delete?</button>
-                } @else {
-                  <button dfButton type="button" variant="ghost" (click)="armDelete(goal)">Delete</button>
+                @if (session.editingEnabled()) {
+                  @if (goal.status === 'FAILED') {
+                    <button dfButton type="button" variant="ghost" (click)="extend(goal)">
+                      Extend a week
+                    </button>
+                  }
+                  <button dfButton type="button" variant="ghost" (click)="hide(goal)">Hide</button>
+                  @if (armedDeleteId() === goal.id) {
+                    <button dfButton type="button" variant="danger" (click)="remove(goal)">
+                      Delete?
+                    </button>
+                  } @else {
+                    <button dfButton type="button" variant="ghost" (click)="armDelete(goal)">
+                      Delete
+                    </button>
+                  }
                 }
-              }
-            </div>
-          </df-card>
-        }
-      </div>
+              </div>
+            </df-card>
+          }
+        </div>
+      </df-disclosure>
     }
   }
 }
@@ -218,7 +264,12 @@
   </df-disclosure>
 }
 
-<df-goal-planner-sheet [open]="plannerOpen()" [today]="todayDate()" (closed)="plannerOpen.set(false)" (created)="onPlanned()" />
+<df-goal-planner-sheet
+  [open]="plannerOpen()"
+  [today]="todayDate()"
+  (closed)="plannerOpen.set(false)"
+  (created)="onPlanned()"
+/>
 
 <df-goal-form-sheet
   [open]="formOpen()"

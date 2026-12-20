@@ -33,6 +33,9 @@
             }
           </div>
         </div>
+        @if (daysMask() === weekendMask) {
+          <p class="rform__hint">One reminder per weekend: done on either day, it's done.</p>
+        }
         <df-select
           label="How often"
           [options]="everyWeeksOptions"

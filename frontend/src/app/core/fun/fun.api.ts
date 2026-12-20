@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { LogicalDate } from '../time/logical-date';
-import { Ember, Forecast, FunTotals, Letter, OnThisDay, Wrapped } from './fun.types';
+import { Ember, FunTotals, Letter, OnThisDay, Wrapped } from './fun.types';
 
 @Injectable({ providedIn: 'root' })
 export class FunApi {
@@ -12,10 +12,6 @@ export class FunApi {
 
   totals(month: LogicalDate): Observable<FunTotals> {
     return this.http.get<FunTotals>(`${this.base}/fun/totals`, { params: new HttpParams().set('month', month) });
-  }
-
-  forecast(): Observable<Forecast> {
-    return this.http.get<Forecast>(`${this.base}/fun/forecast`);
   }
 
   /** Null (204) when neither a year nor a month ago has anything to compare. */

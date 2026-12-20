@@ -16,7 +16,9 @@ import java.util.Locale;
  *
  * <ul>
  *   <li>{@code DAYS}: chosen weekdays ({@code daysMask}, bit 0 = Monday), every
- *       {@code everyWeeks} weeks counted from the week of {@code start}.
+ *       {@code everyWeeks} weeks counted from the week of {@code start}. Saturday and Sunday
+ *       alone are one weekend, due once (owner-reported: done on Saturday, it came back on
+ *       Sunday).
  *   <li>{@code MONTH_DATE}: day {@code monthDay} of every month (the 31st falls on the last
  *       day of shorter months).
  *   <li>{@code MONTH_NTH}: the {@code nth} (1-4, or 5 for "last") {@code weekday} (1 = Monday
@@ -44,6 +46,8 @@ public record Recurrence(
 
     public static final int LAST = 5;
     public static final int WEEKEND = 0;
+    /** {@code daysMask} for Saturday and Sunday, and no other day. */
+    static final int WEEKEND_DAYS = 0b110_0000;
     /** How far back a missed reminder is looked for, and how far ahead the next one. */
     static final int LOOK_BACK_DAYS = 400;
     static final int LOOK_AHEAD_DAYS = 800;
@@ -89,7 +93,9 @@ public record Recurrence(
     public boolean occursOn(LocalDate date) {
         if (date.isBefore(start)) return false;
         return switch (kind) {
+            // A weekend is due on its Saturday; on the Sunday only if it started that day.
             case DAYS -> (daysMask & (1 << (date.getDayOfWeek().getValue() - 1))) != 0
+                    && !(isWeekend() && date.getDayOfWeek() == DayOfWeek.SUNDAY && date.isAfter(start))
                     && ChronoUnit.WEEKS.between(monday(start), monday(date)) % everyWeeks == 0;
             case MONTH_DATE -> date.getDayOfMonth() == Math.min(monthDay, date.lengthOfMonth());
             case MONTH_NTH -> {
@@ -104,14 +110,19 @@ public record Recurrence(
         };
     }
 
-    /** Days it stays "on time": 2 for a weekend (Saturday and Sunday), else 1. */
-    public int windowDays() {
-        return kind == Kind.MONTH_NTH && weekday == WEEKEND ? 2 : 1;
+    /** Whether it's for a whole weekend: done on either day, it's done. */
+    private boolean isWeekend() {
+        return switch (kind) {
+            case DAYS -> daysMask == WEEKEND_DAYS;
+            case MONTH_NTH -> weekday == WEEKEND;
+            default -> false;
+        };
     }
 
     /** Whether something due on {@code due} is still on time on {@code date}. */
     public boolean onTime(LocalDate due, LocalDate date) {
-        return !date.isAfter(due.plusDays(windowDays() - 1L));
+        boolean twoDays = isWeekend() && due.getDayOfWeek() == DayOfWeek.SATURDAY;
+        return !date.isAfter(twoDays ? due.plusDays(1) : due);
     }
 
     /**
@@ -122,7 +133,7 @@ public record Recurrence(
     public LocalDate pushDueOn(LocalDate date) {
         if (occursOn(date)) return date;
         LocalDate before = date.minusDays(1);
-        return windowDays() == 2 && occursOn(before) ? before : null;
+        return occursOn(before) && onTime(before, date) ? before : null;
     }
 
     /** Every due date after {@code after} (exclusive, may be null) up to {@code today}, oldest first. */
@@ -172,7 +183,7 @@ public record Recurrence(
     private String daysText() {
         if (daysMask == 127) return "day";
         if (daysMask == 0b001_1111) return "weekday";
-        if (daysMask == 0b110_0000) return "weekend";
+        if (daysMask == WEEKEND_DAYS) return "weekend";
         List<String> names = new ArrayList<>();
         for (int d = 1; d <= 7; d++) {
             if ((daysMask & (1 << (d - 1))) != 0) names.add(dayName(d));
