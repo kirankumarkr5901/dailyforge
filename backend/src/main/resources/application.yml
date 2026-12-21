@@ -152,6 +152,17 @@ spring:
     username: ${DATABASE_USERNAME}
     password: ${DATABASE_PASSWORD}
     driver-class-name: org.postgresql.Driver
+  # Faster start on the small free CPU (owner request 2026-12-21). Hibernate neither reads the
+  # database's metadata nor validates every table at boot: Flyway owns the schema, and the
+  # test suite still boots with ddl-auto=validate against the same migrations.
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        boot:
+          allow_jdbc_metadata_access: false
     hikari:
       maximum-pool-size: ${DB_POOL_SIZE:5}
       # Let the pool go completely empty when the app is idle.
