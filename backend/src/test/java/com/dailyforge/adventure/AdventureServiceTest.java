@@ -7,7 +7,6 @@ import com.dailyforge.adventure.domain.BucketService;
 import com.dailyforge.adventure.domain.CampaignService;
 import com.dailyforge.adventure.domain.DareService;
 import com.dailyforge.adventure.domain.EventService;
-import com.dailyforge.adventure.domain.ExpeditionService;
 import com.dailyforge.adventure.domain.MysteryFinisherService;
 import com.dailyforge.adventure.domain.PlannerService;
 import com.dailyforge.common.error.ApiException;
@@ -47,7 +46,6 @@ class AdventureServiceTest {
     @Autowired private PlannerService planner;
     @Autowired private BucketService bucket;
     @Autowired private DareService dares;
-    @Autowired private ExpeditionService expeditions;
     @Autowired private CampaignService campaign;
     @Autowired private EventService events;
     @Autowired private MysteryFinisherService mystery;
@@ -133,27 +131,6 @@ class AdventureServiceTest {
         assertThat(monday.status()).isEqualTo(DareService.Status.DONE);
         assertThat(monday.nextOn()).isEqualTo(FRIDAY.plusDays(7));
         assertThatThrownBy(() -> dares.accept(user)).isInstanceOf(ApiException.class);
-    }
-
-    @Test
-    void anExpeditionPaysEachCampAndTheSummitOnce() {
-        UUID user = TestUsers.create(users, settings);
-        setToday(FRIDAY);
-        expeditions.start(user, "NANDI");
-        assertThatThrownBy(() -> expeditions.start(user, "EVEREST")).isInstanceOf(ApiException.class);
-
-        expeditions.logClimb(user, FRIDAY, 800, "Stairs");
-        assertThat(total(user)).isEqualTo(50);
-        assertThat(expeditions.status(user).active().campsReached()).isEqualTo(1);
-
-        expeditions.settle(user, FRIDAY);
-        assertThat(total(user)).isEqualTo(50);
-
-        expeditions.logClimb(user, FRIDAY, 700, "Hike");
-        assertThat(total(user)).isEqualTo(250);
-        var status = expeditions.status(user);
-        assertThat(status.active()).isNull();
-        assertThat(status.finished()).hasSize(1);
     }
 
     @Test

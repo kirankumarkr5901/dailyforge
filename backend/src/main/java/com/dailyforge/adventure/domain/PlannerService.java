@@ -164,7 +164,7 @@ public class PlannerService {
             case RUN_KM -> "Run " + fmt(gap) + " km more over the next weeks.";
             case LEG_WORKOUTS -> "Add " + (int) Math.ceil(gap) + " more leg day" + (gap > 1 ? "s" : "") + ".";
             case MOBILITY -> "Fit in " + (int) Math.ceil(gap) + " more mobility session" + (gap > 1 ? "s" : "") + ".";
-            case CLIMB_M -> "Climb " + fmt(gap) + " m more: incline walks, stairs or a hike.";
+            case CLIMB_M -> "Climb " + fmt(gap) + " m more: incline treadmill walks.";
             case STEPS -> "Walk more: " + String.format("%,d", (long) gap) + " steps to go.";
         };
     }

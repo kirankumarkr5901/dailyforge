@@ -17,7 +17,6 @@ public class AdventureOverviewService {
             List<BucketService.Item> bucket,
             DareService.Dare dare,
             List<DareService.Own> ownDares,
-            ExpeditionService.Status expedition,
             CampaignService.Status campaign,
             EventService.Status events) {}
 
@@ -28,18 +27,16 @@ public class AdventureOverviewService {
     private final PlannerService planner;
     private final BucketService bucket;
     private final DareService dares;
-    private final ExpeditionService expeditions;
     private final CampaignService campaign;
     private final EventService events;
     private final AdventureSupport support;
 
     public AdventureOverviewService(PlannerService planner, BucketService bucket, DareService dares,
-                                    ExpeditionService expeditions, CampaignService campaign, EventService events,
+                                    CampaignService campaign, EventService events,
                                     AdventureSupport support) {
         this.planner = planner;
         this.bucket = bucket;
         this.dares = dares;
-        this.expeditions = expeditions;
         this.campaign = campaign;
         this.events = events;
         this.support = support;
@@ -49,11 +46,10 @@ public class AdventureOverviewService {
     public Settled overview(UUID userId) {
         LocalDate today = support.today(userId);
         PointsResult paid = AdventureSupport.combine(userId, List.of(
-                expeditions.settle(userId, today),
                 campaign.settle(userId, today),
                 events.settle(userId, today)), support);
         Overview o = new Overview(today, planner.list(userId), bucket.list(userId), dares.current(userId), dares.own(userId),
-                expeditions.status(userId), campaign.status(userId), events.status(userId));
+                campaign.status(userId), events.status(userId));
         return new Settled(o, paid);
     }
 

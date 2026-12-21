@@ -4,7 +4,6 @@ import com.dailyforge.adventure.domain.AdventureOverviewService;
 import com.dailyforge.adventure.domain.BucketService;
 import com.dailyforge.adventure.domain.CampaignService;
 import com.dailyforge.adventure.domain.DareService;
-import com.dailyforge.adventure.domain.ExpeditionService;
 import com.dailyforge.adventure.domain.MysteryFinisherService;
 import com.dailyforge.adventure.domain.PlannerService;
 import com.dailyforge.common.security.CurrentUser;
@@ -21,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The Adventure page (fun ideas 11-15, 17, 18): planner, bucket list, dare, expeditions, campaign, events, mystery finisher. */
+/** The Adventure page (fun ideas 11-15, 17, 18): planner, bucket list, dare, campaign, events, mystery finisher. */
 @RestController
 @RequestMapping("/api/v1/adventure")
 public class AdventureController {
@@ -34,10 +33,6 @@ public class AdventureController {
 
     public record TextRequest(@NotNull String text) {}
 
-    public record StartRequest(@NotNull String key) {}
-
-    public record ClimbRequest(@NotNull LocalDate on, @NotNull Integer metres, String note) {}
-
     public record EnvelopeResponse(PointsEnvelope points) {}
 
     public record OverviewResponse(AdventureOverviewService.Overview overview, PointsEnvelope points) {}
@@ -46,19 +41,17 @@ public class AdventureController {
     private final PlannerService planner;
     private final BucketService bucket;
     private final DareService dares;
-    private final ExpeditionService expeditions;
     private final CampaignService campaign;
     private final MysteryFinisherService mystery;
     private final CurrentUser currentUser;
 
     public AdventureController(AdventureOverviewService overview, PlannerService planner, BucketService bucket,
-                               DareService dares, ExpeditionService expeditions, CampaignService campaign,
+                               DareService dares, CampaignService campaign,
                                MysteryFinisherService mystery, CurrentUser currentUser) {
         this.overview = overview;
         this.planner = planner;
         this.bucket = bucket;
         this.dares = dares;
-        this.expeditions = expeditions;
         this.campaign = campaign;
         this.mystery = mystery;
         this.currentUser = currentUser;
@@ -129,26 +122,6 @@ public class AdventureController {
     @DeleteMapping("/dares/{id}")
     public void deleteDare(@PathVariable UUID id) {
         dares.deleteOwn(currentUser.require(), id);
-    }
-
-    @PostMapping("/expedition")
-    public EnvelopeResponse startExpedition(@Valid @RequestBody StartRequest r) {
-        return envelope(expeditions.start(currentUser.require(), r.key()));
-    }
-
-    @DeleteMapping("/expedition")
-    public void abandonExpedition() {
-        expeditions.abandon(currentUser.require());
-    }
-
-    @PostMapping("/climbs")
-    public EnvelopeResponse logClimb(@Valid @RequestBody ClimbRequest r) {
-        return envelope(expeditions.logClimb(currentUser.require(), r.on(), r.metres(), r.note()));
-    }
-
-    @DeleteMapping("/climbs/{id}")
-    public void deleteClimb(@PathVariable UUID id) {
-        expeditions.deleteClimb(currentUser.require(), id);
     }
 
     @PostMapping("/campaign/next-season")

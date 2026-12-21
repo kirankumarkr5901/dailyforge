@@ -16,7 +16,7 @@ import {
   OwnDare,
 } from './adventure.types';
 
-/** The Adventure page: planner, bucket list, dare, expeditions, campaign, events, mystery finisher. */
+/** The Adventure page: planner, bucket list, dare, campaign, events, mystery finisher. */
 @Injectable({ providedIn: 'root' })
 export class AdventureApi {
   private readonly http = inject(HttpClient);
@@ -72,22 +72,6 @@ export class AdventureApi {
 
   deleteDare(id: string): Observable<void> {
     return this.http.delete<void>(`${this.base}/dares/${id}`);
-  }
-
-  startExpedition(key: string): Observable<EnvelopeResponse> {
-    return this.http.post<EnvelopeResponse>(`${this.base}/expedition`, { key });
-  }
-
-  abandonExpedition(): Observable<void> {
-    return this.http.delete<void>(`${this.base}/expedition`);
-  }
-
-  logClimb(on: LogicalDate, metres: number, note: string): Observable<EnvelopeResponse> {
-    return this.http.post<EnvelopeResponse>(`${this.base}/climbs`, { on, metres, note });
-  }
-
-  deleteClimb(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.base}/climbs/${id}`);
   }
 
   nextSeason(): Observable<CampaignStatus> {

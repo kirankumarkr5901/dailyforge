@@ -59,54 +59,6 @@ export interface OwnDare {
   text: string;
 }
 
-export interface Camp {
-  name: string;
-  metres: number;
-}
-
-export interface Mountain {
-  key: string;
-  name: string;
-  blurb: string;
-  metres: number;
-  camps: Camp[];
-}
-
-export interface ActiveExpedition {
-  id: string;
-  mountain: Mountain;
-  startedOn: LogicalDate;
-  climbed: number;
-  percent: number;
-  nextCamp: Camp | null;
-  campsReached: number;
-  days: number;
-}
-
-export interface FinishedExpedition {
-  id: string;
-  key: string;
-  name: string;
-  metres: number;
-  startedOn: LogicalDate;
-  finishedOn: LogicalDate;
-}
-
-export interface Climb {
-  id: string;
-  on: LogicalDate;
-  metres: number;
-  note: string | null;
-}
-
-export interface ExpeditionStatus {
-  active: ActiveExpedition | null;
-  finished: FinishedExpedition[];
-  mountains: Mountain[];
-  recentClimbs: Climb[];
-  metresPerMinute: number;
-}
-
 export interface CampaignChapter {
   number: number;
   title: string;
@@ -170,7 +122,6 @@ export interface AdventureOverview {
   bucket: BucketItem[];
   dare: Dare;
   ownDares: OwnDare[];
-  expedition: ExpeditionStatus;
   campaign: CampaignStatus;
   events: EventStatus;
 }

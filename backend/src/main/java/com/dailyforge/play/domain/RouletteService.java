@@ -28,7 +28,7 @@ public class RouletteService {
     public record Option(String id, String label, String how, boolean own) {}
 
     static final List<Option> BUILT_IN = List.of(
-            new Option("climb", "Treadmill climb", "30 minutes at a steep incline, brisk walk. Counts toward your expedition.", false),
+            new Option("climb", "Treadmill climb", "30 minutes at a steep incline, brisk walk.", false),
             new Option("mobility", "Mobility flow", "A full mobility flow from the Mobility page, slow and thorough.", false),
             new Option("sport", "Play a sport", "Badminton, football, swimming: anything with a ball, a net or water.", false),
             new Option("walk", "Long walk", "60 minutes outside at an easy pace. Leave the headphones at home.", false),
