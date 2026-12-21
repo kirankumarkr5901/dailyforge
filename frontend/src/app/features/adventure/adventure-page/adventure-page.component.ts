@@ -16,7 +16,6 @@ import { BucketSectionComponent } from '../bucket-section/bucket-section.compone
 import { CampaignSectionComponent } from '../campaign-section/campaign-section.component';
 import { DareCardComponent } from '../dare-card/dare-card.component';
 import { EventsSectionComponent } from '../events-section/events-section.component';
-import { ExpeditionSectionComponent } from '../expedition-section/expedition-section.component';
 import { PlannerSectionComponent } from '../planner-section/planner-section.component';
 
 /**
@@ -36,7 +35,6 @@ import { PlannerSectionComponent } from '../planner-section/planner-section.comp
     CampaignSectionComponent,
     DareCardComponent,
     EventsSectionComponent,
-    ExpeditionSectionComponent,
     PlannerSectionComponent,
   ],
   template: `
@@ -51,7 +49,7 @@ import { PlannerSectionComponent } from '../planner-section/planner-section.comp
         <df-skeleton height="8rem" />
       </df-card>
     } @else if (!session.isAuthenticated()) {
-      <df-empty-state [icon]="icon" title="You are browsing as a guest" body="Sign in to plan adventures, climb mountains and take on weekend dares.">
+      <df-empty-state [icon]="icon" title="You are browsing as a guest" body="Sign in to plan adventures, follow the Forge Road and take on weekend dares.">
         <button dfButton type="button" variant="primary" (click)="authSheet.open('manual')">Sign in</button>
       </df-empty-state>
     } @else if (data(); as d) {
@@ -59,7 +57,6 @@ import { PlannerSectionComponent } from '../planner-section/planner-section.comp
         <div class="adventure__col">
           <df-dare-card [dare]="d.dare" [own]="d.ownDares" (changed)="load()" />
           <df-planner-section [adventures]="d.adventures" [today]="d.today" (changed)="load()" />
-          <df-expedition-section [status]="d.expedition" [today]="d.today" (changed)="load()" />
         </div>
         <div class="adventure__col">
           <df-campaign-section [status]="d.campaign" (changed)="load()" />

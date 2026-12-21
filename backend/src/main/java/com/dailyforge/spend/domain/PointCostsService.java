@@ -32,8 +32,6 @@ public class PointCostsService {
             new Editable("GOAL_MISSED", "percent", "Missed goal deadline", "% of payout", 0, 100),
             new Editable("DARE_DONE", "points", "Weekend dare done", "pts", 0, 1000),
             new Editable("MYSTERY_FINISHER", "points", "Mystery finisher done", "pts", 0, 1000),
-            new Editable("EXPEDITION_CAMP", "points", "Expedition base camp", "pts", 0, 1000),
-            new Editable("EXPEDITION_SUMMIT", "points", "Expedition summit", "pts", 0, 5000),
             new Editable("CAMPAIGN_CHAPTER", "points", "Campaign chapter", "pts", 0, 1000),
             new Editable("BUCKET_DONE", "points", "Bucket list item", "pts", 0, 1000),
             new Editable("EVENT_DONE", "points", "Seasonal event finished", "pts", 0, 5000),
