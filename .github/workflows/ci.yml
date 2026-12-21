@@ -86,6 +86,55 @@ jobs:
           path: backend/build/reports/tests/test
           if-no-files-found: ignore
 
+  image:
+    # Builds the exact image Render deploys (including the class-data-sharing training run)
+    # and starts it against a real PostgreSQL, then calls every page endpoint as the demo
+    # user. Tests run the code; this runs the deployment. Added 2026-12-21, when the
+    # Dockerfile gained build-time steps that nothing else exercised.
+    name: Docker image
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: dailyforge_smoke
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the image
+        run: docker build -t dailyforge-api backend
+
+      # -Xshare:on makes the JVM refuse to start if the class archive can't be used, so a
+      # broken archive fails here instead of silently costing the startup gain.
+      - name: Start it
+        run: |
+          docker run -d --name api --network host \
+            -e SPRING_PROFILES_ACTIVE=prod \
+            -e DATABASE_URL=jdbc:postgresql://localhost:5432/dailyforge_smoke \
+            -e DATABASE_USERNAME=postgres -e DATABASE_PASSWORD=postgres \
+            -e CORS_ALLOWED_ORIGINS=http://localhost \
+            -e DAILYFORGE_AUTH_JWT_SECRET=ci-only-secret-0123456789abcdefghijklmnop \
+            -e JAVA_OPTS="-XX:MaxRAMPercentage=75 -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xshare:on" \
+            dailyforge-api
+
+      - name: Smoke test every page endpoint
+        run: bash backend/scripts/smoke-test.sh http://localhost:8080
+
+      - name: Server log
+        if: always()
+        run: docker logs api 2>&1 | grep -E "Started DailyForgeApplication| ERROR |Exception" | head -50 || true
+
   frontend:
     name: Frontend
     runs-on: ubuntu-latest

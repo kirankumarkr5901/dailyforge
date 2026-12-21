@@ -74,10 +74,11 @@ public class DietBreakService {
                 rs -> {
                     intake.put(rs.getDate(1).toLocalDate(), rs.getInt(2));
                 }, userId, from, thisMonday);
-        LocalDate lastBreakEnd = jdbc.query(
-                        "SELECT MAX(ends_on) FROM diet_break WHERE user_id = ? AND starts_on <= ?",
-                        (rs, i) -> rs.getDate(1) == null ? null : rs.getDate(1).toLocalDate(), userId, today)
-                .stream().findFirst().orElse(null);
+        // MAX always returns one row, holding null when there has never been a break; findFirst()
+        // on that null threw, so the status failed for everyone who had never taken a break.
+        LocalDate lastBreakEnd = jdbc.queryForObject(
+                "SELECT MAX(ends_on) FROM diet_break WHERE user_id = ? AND starts_on <= ?",
+                (rs, i) -> rs.getDate(1) == null ? null : rs.getDate(1).toLocalDate(), userId, today);
         int weeks = cutWeeks(intake, maintenance, thisMonday, lastBreakEnd);
         LocalDate snoozedUntil = jdbc.query("SELECT snoozed_until FROM diet_break_snooze WHERE user_id = ?",
                         (rs, i) -> rs.getDate(1).toLocalDate(), userId)
