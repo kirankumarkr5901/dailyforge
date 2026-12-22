@@ -7,6 +7,7 @@ import {
   Adventure,
   AdventureHomeCard,
   AdventureKind,
+  BountyWeek,
   BucketItem,
   CampaignStatus,
   Dare,
@@ -28,6 +29,11 @@ export class AdventureApi {
 
   home(): Observable<AdventureHomeCard> {
     return this.http.get<AdventureHomeCard>(`${this.base}/home`);
+  }
+
+  /** Swaps one bounty that isn't done for another kind; once a week. */
+  rerollBounty(id: string): Observable<BountyWeek> {
+    return this.http.post<BountyWeek>(`${this.base}/bounties/${id}/reroll`, {});
   }
 
   addAdventure(name: string, kind: AdventureKind, onDate: LogicalDate): Observable<Adventure> {

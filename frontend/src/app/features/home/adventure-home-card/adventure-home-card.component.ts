@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { ChevronRight, Dices, LucideAngularModule, Mountain } from 'lucide-angular';
+import { ChevronRight, Dices, LucideAngularModule, Mountain, RotateCcw } from 'lucide-angular';
 
 import { AdventureApi } from '../../../core/adventure/adventure.api';
 import { AdventureHomeCard } from '../../../core/adventure/adventure.types';
@@ -20,6 +20,15 @@ import { CollapseToggleComponent } from '../../../shared/ui/df-collapsible/colla
       <df-card class="ahc">
         <df-collapse-toggle class="ahc__toggle" />
         <a class="ahc__link" routerLink="/adventure">
+          @if (comebackLine(); as line) {
+            <span class="ahc__row">
+              <lucide-icon class="ahc__icon" [img]="icons.RotateCcw" [size]="18" aria-hidden="true" />
+              <span class="ahc__text">
+                <span class="ahc__label">Comeback quest</span>
+                <span class="ahc__main">{{ line }}</span>
+              </span>
+            </span>
+          }
           @if (dareText(); as text) {
             <span class="ahc__row">
               <lucide-icon class="ahc__icon" [img]="icons.Dices" [size]="18" aria-hidden="true" />
@@ -64,14 +73,22 @@ export class AdventureHomeCardComponent {
   private readonly api = inject(AdventureApi);
 
   readonly today = input.required<string>();
-  protected readonly icons = { ChevronRight, Dices, Mountain };
+  protected readonly icons = { ChevronRight, Dices, Mountain, RotateCcw };
   protected readonly card = signal<AdventureHomeCard | null>(null);
 
   protected readonly dareText = computed(() => {
     const d = this.card()?.dare;
     return d && d.open && (d.status === 'OFFERED' || d.status === 'ACCEPTED') ? d.text : null;
   });
-  protected readonly visible = computed(() => !!this.dareText() || !!this.card()?.next);
+  /** One line while a comeback quest runs: today's step, or that it's finished. */
+  protected readonly comebackLine = computed(() => {
+    const q = this.card()?.comeback;
+    if (!q) return null;
+    if (q.status === 'DONE') return 'Complete! +' + q.points + ' pts';
+    const step = q.steps.find((s) => s.state === 'TODAY');
+    return step ? `Day ${step.day} of 3 · ${step.ask}` : null;
+  });
+  protected readonly visible = computed(() => !!this.dareText() || !!this.card()?.next || !!this.comebackLine());
 
   constructor() {
     effect(() => {

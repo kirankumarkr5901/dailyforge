@@ -49,6 +49,11 @@ export class MilestoneApi {
   collection(): Observable<CardSet[]> {
     return this.http.get<CardSet[]>(`${this.base}/milestones/collection`);
   }
+
+  /** The ghost of last month: this month so far against last month to the same day. */
+  ghost(): Observable<Ghost> {
+    return this.http.get<Ghost>(`${this.base}/milestones/ghost`);
+  }
 }
 
 export interface CollectionCard {
@@ -64,4 +69,20 @@ export interface CardSet {
   title: string;
   complete: boolean;
   cards: CollectionCard[];
+}
+
+export interface GhostLine {
+  key: string;
+  label: string;
+  unit: string;
+  now: number;
+  then: number;
+}
+
+export interface Ghost {
+  monthStart: LogicalDate;
+  lastMonthStart: LogicalDate;
+  day: number;
+  lines: GhostLine[];
+  ahead: number;
 }
