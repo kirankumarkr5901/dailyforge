@@ -133,7 +133,7 @@ export class HomePageComponent {
 
   /** "3 days left · 12 km to go" on a goal ending soon and still short. */
   protected readonly goalEndingText = goalEndingText;
-  protected readonly activeGoals = computed<Goal[]>(() => this.summary()?.activeGoals ?? []);
+  protected readonly activeGoals = computed<Goal[]>(() => (this.summary()?.activeGoals ?? []).filter((g) => g.started));
 
   protected readonly categoryBreakdown = computed(() => {
     const score = this.summary()?.score;

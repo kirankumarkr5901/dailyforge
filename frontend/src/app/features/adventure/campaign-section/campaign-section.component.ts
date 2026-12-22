@@ -3,7 +3,8 @@ import { firstValueFrom } from 'rxjs';
 import { BookOpen, Check, Lock, LucideAngularModule } from 'lucide-angular';
 
 import { AdventureApi } from '../../../core/adventure/adventure.api';
-import { CampaignChapter, CampaignStatus } from '../../../core/adventure/adventure.types';
+import { CampaignChapter, CampaignStatus, ChapterDetail } from '../../../core/adventure/adventure.types';
+import { shortDate } from '../../../core/goal/goal-story';
 import { PointsStore } from '../../../core/points/points.store';
 import { formatLong } from '../../../core/time/logical-date';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
@@ -61,12 +62,34 @@ import { runAction } from '../../../core/points/run-action';
                   {{ c.number }}
                 }
               </span>
-              <span class="camp__step-text">
-                <span class="camp__step-title">{{ c.finishedOn || c.current ? c.title : 'Chapter ' + c.number }}</span>
-                <span class="adv__muted">
-                  {{ c.finishedOn ? 'Finished ' + date(c.finishedOn) : c.goal }}
+              @if (c.finishedOn) {
+                <div class="camp__step-text">
+                  <button type="button" class="camp__open" [attr.aria-expanded]="opened() === c.number" (click)="toggle(c.number)">
+                    <span class="camp__step-title">{{ c.title }}</span>
+                    <span class="adv__muted">Finished {{ date(c.finishedOn) }} · {{ opened() === c.number ? 'Hide' : 'What it took' }}</span>
+                  </button>
+                  @if (opened() === c.number) {
+                    @if (detail(); as d) {
+                      <div class="camp__detail">
+                        <p class="camp__took">{{ d.summary }} in {{ d.days }} {{ d.days === 1 ? 'day' : 'days' }}</p>
+                        <p class="adv__muted">{{ c.goal }}, from {{ short(d.from) }} to {{ short(d.to) }}</p>
+                        <ul class="camp__lines">
+                          @for (line of d.lines; track $index) {
+                            <li><span class="camp__when">{{ c.objective === 'HABIT_STREAK' ? 'From ' : '' }}{{ short(line.date) }}</span> {{ line.text }}</li>
+                          }
+                        </ul>
+                      </div>
+                    } @else {
+                      <p class="adv__muted">Loading…</p>
+                    }
+                  }
+                </div>
+              } @else {
+                <span class="camp__step-text">
+                  <span class="camp__step-title">{{ c.current ? c.title : 'Chapter ' + c.number }}</span>
+                  <span class="adv__muted">{{ c.goal }}</span>
                 </span>
-              </span>
+              }
             </li>
           }
         </ol>
@@ -92,6 +115,15 @@ import { runAction } from '../../../core/points/run-action';
     .camp__step--now .camp__dot { border-color: var(--heat-2); color: var(--heat-ink-2); }
     .camp__step-text { display: grid; gap: 2px; padding-top: 2px; }
     .camp__step-title { font-weight: 600; }
+    .camp__step-text { flex: 1; min-width: 0; }
+    .camp__open { display: grid; gap: 2px; width: 100%; min-height: var(--tap-min); padding: 0; border: 0; background: none;
+      color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .camp__open:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+    .camp__detail { padding: var(--space-2) 0; }
+    .camp__took { margin: 0; font-weight: 600; }
+    .camp__lines { display: grid; gap: var(--space-1); margin: var(--space-2) 0 0; padding: 0; list-style: none;
+      font-size: var(--text-sm); overflow-wrap: anywhere; }
+    .camp__when { color: var(--ink-muted); margin-right: var(--space-2); }
     .camp__step:not(.camp__step--done):not(.camp__step--now) .camp__step-title { color: var(--ink-muted); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -107,6 +139,27 @@ export class CampaignSectionComponent {
   protected readonly icons = { BookOpen, Check, Lock };
   protected readonly busy = signal(false);
   protected readonly current = computed<CampaignChapter | null>(() => this.status().chapters.find((c) => c.current) ?? null);
+
+  /** The finished chapter whose detail is open. */
+  protected readonly opened = signal<number | null>(null);
+  protected readonly detail = signal<ChapterDetail | null>(null);
+  protected readonly short = shortDate;
+
+  protected async toggle(number: number): Promise<void> {
+    if (this.opened() === number) {
+      this.opened.set(null);
+      return;
+    }
+    this.opened.set(number);
+    this.detail.set(null);
+    try {
+      const detail = await firstValueFrom(this.api.chapter(number));
+      if (this.opened() === number) this.detail.set(detail);
+    } catch {
+      if (this.opened() === number) this.opened.set(null);
+      this.toasts.show("Couldn't load that chapter. Try again.", { tone: 'penalty' });
+    }
+  }
 
   protected date(d: string): string {
     return formatLong(d);

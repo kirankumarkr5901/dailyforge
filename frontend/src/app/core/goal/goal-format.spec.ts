@@ -1,34 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { goalEndingText, goalPaceText, goalProgressText, goalToGo, isEndingShort } from './goal-format';
-import { Goal } from './goal.types';
-
-function goal(overrides: Partial<Goal>): Goal {
-  return {
-    id: 'g',
-    title: 'Run 30 km',
-    description: null,
-    kind: 'RUN_DISTANCE',
-    periodType: 'MONTH',
-    startDate: '2026-12-01',
-    endDate: '2026-12-31',
-    rewardPoints: 100,
-    status: 'ACTIVE',
-    habitId: null,
-    exerciseId: null,
-    targetValue: 30,
-    currentValue: 12,
-    progressFraction: 0.4,
-    startValue: null,
-    lowering: false,
-    reached: false,
-    unit: null,
-    nutritionMetric: null,
-    expectedValue: 15,
-    daysLeft: 10,
-    missPenalty: 0,
-    ...overrides,
-  };
-}
+import { goal } from './goal-testing';
 
 describe('goal-format', () => {
   it('shows progress with the kind unit', () => {

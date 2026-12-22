@@ -2,10 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { Award, EyeOff, LucideAngularModule, Minus, Plus, SquarePen, Trash2 } from 'lucide-angular';
-import { AiStatusService } from '../../../core/ai/ai-status.service';
-import { GoalPlan, GoalPlannerApi } from '../../../core/goal/goal-planner.api';
-import { GoalPlannerSheetComponent } from '../goal-planner-sheet/goal-planner-sheet.component';
-import { GoalMilestonesComponent } from '../goal-milestones/goal-milestones.component';
+import { goalAmount, nextCheckpoint, shortDate, yearToPlan } from '../../../core/goal/goal-story';
+import { GoalStoryComponent, GoalStoryEnd } from '../goal-story/goal-story.component';
 
 import { AuthApi } from '../../../core/auth/auth.api';
 import { AuthSheetService } from '../../../core/auth/auth-sheet.service';
@@ -13,7 +11,7 @@ import { SessionStore } from '../../../core/auth/session.store';
 import { SyncStore } from '../../../core/sync/sync.store';
 import { GoalApi } from '../../../core/goal/goal.api';
 import { Goal, GoalStatus } from '../../../core/goal/goal.types';
-import { goalEndingText, goalPaceText, goalProgressText, isEndingShort } from '../../../core/goal/goal-format';
+import { goalEndingText, goalPaceText, goalProgressText, goalWhyText, isEndingShort } from '../../../core/goal/goal-format';
 import { PointsStore } from '../../../core/points/points.store';
 import { LogicalDate } from '../../../core/time/logical-date';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
@@ -24,7 +22,7 @@ import { DfEditingNoteComponent } from '../../../shared/ui/df-editing-note/df-ed
 import { DfDisclosureComponent } from '../../../shared/ui/df-disclosure/df-disclosure.component';
 import { DfSkeletonComponent } from '../../../shared/ui/df-skeleton/df-skeleton.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
-import { GoalFormSheetComponent } from '../goal-form-sheet/goal-form-sheet.component';
+import { GoalFormSheetComponent, GoalPreset } from '../goal-form-sheet/goal-form-sheet.component';
 import { BenchmarksComponent } from '../benchmarks/benchmarks.component';
 import { FitnessAgeComponent } from '../fitness-age/fitness-age.component';
 
@@ -34,8 +32,7 @@ import { FitnessAgeComponent } from '../fitness-age/fitness-age.component';
   imports: [
     BenchmarksComponent,
     FitnessAgeComponent,
-    GoalPlannerSheetComponent,
-    GoalMilestonesComponent,
+    GoalStoryComponent,
     DfEditingNoteComponent,
     LucideAngularModule,
     DfButtonComponent,
@@ -78,30 +75,47 @@ export class GoalsPageComponent {
   protected readonly goals = signal<Goal[]>([]);
   protected readonly todayDate = signal<LogicalDate | null>(null);
   protected readonly formOpen = signal(false);
-  protected readonly ai = inject(AiStatusService);
-  private readonly planner = inject(GoalPlannerApi);
-  /** "Plan with AI" sheet. */
-  protected readonly plannerOpen = signal(false);
-  /** Milestones and weekly check-ins of AI-planned goals. */
-  protected readonly goalPlans = signal<GoalPlan[]>([]);
+  protected readonly preset = signal<GoalPreset | null>(null);
+  protected readonly whyText = goalWhyText;
+  protected readonly nextCheckpoint = nextCheckpoint;
+  protected readonly amount = goalAmount;
+  protected readonly formatDate = shortDate;
 
-  protected planFor(goalId: string): GoalPlan | null {
-    return this.goalPlans().find((p) => p.goalId === goalId) ?? null;
-  }
+  /** A story opened again from History. */
+  protected readonly openedStory = signal<Goal | null>(null);
+  /** The full-screen ending on show: one picked from History, else one not seen yet. */
+  protected readonly story = computed<Goal | null>(() => {
+    if (this.formOpen()) return null;
+    return this.openedStory() ?? this.otherGoals().find((g) => !g.endingSeen) ?? null;
+  });
 
-  private async loadPlans(): Promise<void> {
-    if (!(await this.ai.load())) return;
+  /** In December and January, while fewer than three year goals are set. */
+  protected readonly yearOffer = computed(() => {
+    const year = yearToPlan(this.todayDate());
+    if (!year) return null;
+    const set = this.goals().filter((g) => g.yearGoal && g.status !== 'ARCHIVED' && g.startDate.startsWith(`${year}-`)).length;
+    return set < 3 ? { year, set } : null;
+  });
+
+  protected async onStoryEnded(end: GoalStoryEnd): Promise<void> {
+    const goal = end.goal;
+    this.openedStory.set(null);
+    const reason = end.reason ?? goal.missReason;
+    const needsSave = !goal.endingSeen || reason !== goal.missReason;
+    // Marked here first, so it closes at once and never loops if the save fails.
+    this.goals.update((all) => all.map((g) => (g.id === goal.id ? { ...g, endingSeen: true, missReason: reason } : g)));
+    if (end.setNext) {
+      const year = goal.yearGoal ? this.yearOffer()?.year : undefined;
+      this.openForm({ from: goal, targetValue: goal.nextTarget, year });
+    }
+    if (!needsSave) return;
     try {
-      this.goalPlans.set(await firstValueFrom(this.planner.plans()));
+      await firstValueFrom(this.api.ending(goal.id, reason));
     } catch {
-      // Goals work without their AI extras.
+      this.toasts.show('Could not save that. It will show again next time.', { tone: 'penalty' });
     }
   }
 
-  protected async onPlanned(): Promise<void> {
-    await this.refresh();
-    await this.loadPlans();
-  }
   /** The goal the form is editing, or null when it is creating. */
   protected readonly editingGoal = signal<Goal | null>(null);
 
@@ -158,7 +172,6 @@ export class GoalsPageComponent {
       const [today, goals] = await Promise.all([firstValueFrom(this.authApi.today()), firstValueFrom(this.api.list())]);
       this.todayDate.set(today.date);
       this.goals.set(goals);
-      void this.loadPlans();
     } catch {
       this.error.set('Could not load your goals. Check your connection and try again.');
     } finally {
@@ -170,13 +183,15 @@ export class GoalsPageComponent {
     this.goals.set(await firstValueFrom(this.api.list()));
   }
 
-  protected openForm(): void {
+  protected openForm(preset: GoalPreset | null = null): void {
     this.editingGoal.set(null);
+    this.preset.set(preset);
     this.formOpen.set(true);
   }
 
   protected openEdit(goal: Goal): void {
     this.editingGoal.set(goal);
+    this.preset.set(null);
     this.formOpen.set(true);
   }
 

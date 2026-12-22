@@ -47,6 +47,9 @@ class AdventureServiceTest {
     @Autowired private BucketService bucket;
     @Autowired private DareService dares;
     @Autowired private CampaignService campaign;
+    @Autowired private com.dailyforge.adventure.domain.ChapterDetailService chapters;
+    @Autowired private com.dailyforge.habit.domain.HabitService habits;
+    @Autowired private com.dailyforge.habit.domain.HabitLogService habitLogs;
     @Autowired private EventService events;
     @Autowired private MysteryFinisherService mystery;
     @Autowired private JournalService journal;
@@ -152,6 +155,42 @@ class AdventureServiceTest {
         assertThat(status.chapters().get(1).progress()).isZero();
         assertThat(chapterPayments(user)).isEqualTo(1);
         assertThatThrownBy(() -> campaign.nextSeason(user)).isInstanceOf(ApiException.class);
+    }
+
+    @Test
+    void aFinishedChapterTellsWhatItTook() {
+        UUID user = TestUsers.create(users, settings);
+        setToday(FRIDAY);
+        campaign.status(user);
+        for (int d = 0; d < 3; d++) train(user, FRIDAY.plusDays(d));
+        campaign.settle(user, FRIDAY.plusDays(2));
+        var first = chapters.detail(user, 1);
+        assertThat(first.days()).isEqualTo(3);
+        assertThat(first.summary()).isEqualTo("3 training days");
+        assertThat(first.lines()).hasSize(3);
+        assertThat(first.lines().get(0).text()).endsWith("1 set");
+        assertThatThrownBy(() -> chapters.detail(user, 2)).isInstanceOf(ApiException.class);
+
+        LocalDate runDay = FRIDAY.plusDays(4);
+        setToday(runDay);
+        runs.log(user, runDay, 10_400, 3900, RunType.LONG, null, null);
+        campaign.settle(user, runDay);
+        var second = chapters.detail(user, 2);
+        assertThat(second.from()).isEqualTo(FRIDAY.plusDays(3));
+        assertThat(second.summary()).isEqualTo("1 run, 10.4 km");
+
+        // The streak as it stood that day, even after it has since been broken.
+        var habit = habits.create(user, "Read", "book", 10, com.dailyforge.habit.domain.HabitType.NORMAL, 0, 20,
+                new BigDecimal("1.5"), 127, runDay);
+        for (int d = 0; d < 7; d++) {
+            setToday(runDay.plusDays(d));
+            habitLogs.log(habit.getId(), user, runDay.plusDays(d));
+        }
+        campaign.settle(user, runDay.plusDays(6));
+        setToday(runDay.plusDays(20));
+        var third = chapters.detail(user, 3);
+        assertThat(third.lines()).extracting(l -> l.text()).containsExactly("Read, 7-day streak");
+        assertThat(third.lines().get(0).date()).isEqualTo(runDay);
     }
 
     @Test

@@ -47,6 +47,16 @@ public class GoalService {
     private final StepsService stepsService;
     private final NutritionHistoryService nutritionHistory;
     private final com.dailyforge.points.domain.PointsRuleConfigService rules;
+    private final GoalCheckpoints checkpoints;
+
+    public static final int MAX_YEAR_GOALS = 3;
+    static final String CHECKPOINT_SOURCE = "GOAL_CHECKPOINT";
+    private static final LocalDate LONG_AGO = LocalDate.of(1970, 1, 1);
+
+    /** What only the goal form sends: the "why" line, and whether it is one of the year's goals. */
+    public record Extras(String why, boolean yearGoal) {
+        public static final Extras NONE = new Extras(null, false);
+    }
 
     /** Where a missed deadline's charge is written (points idea 17). */
     static final String MISSED_SOURCE = "GOAL_MISSED";
@@ -62,8 +72,10 @@ public class GoalService {
             IdentityService identity,
             StepsService stepsService,
             NutritionHistoryService nutritionHistory,
-            com.dailyforge.points.domain.PointsRuleConfigService rules) {
+            com.dailyforge.points.domain.PointsRuleConfigService rules,
+            GoalCheckpoints checkpoints) {
         this.rules = rules;
+        this.checkpoints = checkpoints;
         this.goals = goals;
         this.points = points;
         this.habitService = habitService;
@@ -76,7 +88,7 @@ public class GoalService {
         this.nutritionHistory = nutritionHistory;
     }
 
-    /** The planner's and older callers' form: no unit, no nutrition metric. */
+    /** The short form: no unit, nutrition metric, why line or year goal. */
     @Transactional
     public Goal create(
             UUID userId,
@@ -91,7 +103,7 @@ public class GoalService {
             UUID exerciseId,
             BigDecimal targetValue) {
         return create(userId, title, description, kind, periodType, startDate, targetDate, rewardPoints, habitId, exerciseId,
-                targetValue, null, null);
+                targetValue, null, null, Extras.NONE);
     }
 
     @Transactional
@@ -108,7 +120,12 @@ public class GoalService {
             UUID exerciseId,
             BigDecimal targetValue,
             String unit,
-            Goal.NutritionMetric nutritionMetric) {
+            Goal.NutritionMetric nutritionMetric,
+            Extras extras) {
+        LocalDate today = today(userId);
+        if (extras.yearGoal()) {
+            requireYearGoal(userId, kind, periodType, startDate, targetValue, today);
+        }
         if (kind == GoalKind.HABIT_ADHERENCE) {
             if (habitId == null || targetValue == null) {
                 throw ApiException.outOfRange("habitId", "A habit-adherence goal needs a habit and a day count.");
@@ -141,12 +158,28 @@ public class GoalService {
         // A weight goal's direction comes from the weight it starts at: below it is losing.
         BigDecimal startValue = null;
         if (kind == GoalKind.BODY_METRIC) {
-            startValue = bodyMetricService.latestWeightKg(userId, today(userId));
+            // A year goal set in January still starts from the weight on 1 January, when there is one.
+            startValue = startDate.isBefore(today) ? bodyMetricService.latestWeightKg(userId, startDate) : null;
+            if (startValue == null) {
+                startValue = bodyMetricService.latestWeightKg(userId, today);
+            }
             if (startValue == null) {
                 throw ApiException.outOfRange("targetValue", "Log your weight first, so the goal knows where you start.");
             }
             if (startValue.compareTo(targetValue) == 0) {
                 throw ApiException.outOfRange("targetValue", "That's the weight you're at already.");
+            }
+        }
+        // A lift goal's bar starts at the best before it began, so 90 of 100 kg is not "90% there".
+        if (kind == GoalKind.EXERCISE_TARGET) {
+            startValue = workoutSetService.heaviestKg(userId, exerciseId, LONG_AGO, startDate.minusDays(1));
+            if (extras.yearGoal()) {
+                if (startValue == null) {
+                    throw ApiException.outOfRange("exerciseId", "Log this lift first, so the goal knows where you start.");
+                }
+                if (startValue.compareTo(targetValue) >= 0) {
+                    throw ApiException.outOfRange("targetValue", "Your best is already " + startValue.stripTrailingZeros().toPlainString() + " kg.");
+                }
             }
         }
         String cleanUnit = kind == GoalKind.CUSTOM && targetValue != null && unit != null && !unit.isBlank()
@@ -158,7 +191,30 @@ public class GoalService {
         Goal goal = Goal.create(userId, title, description, kind, periodType, startDate, endDate, reward, habitId, exerciseId, targetValue);
         goal.setExtras(startValue, cleanUnit, kind == GoalKind.NUTRITION_DAYS ? nutritionMetric : null);
         goal.setMissPenalty(missPenaltyFor(userId, reward, endDate));
+        goal.setWhy(extras.why());
+        if (extras.yearGoal()) {
+            goal.markYearGoal();
+            // Its checkpoints go in by plain SQL: the goal row must be written first.
+            goal = goals.saveAndFlush(goal);
+        }
         return goals.save(refreshProgress(goal));
+    }
+
+    private void requireYearGoal(UUID userId, GoalKind kind, GoalPeriodType period, LocalDate start, BigDecimal target, LocalDate today) {
+        if (period != GoalPeriodType.YEAR || start.getDayOfYear() != 1
+                || (start.getYear() != today.getYear() && start.getYear() != today.getYear() + 1)) {
+            throw ApiException.outOfRange("startDate", "A year goal runs from 1 January of this year or next.");
+        }
+        if (kind == GoalKind.HABIT_ADHERENCE || target == null) {
+            throw ApiException.outOfRange("kind", "A year goal needs something to count, so each quarter can be measured.");
+        }
+        long already = goals.findAllByUserIdOrderByCreatedAtDesc(userId).stream()
+                .filter(g -> g.isYearGoal() && g.getStatus() != GoalStatus.ARCHIVED && g.getStartDate().getYear() == start.getYear())
+                .count();
+        if (already >= MAX_YEAR_GOALS) {
+            throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT,
+                    "You have " + MAX_YEAR_GOALS + " goals for " + start.getYear() + " already. Three is the limit, so each gets a real chance.");
+        }
     }
 
     /** Kinds whose target is a number of days within the goal. */
@@ -206,21 +262,63 @@ public class GoalService {
         if (goal.getStatus() != GoalStatus.ACTIVE) {
             return goal;
         }
-        if (goal.getKind() == GoalKind.CUSTOM) {
-            // Its count moves only by hand (adjustProgress); a target edit can still finish it.
-            if (goal.getTargetValue() != null && goal.isComplete()) {
-                awardCompletion(goal);
-            }
+        LocalDate today = today(goal.getUserId());
+        if (goal.notStarted(today)) {
             return goal;
         }
+        if (goal.getKind() != GoalKind.CUSTOM) {
+            goal.updateProgress(measure(goal, earlier(goal.getEndDate(), today), today));
+        }
+        settleCheckpoints(goal, today);
+        // A custom count moves only by hand (adjustProgress); a target edit can still finish it.
+        if (goal.getTargetValue() != null && goal.isComplete() && goal.getKind() != GoalKind.HABIT_ADHERENCE) {
+            awardCompletion(goal);
+        }
+        return goal;
+    }
 
-        LocalDate today = today(goal.getUserId());
-        LocalDate progressTo = goal.getEndDate() != null && goal.getEndDate().isBefore(today) ? goal.getEndDate() : today;
+    private static LocalDate earlier(LocalDate a, LocalDate b) {
+        return a != null && a.isBefore(b) ? a : b;
+    }
+
+    /**
+     * Marks and pays each quarterly checkpoint that was reached by its date. Measured as of
+     * that date, so it counts even when the app is next opened later; a custom count has no
+     * dates, so it counts only while its quarter is still running.
+     */
+    private void settleCheckpoints(Goal goal, LocalDate today) {
+        if (!goal.isYearGoal()) {
+            return;
+        }
+        var reached = checkpoints.reached(goal.getId());
+        for (var c : GoalCheckpoints.of(goal)) {
+            boolean past = c.dueOn().isBefore(today);
+            if (reached.containsKey(c.quarter()) || (past && goal.getKind() == GoalKind.CUSTOM)) {
+                continue;
+            }
+            LocalDate asOf = past ? c.dueOn() : today;
+            BigDecimal value = past ? measure(goal, asOf, today) : goal.getCurrentValue();
+            boolean there = goal.lowering()
+                    ? value.signum() > 0 && value.compareTo(c.target()) <= 0
+                    : value.compareTo(c.target()) >= 0;
+            if (!there || !checkpoints.mark(goal.getId(), c.quarter(), asOf)) {
+                continue;
+            }
+            var rule = rules.get("GOAL_CHECKPOINT", goal.getUserId());
+            int amount = rule.enabled() ? rule.getInt("points") : 0;
+            if (amount > 0) {
+                points.award(new AwardCommand(goal.getUserId(), today, PointsCategory.GOAL, "GOAL_CHECKPOINT", amount,
+                        CHECKPOINT_SOURCE, goal.getId(), "Checkpoint " + c.quarter() + " of 4: " + goal.getTitle(),
+                        "goal-checkpoint:" + goal.getId() + ":" + c.quarter()));
+            }
+        }
+    }
+
+    /** What the goal counted up to and including a day, read from the owning module's own data. */
+    private BigDecimal measure(Goal goal, LocalDate progressTo, LocalDate today) {
         UUID user = goal.getUserId();
         LocalDate start = goal.getStartDate();
-
-        BigDecimal current =
-                switch (goal.getKind()) {
+        return switch (goal.getKind()) {
                     // A streak, not a scattered count: reaching the target means that
                     // many *consecutive* scheduled days done, the same "current streak"
                     // the habit tracker itself shows (owner feedback — "the days to
@@ -235,8 +333,8 @@ public class GoalService {
                     }
                     // Only lifts from the goal's start count: an old PR does not finish a new goal.
                     case EXERCISE_TARGET -> {
-                        var best = workoutSetService.bestSince(user, goal.getExerciseId(), start);
-                        yield best != null ? best.totalWeightKg() : BigDecimal.ZERO;
+                        var best = workoutSetService.heaviestKg(user, goal.getExerciseId(), start, progressTo);
+                        yield best != null ? best : BigDecimal.ZERO;
                     }
                     case RUN_DISTANCE -> BigDecimal.valueOf(runService.totalDistanceMeters(user, start, progressTo) / 1000.0);
                     case BODY_METRIC -> {
@@ -254,13 +352,7 @@ public class GoalService {
                         yield BigDecimal.valueOf(nutritionHistory.daysOnTarget(user, start, progressTo).proteinOnTarget());
                     }
                     case CUSTOM -> goal.getCurrentValue();
-                };
-        goal.updateProgress(current);
-
-        if (goal.isComplete() && goal.getKind() != GoalKind.HABIT_ADHERENCE) {
-            awardCompletion(goal);
-        }
-        return goal;
+        };
     }
 
     /** A custom goal's +/- buttons. Reaching the number completes it, like any measured goal. */
@@ -269,6 +361,9 @@ public class GoalService {
         Goal goal = requireOwned(id, userId);
         if (goal.getStatus() != GoalStatus.ACTIVE || goal.getKind() != GoalKind.CUSTOM || goal.getTargetValue() == null) {
             throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT, "Only an active custom goal with a number can be counted.");
+        }
+        if (goal.notStarted(today(userId))) {
+            throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT, "That goal hasn't started yet.");
         }
         if (delta == null || delta.signum() == 0 || delta.abs().compareTo(BigDecimal.valueOf(10_000)) > 0) {
             throw ApiException.outOfRange("delta", "Add or take away a sensible amount.");
@@ -355,6 +450,13 @@ public class GoalService {
     @Transactional
     public Goal update(
             UUID id, UUID userId, String title, String description, LocalDate endDate, Integer rewardPoints, BigDecimal targetValue) {
+        return update(id, userId, title, description, endDate, rewardPoints, targetValue, null);
+    }
+
+    /** {@code why}: null leaves it, blank clears it. */
+    @Transactional
+    public Goal update(UUID id, UUID userId, String title, String description, LocalDate endDate, Integer rewardPoints,
+                       BigDecimal targetValue, String why) {
         Goal goal = requireOwned(id, userId);
         if (goal.getStatus() != GoalStatus.ACTIVE) {
             throw new ApiException(
@@ -366,6 +468,9 @@ public class GoalService {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, HttpStatus.BAD_REQUEST, "Reward points cannot be negative.");
         }
         goal.update(title, description, endDate, rewardPoints, targetValue);
+        if (why != null) {
+            goal.setWhy(why);
+        }
         return goals.save(goal);
     }
 
@@ -385,7 +490,9 @@ public class GoalService {
     private static final String SOURCE_TYPE = "GOAL";
 
     private void awardCompletion(Goal goal) {
-        goal.complete(Instant.now());
+        LocalDate today = today(goal.getUserId());
+        // A streak ends the day it was reached; anything noticed late, on the goal's last day.
+        goal.complete(Instant.now(), goal.getReachedOn() != null ? goal.getReachedOn() : earlier(goal.getEndDate(), today));
         points.award(
                 new AwardCommand(
                         goal.getUserId(),
@@ -432,6 +539,17 @@ public class GoalService {
         return goals.save(goal);
     }
 
+    /** The ending was shown, once. A missed goal's reason can come with it, or later from History. */
+    @Transactional
+    public Goal seeEnding(UUID id, UUID userId, Goal.MissReason reason) {
+        Goal goal = requireOwned(id, userId);
+        if (goal.getStatus() == GoalStatus.ACTIVE) {
+            throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT, "That goal is still running.");
+        }
+        goal.seeEnding(reason);
+        return goals.save(goal);
+    }
+
     @Transactional
     public Goal archive(UUID id, UUID userId) {
         Goal goal = requireOwned(id, userId);
@@ -465,6 +583,9 @@ public class GoalService {
         Goal goal = requireOwned(id, userId);
         if (goal.getStatus() == GoalStatus.COMPLETED) {
             points.reverseBySource(SOURCE_TYPE, goal.getId(), "Goal deleted");
+        }
+        if (goal.isYearGoal()) {
+            points.reverseBySource(CHECKPOINT_SOURCE, goal.getId(), "Goal deleted");
         }
         goals.delete(goal);
     }

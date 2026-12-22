@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { CreateGoalPayload, Goal, GoalStatus, UpdateGoalPayload } from './goal.types';
+import { CreateGoalPayload, Goal, GoalMissReason, GoalStatus, UpdateGoalPayload } from './goal.types';
 
 @Injectable({ providedIn: 'root' })
 export class GoalApi {
@@ -33,6 +33,11 @@ export class GoalApi {
   /** A custom goal's +/- buttons. */
   adjustProgress(id: string, delta: number): Observable<Goal> {
     return this.http.post<Goal>(`${this.base}/goals/${id}/progress`, { delta });
+  }
+
+  /** The full-screen ending was shown; a missed goal can say what got in the way. */
+  ending(id: string, missReason: GoalMissReason | null): Observable<Goal> {
+    return this.http.post<Goal>(`${this.base}/goals/${id}/ending`, { missReason });
   }
 
   reopen(id: string): Observable<Goal> {

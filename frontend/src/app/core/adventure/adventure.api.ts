@@ -10,6 +10,7 @@ import {
   BountyWeek,
   BucketItem,
   CampaignStatus,
+  ChapterDetail,
   Dare,
   EnvelopeResponse,
   MysteryCard,
@@ -78,6 +79,11 @@ export class AdventureApi {
 
   deleteDare(id: string): Observable<void> {
     return this.http.delete<void>(`${this.base}/dares/${id}`);
+  }
+
+  /** What a finished chapter of this season took. */
+  chapter(number: number): Observable<ChapterDetail> {
+    return this.http.get<ChapterDetail>(`${this.base}/campaign/chapters/${number}`);
   }
 
   nextSeason(): Observable<CampaignStatus> {

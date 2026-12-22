@@ -92,6 +92,33 @@ public class Goal {
     @Column(name = "nudged_on")
     private LocalDate nudgedOn;
 
+    /** Why this goal matters, in the user's own words; shown when they fall behind. */
+    @Column(name = "why", length = 200)
+    private String why;
+
+    /** The day it was finished, or the deadline it missed. */
+    @Column(name = "ended_on")
+    private LocalDate endedOn;
+
+    /** Whether the full-screen ending has been shown. */
+    @Column(name = "ending_seen", nullable = false)
+    private boolean endingSeen;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "miss_reason", length = 20)
+    private MissReason missReason;
+
+    /** One of the (up to three) goals for a whole year, with quarterly checkpoints. */
+    @Column(name = "year_goal", nullable = false)
+    private boolean yearGoal;
+
+    public enum MissReason {
+        TOO_BIG,
+        NO_TIME,
+        INJURY,
+        LOST_INTEREST
+    }
+
     public enum NutritionMetric {
         PROTEIN,
         CALORIES
@@ -162,14 +189,64 @@ public class Goal {
         }
     }
 
-    public void complete(Instant when) {
+    public void complete(Instant when, LocalDate day) {
         this.status = GoalStatus.COMPLETED;
         this.completedAt = when;
+        this.endedOn = day;
+    }
+
+    private void clearEnding() {
+        this.endedOn = null;
+        this.endingSeen = false;
+        this.missReason = null;
+    }
+
+    /** The ending was shown; a missed goal may say what got in the way. */
+    public void seeEnding(MissReason reason) {
+        this.endingSeen = true;
+        if (reason != null && status == GoalStatus.FAILED) {
+            this.missReason = reason;
+        }
+    }
+
+    /** Blank clears it. */
+    public void setWhy(String why) {
+        this.why = why == null || why.isBlank() ? null : why.trim();
+    }
+
+    public void markYearGoal() {
+        this.yearGoal = true;
+    }
+
+    /** A goal set ahead for next year counts nothing until its first day. */
+    public boolean notStarted(LocalDate today) {
+        return today.isBefore(startDate);
+    }
+
+    public String getWhy() {
+        return why;
+    }
+
+    public LocalDate getEndedOn() {
+        return endedOn;
+    }
+
+    public boolean isEndingSeen() {
+        return endingSeen;
+    }
+
+    public MissReason getMissReason() {
+        return missReason;
+    }
+
+    public boolean isYearGoal() {
+        return yearGoal;
     }
 
     public void reopen() {
         this.status = GoalStatus.ACTIVE;
         this.completedAt = null;
+        clearEnding();
     }
 
     public int getMissPenalty() {
@@ -182,6 +259,7 @@ public class Goal {
 
     public void fail() {
         this.status = GoalStatus.FAILED;
+        this.endedOn = endDate;
     }
 
     public void archive() {
@@ -196,6 +274,7 @@ public class Goal {
     public void extend(LocalDate newEndDate) {
         this.status = GoalStatus.ACTIVE;
         this.endDate = newEndDate;
+        clearEnding();
     }
 
     /** Sets what only some kinds have; called once, right after {@link #create}. */
@@ -223,7 +302,7 @@ public class Goal {
         return currentValue.compareTo(targetValue) >= 0;
     }
 
-    /** How far along, 0 to 1. A weight goal measures from where it started, either way. */
+    /** How far along, 0 to 1. Weight and lift goals measure from where they started. */
     public double progressFraction() {
         if (status == GoalStatus.COMPLETED || isComplete()) {
             return 1.0;
@@ -237,6 +316,9 @@ public class Goal {
         if (kind == GoalKind.BODY_METRIC && startValue != null) {
             double start = startValue.doubleValue();
             fraction = current <= 0 || target == start ? 0 : (current - start) / (target - start);
+        } else if (kind == GoalKind.EXERCISE_TARGET && startValue != null && startValue.compareTo(targetValue) < 0) {
+            double start = startValue.doubleValue();
+            fraction = (current - start) / (target - start);
         } else {
             fraction = current / target;
         }

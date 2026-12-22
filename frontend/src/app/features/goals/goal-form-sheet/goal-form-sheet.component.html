@@ -1,10 +1,16 @@
-<df-sheet [open]="open()" (openChange)="$event ? null : close()" [heading]="isEditing() ? 'Edit goal' : 'New goal'">
+<df-sheet [open]="open()" (openChange)="$event ? null : close()" [heading]="heading()">
   <div class="goal-form">
     <df-input label="Title" placeholder="e.g. Read on 20 days" [ngModel]="title()" (ngModelChange)="title.set($event)" />
     <!-- Kind, period and what the goal measures are fixed once it exists: changing them
          halfway through would mean the progress so far was measuring something else. -->
-    <df-select label="Kind" [options]="kindOptions" [disabled]="isEditing()" [ngModel]="kind()" (ngModelChange)="onKind($event)" />
-    <df-select label="Period" [options]="periodOptions" [disabled]="isEditing()" [ngModel]="periodType()" (ngModelChange)="periodType.set($event)" />
+    <df-select label="Kind" [options]="kindOptions()" [disabled]="isEditing()" [ngModel]="kind()" (ngModelChange)="onKind($event)" />
+    @if (year(); as y) {
+      <p class="goal-form__note">
+        1 January to 31 December {{ y }}, with a checkpoint every quarter. Missing one costs nothing.
+      </p>
+    } @else {
+      <df-select label="Period" [options]="periodOptions" [disabled]="isEditing()" [ngModel]="periodType()" (ngModelChange)="periodType.set($event)" />
+    }
 
     @if (periodType() === 'TARGET_DATE') {
       <df-input
@@ -35,13 +41,15 @@
     }
 
     @if (kind() === 'CUSTOM') {
-      <df-switch
-        label="Count towards a number"
-        hint="e.g. read 3 books. Add to it as you go; it completes itself at the number."
-        [disabled]="isEditing()"
-        [ngModel]="customCounted()"
-        (ngModelChange)="customCounted.set($event)"
-      />
+      @if (!year()) {
+        <df-switch
+          label="Count towards a number"
+          hint="e.g. read 3 books. Add to it as you go; it completes itself at the number."
+          [disabled]="isEditing()"
+          [ngModel]="customCounted()"
+          (ngModelChange)="customCounted.set($event)"
+        />
+      }
       @if (customCounted()) {
         <df-input
           label="What you're counting"
@@ -65,6 +73,14 @@
         (ngModelChange)="targetValue.set($event)"
       />
     }
+
+    <df-input
+      label="Why it matters (optional)"
+      placeholder="e.g. To play badminton without knee pain"
+      hint="Shown to you when you fall behind."
+      [ngModel]="why()"
+      (ngModelChange)="why.set($event)"
+    />
 
     <df-stepper-input label="Reward points" hint="A goal with a deadline that passes undone costs a small share of this (Settings → Point costs)." [min]="0" [max]="1000" [ngModel]="rewardPoints()" (ngModelChange)="rewardPoints.set($event)" />
 

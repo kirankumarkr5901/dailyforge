@@ -94,4 +94,19 @@ class PostgresQueriesTest {
         TreatMealService treats = new TreatMealService(jdbc, null, null, null);
         assertThat(treats.hits(user, day.minusDays(3), day.plusDays(3))).containsExactly(day);
     }
+
+    /** Goals round of 2026-12-22: marking a checkpoint twice must not abort the transaction. */
+    @Test
+    void aGoalCheckpointIsMarkedOnce() {
+        UUID user = user();
+        UUID goal = UUID.randomUUID();
+        Timestamp now = Timestamp.from(Instant.now());
+        jdbc.update("INSERT INTO goal (id, user_id, title, kind, period_type, start_date, status, year_goal, created_at, updated_at)"
+                + " VALUES (?, ?, 'Run', 'RUN_DISTANCE', 'YEAR', ?, 'ACTIVE', TRUE, ?, ?)",
+                goal, user, Date.valueOf(LocalDate.of(2027, 1, 1)), now, now);
+        String mark = "INSERT INTO goal_checkpoint (goal_id, quarter, reached_on) VALUES (?, 1, ?) ON CONFLICT DO NOTHING";
+        assertThat(jdbc.update(mark, goal, Date.valueOf(LocalDate.of(2027, 3, 1)))).isEqualTo(1);
+        assertThat(jdbc.update(mark, goal, Date.valueOf(LocalDate.of(2027, 3, 2)))).isZero();
+        assertThat(new com.dailyforge.goal.domain.GoalCheckpoints(jdbc).reached(goal)).containsEntry(1, LocalDate.of(2027, 3, 1));
+    }
 }

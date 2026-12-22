@@ -4,6 +4,7 @@ import com.dailyforge.adventure.domain.AdventureOverviewService;
 import com.dailyforge.adventure.domain.BountyService;
 import com.dailyforge.adventure.domain.BucketService;
 import com.dailyforge.adventure.domain.CampaignService;
+import com.dailyforge.adventure.domain.ChapterDetailService;
 import com.dailyforge.adventure.domain.DareService;
 import com.dailyforge.adventure.domain.MysteryFinisherService;
 import com.dailyforge.adventure.domain.PlannerService;
@@ -44,11 +45,12 @@ public class AdventureController {
     private final DareService dares;
     private final BountyService bounties;
     private final CampaignService campaign;
+    private final ChapterDetailService chapters;
     private final MysteryFinisherService mystery;
     private final CurrentUser currentUser;
 
     public AdventureController(AdventureOverviewService overview, PlannerService planner, BucketService bucket,
-                               DareService dares, BountyService bounties, CampaignService campaign,
+                               DareService dares, BountyService bounties, CampaignService campaign, ChapterDetailService chapters,
                                MysteryFinisherService mystery, CurrentUser currentUser) {
         this.overview = overview;
         this.planner = planner;
@@ -56,6 +58,7 @@ public class AdventureController {
         this.dares = dares;
         this.bounties = bounties;
         this.campaign = campaign;
+        this.chapters = chapters;
         this.mystery = mystery;
         this.currentUser = currentUser;
     }
@@ -131,6 +134,12 @@ public class AdventureController {
     @PostMapping("/bounties/{id}/reroll")
     public BountyService.Week rerollBounty(@PathVariable UUID id) {
         return bounties.reroll(currentUser.require(), id);
+    }
+
+    /** What a finished chapter of this season took. */
+    @GetMapping("/campaign/chapters/{number}")
+    public ChapterDetailService.Detail chapter(@PathVariable int number) {
+        return chapters.detail(currentUser.require(), number);
     }
 
     @PostMapping("/campaign/next-season")

@@ -38,7 +38,16 @@ export function goalProgressText(goal: Goal): string | null {
   if (goal.kind === 'HABIT_ADHERENCE') {
     return `${goalNumber(goal.currentValue)} / ${goalNumber(goal.targetValue)} day streak`;
   }
+  if (goal.kind === 'EXERCISE_TARGET' && goal.startValue != null && goal.startValue < goal.targetValue) {
+    const way = `from ${goalNumber(goal.startValue)} to ${goalNumber(goal.targetValue)} kg`;
+    return goal.currentValue > 0 ? `Now ${goalNumber(goal.currentValue)} kg · ${way}` : `F${way.slice(1)}`;
+  }
   return `${goalNumber(goal.currentValue)} / ${goalNumber(goal.targetValue)}${unit}`;
+}
+
+/** The user's own reason, but only when it helps: behind pace, or running out of days. */
+export function goalWhyText(goal: Goal): string | null {
+  return goal.why && (goalPaceText(goal)?.includes('behind') || isEndingShort(goal)) ? goal.why : null;
 }
 
 /**
@@ -71,7 +80,9 @@ export function goalToGo(goal: Goal): string | null {
   if (goal.targetValue == null || goal.reached || goal.progressFraction >= 1) {
     return null;
   }
-  const gap = Math.abs(goal.lowering ? goal.currentValue - goal.targetValue : goal.targetValue - goal.currentValue);
+  // A lift goal with nothing lifted yet still starts from its earlier best.
+  const from = goal.kind === 'EXERCISE_TARGET' && goal.currentValue <= 0 ? (goal.startValue ?? 0) : goal.currentValue;
+  const gap = Math.abs(goal.lowering ? from - goal.targetValue : goal.targetValue - from);
   const n = goalNumber(gap);
   switch (goal.kind) {
     case 'BODY_METRIC':
