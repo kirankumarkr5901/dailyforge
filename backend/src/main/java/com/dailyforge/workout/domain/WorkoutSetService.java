@@ -319,6 +319,12 @@ public class WorkoutSetService {
         return sets.findBestRecent(userId, exerciseId, since).stream().findFirst().map(this::toView).orElse(null);
     }
 
+    /** The heaviest weight lifted between two dates, inclusive; null when there is none. */
+    @Transactional(readOnly = true)
+    public BigDecimal heaviestKg(UUID userId, UUID exerciseId, LocalDate from, LocalDate to) {
+        return from.isAfter(to) ? null : sets.findHeaviest(userId, exerciseId, from, to);
+    }
+
     /** How many days between two dates, inclusive, had at least one set logged. */
     @Transactional(readOnly = true)
     public int trainingDayCount(UUID userId, LocalDate from, LocalDate to) {

@@ -30,6 +30,7 @@ public class PointCostsService {
             new Editable("GYM_SKIP", "points", "Paid skip", "pts", 0, 500),
             new Editable("GYM_SKIP", "freePerWeek", "Free rest swaps a week", "", 0, 7),
             new Editable("GOAL_MISSED", "percent", "Missed goal deadline", "% of payout", 0, 100),
+            new Editable("GOAL_CHECKPOINT", "points", "Year goal checkpoint", "pts", 0, 1000),
             new Editable("DARE_DONE", "points", "Weekend dare done", "pts", 0, 1000),
             new Editable("MYSTERY_FINISHER", "points", "Mystery finisher done", "pts", 0, 1000),
             new Editable("CAMPAIGN_CHAPTER", "points", "Campaign chapter", "pts", 0, 1000),

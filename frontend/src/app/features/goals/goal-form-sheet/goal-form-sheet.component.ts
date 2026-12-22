@@ -6,7 +6,8 @@ import { GoalApi } from '../../../core/goal/goal.api';
 import { Goal, GoalKind, GoalNutritionMetric, GoalPeriodType } from '../../../core/goal/goal.types';
 import { BodyApi } from '../../../core/body/body.api';
 import { HabitsApi } from '../../../core/habits/habits.api';
-import { LogicalDate } from '../../../core/time/logical-date';
+import { nextGoalTitle } from '../../../core/goal/goal-story';
+import { LogicalDate, plusDays } from '../../../core/time/logical-date';
 import { WorkoutsApi } from '../../../core/workouts/workouts.api';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfInputComponent } from '../../../shared/ui/df-input/df-input.component';
@@ -43,6 +44,14 @@ const PERIOD_OPTIONS: readonly DfSelectOption[] = [
   { value: 'TARGET_DATE', label: 'By a target date' },
 ];
 
+/** What a new goal starts from: the one that just ended, a suggested target, or a year goal. */
+export interface GoalPreset {
+  from?: Goal;
+  targetValue?: number | null;
+  /** Set for a year goal: it runs from 1 January to 31 December of this year. */
+  year?: number;
+}
+
 /** A new goal (spec §8.6) — the target fields shown depend on which kind is picked. */
 @Component({
   selector: 'df-goal-form-sheet',
@@ -67,10 +76,21 @@ export class GoalFormSheetComponent {
    */
   readonly editing = input<Goal | null>(null);
 
+  /** Fills a new goal in ahead; ignored when editing. */
+  readonly preset = input<GoalPreset | null>(null);
+
   readonly closed = output<void>();
   readonly saved = output<Goal>();
 
-  protected readonly kindOptions = KIND_OPTIONS;
+  protected readonly year = computed(() => (this.editing() ? null : (this.preset()?.year ?? null)));
+  /** A year goal is checked every quarter, so it needs something to count. */
+  protected readonly kindOptions = computed(() =>
+    this.year() ? KIND_OPTIONS.filter((k) => k.value !== 'HABIT_ADHERENCE') : KIND_OPTIONS,
+  );
+  protected readonly heading = computed(() =>
+    this.isEditing() ? 'Edit goal' : this.year() ? `New ${this.year()} goal` : 'New goal',
+  );
+  private readonly startDate = computed(() => (this.year() ? `${this.year()}-01-01` : this.date()));
   protected readonly periodOptions = PERIOD_OPTIONS;
   protected readonly nutritionOptions = NUTRITION_OPTIONS;
 
@@ -86,6 +106,7 @@ export class GoalFormSheetComponent {
   /** A custom goal that counts towards a number, rather than a plain "Mark complete". */
   protected readonly customCounted = signal(false);
   protected readonly unit = signal('');
+  protected readonly why = signal('');
   /** The latest logged weight: a weight goal below it is a loss. Null until loaded, or none logged. */
   protected readonly currentWeight = signal<number | null>(null);
   protected readonly saving = signal(false);
@@ -102,7 +123,7 @@ export class GoalFormSheetComponent {
 
   /** The goal's length in days, for a day-count target; null when the end is not known yet. */
   private readonly periodDays = computed(() => {
-    const start = this.editing()?.startDate ?? this.date();
+    const start = this.editing()?.startDate ?? this.startDate();
     if (!start) return null;
     const [y, m, d] = start.split('-').map(Number);
     const from = Date.UTC(y, m - 1, d);
@@ -127,7 +148,7 @@ export class GoalFormSheetComponent {
   });
 
   protected readonly maxTarget = computed(() =>
-    DAY_COUNT_KINDS.includes(this.kind()) ? (this.periodDays() ?? 366) : this.kind() === 'CUSTOM' ? 10_000 : 1000,
+    DAY_COUNT_KINDS.includes(this.kind()) ? (this.periodDays() ?? 366) : this.kind() === 'CUSTOM' || this.kind() === 'RUN_DISTANCE' ? 10_000 : 1000,
   );
 
   /** The weight it starts from: the goal's own when editing, else the latest logged. */
@@ -200,10 +221,48 @@ export class GoalFormSheetComponent {
         this.nutritionMetric.set(goal.nutritionMetric ?? 'PROTEIN');
         this.customCounted.set(goal.kind === 'CUSTOM' && goal.targetValue != null);
         this.unit.set(goal.unit ?? '');
+        this.why.set(goal.why ?? '');
+      } else {
+        this.applyPreset(this.preset());
       }
       void this.loadOptions();
       void this.loadWeight();
     });
+  }
+
+  private applyPreset(preset: GoalPreset | null): void {
+    if (preset?.year) {
+      this.kind.set('RUN_DISTANCE');
+      this.periodType.set('YEAR');
+      this.customCounted.set(true);
+      this.rewardPoints.set(500);
+      this.targetValue.set(100);
+    }
+    const from = preset?.from;
+    if (!from) {
+      return;
+    }
+    this.title.set(nextGoalTitle(from, preset.targetValue ?? null));
+    this.kind.set(from.kind);
+    this.rewardPoints.set(from.rewardPoints);
+    this.habitId.set(from.habitId ?? '');
+    this.exerciseId.set(from.exerciseId ?? '');
+    this.nutritionMetric.set(from.nutritionMetric ?? 'PROTEIN');
+    this.customCounted.set(from.targetValue != null);
+    this.unit.set(from.unit ?? '');
+    this.why.set(from.why ?? '');
+    if (from.targetValue != null) {
+      this.targetValue.set(preset.targetValue ?? from.targetValue);
+    }
+    if (!preset.year) {
+      this.periodType.set(from.periodType);
+      const today = this.date();
+      if (from.periodType === 'TARGET_DATE' && from.endDate && today) {
+        // As long as the last one had, from today.
+        const length = Math.round((Date.parse(from.endDate) - Date.parse(from.startDate)) / 86_400_000);
+        this.targetDate.set(plusDays(today, length));
+      }
+    }
   }
 
   /**
@@ -246,7 +305,7 @@ export class GoalFormSheetComponent {
     try {
       const summary = await firstValueFrom(this.bodyApi.summary());
       this.currentWeight.set(summary.currentWeightKg);
-      if (!this.editing() && summary.currentWeightKg != null && this.kind() === 'BODY_METRIC') {
+      if (!this.editing() && this.preset()?.targetValue == null && summary.currentWeightKg != null && this.kind() === 'BODY_METRIC') {
         this.targetValue.set(Math.round(summary.currentWeightKg));
       }
     } catch {
@@ -269,12 +328,13 @@ export class GoalFormSheetComponent {
               targetDate: this.periodType() === 'TARGET_DATE' ? this.targetDate() : undefined,
               rewardPoints: this.rewardPoints(),
               targetValue: this.showsTarget() ? this.targetValue() : undefined,
+              why: this.why().trim().slice(0, 200),
             })
           : this.api.create({
               title: this.title().trim(),
               kind: this.kind(),
               periodType: this.periodType(),
-              startDate: this.date()!,
+              startDate: this.startDate()!,
               targetDate: this.periodType() === 'TARGET_DATE' ? this.targetDate() : undefined,
               rewardPoints: this.rewardPoints(),
               habitId: this.kind() === 'HABIT_ADHERENCE' ? this.habitId() : undefined,
@@ -282,6 +342,8 @@ export class GoalFormSheetComponent {
               targetValue: this.showsTarget() ? this.targetValue() : undefined,
               unit: this.kind() === 'CUSTOM' && this.customCounted() && this.unit().trim() ? this.unit().trim() : undefined,
               nutritionMetric: this.kind() === 'NUTRITION_DAYS' ? this.nutritionMetric() : undefined,
+              why: this.why().trim().slice(0, 200) || undefined,
+              yearGoal: this.year() ? true : undefined,
             }),
       );
       this.saved.emit(goal);
@@ -308,6 +370,7 @@ export class GoalFormSheetComponent {
     this.nutritionMetric.set('PROTEIN');
     this.customCounted.set(false);
     this.unit.set('');
+    this.why.set('');
     this.error.set(null);
   }
 

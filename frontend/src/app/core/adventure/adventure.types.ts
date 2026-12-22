@@ -72,6 +72,16 @@ export interface CampaignChapter {
   current: boolean;
 }
 
+/** What a finished chapter took: its days, and what was logged on them. */
+export interface ChapterDetail {
+  number: number;
+  from: LogicalDate;
+  to: LogicalDate;
+  days: number;
+  summary: string;
+  lines: { date: LogicalDate; text: string }[];
+}
+
 export interface CampaignStatus {
   season: number;
   startedOn: LogicalDate;

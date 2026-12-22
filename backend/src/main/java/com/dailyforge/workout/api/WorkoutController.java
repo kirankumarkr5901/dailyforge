@@ -47,7 +47,6 @@ public class WorkoutController {
     private final WorkoutCompletionService completionService;
     private final com.dailyforge.workout.domain.WeeklyVolumeService weeklyVolume;
     private final com.dailyforge.workout.domain.DeloadService deload;
-    private final com.dailyforge.workout.domain.WorkoutCoachService coach;
     private final com.dailyforge.workout.domain.MuscleTargetService muscleTargets;
     private final com.dailyforge.points.domain.PointsService points;
     private final com.dailyforge.points.domain.PointsRuleConfigService ruleConfigs;
@@ -62,7 +61,6 @@ public class WorkoutController {
             WorkoutCompletionService completionService,
             com.dailyforge.workout.domain.WeeklyVolumeService weeklyVolume,
             com.dailyforge.workout.domain.DeloadService deload,
-            com.dailyforge.workout.domain.WorkoutCoachService coach,
             com.dailyforge.workout.domain.MuscleTargetService muscleTargets,
             com.dailyforge.points.domain.PointsService points,
             com.dailyforge.points.domain.PointsRuleConfigService ruleConfigs,
@@ -80,16 +78,6 @@ public class WorkoutController {
         this.completionService = completionService;
         this.weeklyVolume = weeklyVolume;
         this.deload = deload;
-        this.coach = coach;
-    }
-
-    /** The AI coach for a plan day: a pre-workout note, plateau/deload/swap alerts, muscle gaps. */
-    @GetMapping("/coach")
-    public com.dailyforge.workout.domain.WorkoutCoachService.Coaching coach(
-            @RequestParam UUID planId, @RequestParam int dayIndex, @RequestParam(required = false) LocalDate date) {
-        UUID userId = currentUser.require();
-        LocalDate resolved = date != null ? date : identity.today(userId);
-        return coach.coach(userId, planId, dayIndex, resolved);
     }
 
     /**

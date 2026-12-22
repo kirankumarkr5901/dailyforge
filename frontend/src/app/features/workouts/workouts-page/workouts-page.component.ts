@@ -11,7 +11,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { LucideAngularModule, Plus, Settings2, Target, TimerReset } from 'lucide-angular';
-import { WorkoutCoachComponent } from '../workout-coach/workout-coach.component';
 import { muscleLabel } from '../muscle-groups';
 import { ExerciseMeasure } from '../../../core/workouts/measure';
 import { AiStatusService } from '../../../core/ai/ai-status.service';
@@ -99,7 +98,6 @@ import { WorkoutDayStore } from './workout-day.store';
     GymWeekComponent,
     MysteryCardComponent,
     RouletteCardComponent,
-    WorkoutCoachComponent,
     FormsModule,
     LucideAngularModule,
     DayDetailSheetComponent,

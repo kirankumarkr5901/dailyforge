@@ -51,6 +51,14 @@ public interface WorkoutSetRepository extends JpaRepository<WorkoutSet, UUID> {
     List<WorkoutSet> findBestRecent(
             @Param("userId") UUID userId, @Param("exerciseId") UUID exerciseId, @Param("since") LocalDate since);
 
+    /** The heaviest set weight between two dates, inclusive; null when there is none. */
+    @Query(
+            "select max(s.totalWeightKg) from WorkoutSet s, WorkoutSession sess "
+                    + "where sess.id = s.sessionId and sess.userId = :userId and s.exerciseId = :exerciseId "
+                    + "and s.deletedAt is null and sess.occurredOn between :from and :to")
+    java.math.BigDecimal findHeaviest(
+            @Param("userId") UUID userId, @Param("exerciseId") UUID exerciseId, @Param("from") LocalDate from, @Param("to") LocalDate to);
+
     @Query(
             "select s from WorkoutSet s, WorkoutSession sess "
                     + "where sess.id = s.sessionId and sess.userId = :userId and s.exerciseId = :exerciseId "

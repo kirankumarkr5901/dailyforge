@@ -1,19 +1,12 @@
 <div class="goals-page__header">
   <h1 class="goals-page__title">Goals</h1>
 
-  @if (session.isAuthenticated() && (session.editingEnabled() || ai.enabled())) {
+  @if (session.isAuthenticated() && session.editingEnabled()) {
     <span class="goals-page__header-actions">
-      @if (ai.enabled()) {
-        <button dfButton type="button" variant="secondary" (click)="plannerOpen.set(true)">
-          Plan with AI
-        </button>
-      }
-      @if (session.editingEnabled()) {
-        <button dfButton type="button" variant="primary" (click)="openForm()">
-          <lucide-icon [img]="plusIcon" [size]="16" aria-hidden="true" />
-          New goal
-        </button>
-      }
+      <button dfButton type="button" variant="primary" (click)="openForm()">
+        <lucide-icon [img]="plusIcon" [size]="16" aria-hidden="true" />
+        New goal
+      </button>
     </span>
   }
 </div>
@@ -40,6 +33,20 @@
     <df-editing-note what="add, edit or remove goals" />
   }
 
+  @if (yearOffer(); as offer) {
+    <div class="goals-page__year">
+      <span>
+        <strong>{{ offer.year }} goals</strong>
+        <span class="goals-page__year-count">{{ offer.set }} of 3 set</span>
+      </span>
+      @if (session.editingEnabled()) {
+        <button dfButton type="button" variant="secondary" (click)="openForm({ year: offer.year })">
+          Set one
+        </button>
+      }
+    </div>
+  }
+
   @if (goals().length === 0) {
     <df-empty-state
       [icon]="awardIcon"
@@ -56,7 +63,12 @@
         @for (goal of activeGoals(); track goal.id) {
           <df-card>
             <div class="goals-page__goal-header">
-              <h3 class="goals-page__goal-title">{{ goal.title }}</h3>
+              <h3 class="goals-page__goal-title">
+                {{ goal.title }}
+                @if (goal.yearGoal) {
+                  <span class="goals-page__year-tag">{{ goal.startDate.slice(0, 4) }}</span>
+                }
+              </h3>
               <span class="goals-page__goal-header-side">
                 <span class="goals-page__goal-reward">+{{ goal.rewardPoints }} pts</span>
                 @if (goal.missPenalty > 0 && goal.status === 'ACTIVE') {
@@ -112,7 +124,9 @@
                 ></div>
               </div>
               <p class="goals-page__progress-label">
-                <span>{{ progressText(goal) }}</span>
+                <span>{{
+                  goal.started ? progressText(goal) : 'Starts ' + formatDate(goal.startDate)
+                }}</span>
                 @if (paceText(goal); as pace) {
                   <span
                     class="goals-page__pace"
@@ -124,6 +138,35 @@
             }
             @if (endingText(goal); as ending) {
               <p class="goals-page__ending">{{ ending }}</p>
+            }
+
+            @if (whyText(goal); as why) {
+              <p class="goals-page__why">Your why: {{ why }}</p>
+            }
+            @if (goal.checkpoints.length > 0) {
+              <df-disclosure
+                class="goals-page__checkpoints"
+                heading="Checkpoints"
+                [summary]="nextCheckpoint(goal)"
+              >
+                <ol class="goals-page__checkpoint-list">
+                  @for (c of goal.checkpoints; track c.quarter) {
+                    <li
+                      class="goals-page__checkpoint"
+                      [class.goals-page__checkpoint--reached]="c.reachedOn"
+                    >
+                      <span>{{ amount(goal, c.target) }} by {{ formatDate(c.dueOn) }}</span>
+                      <span>{{
+                        c.reachedOn
+                          ? 'Reached ' + formatDate(c.reachedOn)
+                          : c.missed
+                            ? 'Missed'
+                            : ''
+                      }}</span>
+                    </li>
+                  }
+                </ol>
+              </df-disclosure>
             }
 
             <div class="goals-page__goal-actions">
@@ -139,28 +182,30 @@
                   {{ goal.reached ? 'Claim' : 'Keep the streak going' }}
                 </button>
               } @else if (goal.kind === 'CUSTOM' && goal.targetValue != null) {
-                @if (session.editingEnabled()) {
-                  <button
-                    dfIconButton
-                    type="button"
-                    [label]="'One less for ' + goal.title"
-                    variant="outline"
-                    [icon]="minusIcon"
-                    [size]="18"
-                    [disabled]="goal.currentValue <= 0 || counting() === goal.id"
-                    (click)="count(goal, -1)"
-                  ></button>
-                  <button
-                    dfButton
-                    type="button"
-                    variant="secondary"
-                    [fullWidth]="true"
-                    [disabled]="counting() === goal.id"
-                    (click)="count(goal, 1)"
-                  >
-                    <lucide-icon [img]="plusIcon" [size]="16" aria-hidden="true" />
-                    Add one
-                  </button>
+                @if (goal.started) {
+                  <div class="goals-page__count">
+                    <button
+                      dfIconButton
+                      type="button"
+                      [label]="'One less for ' + goal.title"
+                      variant="outline"
+                      [icon]="minusIcon"
+                      [size]="18"
+                      [disabled]="goal.currentValue <= 0 || counting() === goal.id"
+                      (click)="count(goal, -1)"
+                    ></button>
+                    <button
+                      dfButton
+                      type="button"
+                      variant="secondary"
+                      [fullWidth]="true"
+                      [disabled]="counting() === goal.id"
+                      (click)="count(goal, 1)"
+                    >
+                      <lucide-icon [img]="plusIcon" [size]="16" aria-hidden="true" />
+                      Add one
+                    </button>
+                  </div>
                 }
               } @else if (goal.kind === 'CUSTOM') {
                 <button
@@ -179,13 +224,6 @@
                 </button>
               }
             </div>
-            @if (planFor(goal.id); as plan) {
-              <df-goal-milestones
-                [plan]="plan"
-                [today]="todayDate()"
-                (changed)="goalPlans.set($event)"
-              />
-            }
           </df-card>
         }
       </div>
@@ -210,6 +248,9 @@
               </div>
 
               <div class="goals-page__goal-actions">
+                <button dfButton type="button" variant="ghost" (click)="openedStory.set(goal)">
+                  See how it went
+                </button>
                 @if (goal.status === 'COMPLETED') {
                   <button dfButton type="button" variant="ghost" (click)="reopen(goal)">
                     Reopen
@@ -264,17 +305,17 @@
   </df-disclosure>
 }
 
-<df-goal-planner-sheet
-  [open]="plannerOpen()"
-  [today]="todayDate()"
-  (closed)="plannerOpen.set(false)"
-  (created)="onPlanned()"
+<df-goal-story
+  [goal]="story()"
+  [canSet]="session.editingEnabled()"
+  (ended)="onStoryEnded($event)"
 />
 
 <df-goal-form-sheet
   [open]="formOpen()"
   [date]="todayDate()"
   [editing]="editingGoal()"
+  [preset]="preset()"
   (closed)="closeForm()"
   (saved)="onSaved()"
 />

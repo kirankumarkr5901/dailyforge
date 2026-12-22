@@ -236,7 +236,7 @@ class GoalServiceTest {
         setToday(TODAY);
         UUID user = TestUsers.create(users, settings);
         Goal goal = goalService.create(user, "Read 3 books", null, GoalKind.CUSTOM, GoalPeriodType.MONTH, TODAY, null, 30, null, null,
-                new BigDecimal("3"), "books", null);
+                new BigDecimal("3"), "books", null, GoalService.Extras.NONE);
         assertThat(goal.getUnit()).isEqualTo("books");
 
         goalService.adjustProgress(goal.getId(), user, BigDecimal.ONE);
