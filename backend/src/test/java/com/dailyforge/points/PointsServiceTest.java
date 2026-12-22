@@ -232,26 +232,23 @@ class PointsServiceTest {
     }
 
     @Test
-    void awardingUpToTheDailyCapSucceedsButCrossingItIsRefused() {
+    void awardsPastTheDailyCapPayOnlyWhatIsLeftAndNeverFail() {
         UUID user = TestUsers.create(users, settings);
         LocalDate today = LocalDate.of(2026, 3, 12);
 
-        // WORKOUT is capped at 500/day (V2 seed). Reach exactly the cap first.
-        points.award(
-                new AwardCommand(
-                        user, today, PointsCategory.WORKOUT, "WORKOUT_SET", 500,
-                        "WORKOUT_SET", UUID.randomUUID(), "sets", "cap-fill"));
+        // WORKOUT is capped at 500/day (V2 seed).
+        points.award(new AwardCommand(user, today, PointsCategory.WORKOUT, "WORKOUT_SET", 450,
+                "WORKOUT_SET", UUID.randomUUID(), "sets", "cap-fill"));
+        var crossing = new AwardCommand(user, today, PointsCategory.WORKOUT, "WORKOUT_SET", 80,
+                "WORKOUT_SET", UUID.randomUUID(), "one more", "cap-cross");
+        assertThat(points.award(crossing).delta()).isEqualTo(50);
+        // A retry of the short-paid award is a replay, not a conflict.
+        assertThat(points.award(crossing).delta()).isEqualTo(50);
 
-        assertThatThrownBy(
-                        () ->
-                                points.award(
-                                        new AwardCommand(
-                                                user, today, PointsCategory.WORKOUT, "WORKOUT_SET", 1,
-                                                "WORKOUT_SET", UUID.randomUUID(), "one more", "cap-break")))
-                .isInstanceOf(ApiException.class)
-                .satisfies(e -> assertThat(((ApiException) e).getCode().name()).isEqualTo("DAILY_CAP_REACHED"));
-
-        // The rejected attempt must not have partially applied.
+        var over = points.award(new AwardCommand(user, today, PointsCategory.WORKOUT, "WORKOUT_SET", 10,
+                "WORKOUT_SET", UUID.randomUUID(), "over", "cap-over"));
+        assertThat(over.delta()).isZero();
+        assertThat(over.newTotal()).isEqualTo(500);
         assertThat(entries.sumAmountByCategoryOnDate(user, PointsCategory.WORKOUT, today)).isEqualTo(500);
     }
 

@@ -64,6 +64,40 @@ class RunReconciliationIntegrationTest {
     }
 
     @Test
+    void aVeryLongRunIsSavedAndPaysUpToTheDaysCeiling() {
+        setToday(DAY1);
+        UUID user = TestUsers.create(users, settings);
+        var write = runService.log(user, DAY1, 40_000, 14_400, null, null, null);
+        assertThat(entries.sumAmountForUser(user)).isEqualTo(400);
+
+        // Saving it again unchanged settles nothing anew: no undo-and-redo in the ledger.
+        long rows = entries.count();
+        runService.update(user, write.run().getId(), 40_000, 14_400, null, null, null);
+        assertThat(entries.count()).isEqualTo(rows);
+
+        // A second run that day is saved too, for nothing more.
+        runService.log(user, DAY1, 5_000, 1_800, RunType.EASY, null, null);
+        assertThat(entries.sumAmountForUser(user)).isEqualTo(400);
+
+        // Corrected to 12 km (220), there is room again, so the second run gets its 50.
+        runService.update(user, write.run().getId(), 12_000, 3_600, null, null, null);
+        assertThat(entries.sumAmountForUser(user)).isEqualTo(220 + 50);
+    }
+
+    @Test
+    void deletingARunThatFilledTheDayPaysTheOtherRunInFull() {
+        setToday(DAY1);
+        UUID user = TestUsers.create(users, settings);
+        var longest = runService.log(user, DAY1, 30_000, 10_800, null, null, null);
+        runService.log(user, DAY1, 12_000, 3_600, null, null, null);
+        assertThat(entries.sumAmountForUser(user)).isEqualTo(400);
+
+        runService.delete(user, longest.run().getId());
+
+        assertThat(entries.sumAmountForUser(user)).isEqualTo(220);
+    }
+
+    @Test
     void aSecondTenKPlusRunEarnsTheMilestoneButNotTheFirstEverBonusAgain() {
         setToday(DAY1);
         UUID user = TestUsers.create(users, settings);
