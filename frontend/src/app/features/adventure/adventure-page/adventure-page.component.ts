@@ -12,8 +12,10 @@ import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
 import { DfEmptyStateComponent } from '../../../shared/ui/df-empty-state/df-empty-state.component';
 import { DfSkeletonComponent } from '../../../shared/ui/df-skeleton/df-skeleton.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
+import { BountiesSectionComponent } from '../bounties-section/bounties-section.component';
 import { BucketSectionComponent } from '../bucket-section/bucket-section.component';
 import { CampaignSectionComponent } from '../campaign-section/campaign-section.component';
+import { ComebackCardComponent } from '../comeback-card/comeback-card.component';
 import { DareCardComponent } from '../dare-card/dare-card.component';
 import { EventsSectionComponent } from '../events-section/events-section.component';
 import { PlannerSectionComponent } from '../planner-section/planner-section.component';
@@ -26,6 +28,8 @@ import { PlannerSectionComponent } from '../planner-section/planner-section.comp
 @Component({
   selector: 'df-adventure-page',
   imports: [
+    BountiesSectionComponent,
+    ComebackCardComponent,
     LucideAngularModule,
     DfButtonComponent,
     DfCardComponent,
@@ -53,9 +57,13 @@ import { PlannerSectionComponent } from '../planner-section/planner-section.comp
         <button dfButton type="button" variant="primary" (click)="authSheet.open('manual')">Sign in</button>
       </df-empty-state>
     } @else if (data(); as d) {
+      @if (d.comeback; as q) {
+        <df-comeback-card [quest]="q" />
+      }
       <div class="adventure__grid">
         <div class="adventure__col">
           <df-dare-card [dare]="d.dare" [own]="d.ownDares" (changed)="load()" />
+          <df-bounties-section [week]="d.bounties" (changed)="load()" />
           <df-planner-section [adventures]="d.adventures" [today]="d.today" (changed)="load()" />
         </div>
         <div class="adventure__col">

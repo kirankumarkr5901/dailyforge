@@ -116,6 +116,48 @@ export interface EventStatus {
   points: number;
 }
 
+export type BountyMetric =
+  | 'WORKOUTS' | 'VOLUME_KG' | 'RUN_KM' | 'MOBILITY' | 'STEPS'
+  | 'PROTEIN_DAYS' | 'HABIT_TICKS' | 'JOURNAL_DAYS' | 'SKILL_DAYS';
+
+export interface Bounty {
+  id: string;
+  slot: number;
+  metric: BountyMetric;
+  label: string;
+  unit: string;
+  target: number;
+  progress: number;
+  done: boolean;
+}
+
+export interface BountyWeek {
+  weekStart: LogicalDate;
+  weekEnd: LogicalDate;
+  bounties: Bounty[];
+  rerollUsed: boolean;
+  pointsEach: number;
+  pointsAll: number;
+  allDone: boolean;
+}
+
+export type ComebackStepState = 'DONE' | 'TODAY' | 'UPCOMING' | 'MISSED';
+
+export interface ComebackStep {
+  day: number;
+  on: LogicalDate;
+  ask: string;
+  state: ComebackStepState;
+}
+
+export interface ComebackQuest {
+  id: string;
+  startedOn: LogicalDate;
+  status: 'ACTIVE' | 'DONE' | 'LAPSED';
+  steps: ComebackStep[];
+  points: number;
+}
+
 export interface AdventureOverview {
   today: LogicalDate;
   adventures: Adventure[];
@@ -123,6 +165,8 @@ export interface AdventureOverview {
   dare: Dare;
   ownDares: OwnDare[];
   campaign: CampaignStatus;
+  bounties: BountyWeek;
+  comeback: ComebackQuest | null;
   events: EventStatus;
 }
 
@@ -135,6 +179,7 @@ export interface OverviewResponse {
 export interface AdventureHomeCard {
   dare: Dare;
   next: Adventure | null;
+  comeback: ComebackQuest | null;
 }
 
 export interface Finisher {

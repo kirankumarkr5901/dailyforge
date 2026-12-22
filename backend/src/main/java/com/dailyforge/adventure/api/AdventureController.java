@@ -1,6 +1,7 @@
 package com.dailyforge.adventure.api;
 
 import com.dailyforge.adventure.domain.AdventureOverviewService;
+import com.dailyforge.adventure.domain.BountyService;
 import com.dailyforge.adventure.domain.BucketService;
 import com.dailyforge.adventure.domain.CampaignService;
 import com.dailyforge.adventure.domain.DareService;
@@ -41,17 +42,19 @@ public class AdventureController {
     private final PlannerService planner;
     private final BucketService bucket;
     private final DareService dares;
+    private final BountyService bounties;
     private final CampaignService campaign;
     private final MysteryFinisherService mystery;
     private final CurrentUser currentUser;
 
     public AdventureController(AdventureOverviewService overview, PlannerService planner, BucketService bucket,
-                               DareService dares, CampaignService campaign,
+                               DareService dares, BountyService bounties, CampaignService campaign,
                                MysteryFinisherService mystery, CurrentUser currentUser) {
         this.overview = overview;
         this.planner = planner;
         this.bucket = bucket;
         this.dares = dares;
+        this.bounties = bounties;
         this.campaign = campaign;
         this.mystery = mystery;
         this.currentUser = currentUser;
@@ -122,6 +125,12 @@ public class AdventureController {
     @DeleteMapping("/dares/{id}")
     public void deleteDare(@PathVariable UUID id) {
         dares.deleteOwn(currentUser.require(), id);
+    }
+
+    /** Swaps one bounty that isn't done yet for another kind; once a week. */
+    @PostMapping("/bounties/{id}/reroll")
+    public BountyService.Week rerollBounty(@PathVariable UUID id) {
+        return bounties.reroll(currentUser.require(), id);
     }
 
     @PostMapping("/campaign/next-season")

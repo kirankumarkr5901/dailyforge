@@ -18,27 +18,33 @@ public class AdventureOverviewService {
             DareService.Dare dare,
             List<DareService.Own> ownDares,
             CampaignService.Status campaign,
+            BountyService.Week bounties,
+            ComebackService.Quest comeback,
             EventService.Status events) {}
 
     public record Settled(Overview overview, PointsResult paid) {}
 
-    public record HomeCard(DareService.Dare dare, PlannerService.Adventure next) {}
+    public record HomeCard(DareService.Dare dare, PlannerService.Adventure next, ComebackService.Quest comeback) {}
 
     private final PlannerService planner;
     private final BucketService bucket;
     private final DareService dares;
     private final CampaignService campaign;
     private final EventService events;
+    private final BountyService bounties;
+    private final ComebackService comeback;
     private final AdventureSupport support;
 
     public AdventureOverviewService(PlannerService planner, BucketService bucket, DareService dares,
-                                    CampaignService campaign, EventService events,
+                                    CampaignService campaign, EventService events, BountyService bounties, ComebackService comeback,
                                     AdventureSupport support) {
         this.planner = planner;
         this.bucket = bucket;
         this.dares = dares;
         this.campaign = campaign;
         this.events = events;
+        this.bounties = bounties;
+        this.comeback = comeback;
         this.support = support;
     }
 
@@ -47,14 +53,18 @@ public class AdventureOverviewService {
         LocalDate today = support.today(userId);
         PointsResult paid = AdventureSupport.combine(userId, List.of(
                 campaign.settle(userId, today),
-                events.settle(userId, today)), support);
+                events.settle(userId, today),
+                bounties.settle(userId, today),
+                comeback.settle(userId, today)), support);
         Overview o = new Overview(today, planner.list(userId), bucket.list(userId), dares.current(userId), dares.own(userId),
-                campaign.status(userId), events.status(userId));
+                campaign.status(userId), bounties.week(userId, today), comeback.current(userId, today), events.status(userId));
         return new Settled(o, paid);
     }
 
     @Transactional
     public HomeCard home(UUID userId) {
-        return new HomeCard(dares.current(userId), planner.next(userId));
+        LocalDate today = support.today(userId);
+        comeback.settle(userId, today);
+        return new HomeCard(dares.current(userId), planner.next(userId), comeback.current(userId, today));
     }
 }
