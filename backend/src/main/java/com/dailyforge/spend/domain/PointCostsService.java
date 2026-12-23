@@ -26,9 +26,6 @@ public class PointCostsService {
     private record Editable(String ruleCode, String field, String label, String unit, int min, int max) {}
 
     private static final List<Editable> EDITABLE = List.of(
-            new Editable("GYM_MISSED", "points", "Missed gym day", "pts", 0, 500),
-            new Editable("GYM_SKIP", "points", "Paid skip", "pts", 0, 500),
-            new Editable("GYM_SKIP", "freePerWeek", "Free rest swaps a week", "", 0, 7),
             new Editable("GOAL_MISSED", "percent", "Missed goal deadline", "% of payout", 0, 100),
             new Editable("GOAL_CHECKPOINT", "points", "Year goal checkpoint", "pts", 0, 1000),
             new Editable("DARE_DONE", "points", "Weekend dare done", "pts", 0, 1000),

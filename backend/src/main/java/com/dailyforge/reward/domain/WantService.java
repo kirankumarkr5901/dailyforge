@@ -3,7 +3,10 @@ package com.dailyforge.reward.domain;
 import com.dailyforge.common.error.ApiException;
 import com.dailyforge.common.error.ErrorCode;
 import com.dailyforge.identity.domain.IdentityService;
+import com.dailyforge.points.domain.AwardCommand;
+import com.dailyforge.points.domain.PointsCategory;
 import com.dailyforge.points.domain.PointsRuleConfigService;
+import com.dailyforge.points.domain.PointsService;
 import com.dailyforge.reward.repo.RewardRepository;
 import java.sql.Date;
 import java.sql.Timestamp;
@@ -32,24 +35,28 @@ public class WantService {
 
     static final int MAX_PRICE = 10_000_000;
     private static final int MAX_POINTS = 100_000;
+    private static final String EARLY_SOURCE = "WANT_EARLY";
 
-    /** {@code ready}: its wait is over and it has no answer yet. {@code points}: the suggested reward price. */
+    /** {@code ready}: its wait is over and it has no answer yet. {@code points}: the
+     * suggested reward price, and what buying it early costs. {@code charged}: what buying it early took. */
     public record Want(UUID id, String name, int price, LocalDate addedOn, LocalDate askOn, int daysLeft, boolean ready,
-                       Status status, LocalDate decidedOn, int points) {}
+                       Status status, LocalDate decidedOn, int points, int charged) {}
 
     /** {@code decided}: newest first. {@code notSpent}: rupees of everything let go. */
     public record WantList(List<Want> waiting, List<Want> decided, long notSpent) {}
 
-    private record Row(UUID id, String name, int price, LocalDate addedOn, LocalDate askOn, Status status, LocalDate decidedOn) {}
+    private record Row(UUID id, String name, int price, LocalDate addedOn, LocalDate askOn, Status status, LocalDate decidedOn, int charged) {}
 
     private final JdbcTemplate jdbc;
     private final IdentityService identity;
     private final PointsRuleConfigService rules;
     private final RewardService rewards;
     private final RewardRepository rewardRepository;
+    private final PointsService pointsService;
 
     public WantService(JdbcTemplate jdbc, IdentityService identity, PointsRuleConfigService rules, RewardService rewards,
-                       RewardRepository rewardRepository) {
+                       RewardRepository rewardRepository, PointsService pointsService) {
+        this.pointsService = pointsService;
         this.jdbc = jdbc;
         this.identity = identity;
         this.rules = rules;
@@ -97,7 +104,8 @@ public class WantService {
 
     /**
      * Letting go of it, or owning up to buying it, is possible any time. Waiting again and
-     * earning it are answers to the question, so they need the wait to be over.
+     * earning it are answers to the question, so they need the wait to be over. Buying it before
+     * then costs what earning it would have (owner decision 2026-12-23), or whatever is left.
      *
      * @param points what the reward should cost; null takes the suggested price
      */
@@ -126,6 +134,9 @@ public class WantService {
                 status.name(), Date.valueOf(today), id) == 0) {
             throw alreadyDecided();
         }
+        if (choice == Choice.BOUGHT && want.askOn().isAfter(today)) {
+            chargeEarly(userId, want, today);
+        }
         if (choice == Choice.EARN) {
             int cost = points != null ? points
                     : pointsFor(want.price(), rules.get("WANT_RATE", userId).getInt("rupeesPerPoint"));
@@ -139,13 +150,26 @@ public class WantService {
         return list(userId);
     }
 
-    /** Undoes "don't want it" or "bought it". A want that became a reward is managed there. */
+    private void chargeEarly(UUID userId, Row want, LocalDate today) {
+        int cost = pointsFor(want.price(), rules.get("WANT_RATE", userId).getInt("rupeesPerPoint"));
+        int charge = Math.min(cost, Math.max(0, pointsService.snapshot(userId, identity.zoneOf(userId)).total()));
+        if (charge == 0) {
+            return;
+        }
+        jdbc.update("UPDATE reward_want SET charged = ? WHERE id = ?", charge, want.id());
+        // A fresh key each time: it can be bought, undone and bought again.
+        pointsService.award(new AwardCommand(userId, today, PointsCategory.REWARD, "WANT_RATE", -charge, EARLY_SOURCE, want.id(),
+                "Bought before the wait was over: " + want.name(), "want-early:" + UUID.randomUUID()));
+    }
+
+    /** Undoes "don't want it" or "bought it", giving back what buying early took. A want that became a reward is managed there. */
     @Transactional
     public WantList reopen(UUID userId, UUID id) {
         require(userId, id);
-        if (jdbc.update("UPDATE reward_want SET status = 'WAITING', decided_on = NULL WHERE id = ? AND status IN ('DROPPED', 'BOUGHT')", id) == 0) {
+        if (jdbc.update("UPDATE reward_want SET status = 'WAITING', decided_on = NULL, charged = 0 WHERE id = ? AND status IN ('DROPPED', 'BOUGHT')", id) == 0) {
             throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT, "That can't be undone.");
         }
+        pointsService.reverseBySource(EARLY_SOURCE, id, "Early purchase undone");
         return list(userId);
     }
 
@@ -173,15 +197,15 @@ public class WantService {
     private static Want view(Row r, LocalDate today, int rate) {
         int left = (int) Math.max(0, ChronoUnit.DAYS.between(today, r.askOn()));
         return new Want(r.id(), r.name(), r.price(), r.addedOn(), r.askOn(), left,
-                r.status() == Status.WAITING && left == 0, r.status(), r.decidedOn(), pointsFor(r.price(), rate));
+                r.status() == Status.WAITING && left == 0, r.status(), r.decidedOn(), pointsFor(r.price(), rate), r.charged());
     }
 
     private List<Row> rows(UUID userId) {
         return jdbc.query(
-                "SELECT id, name, price, added_on, ask_on, status, decided_on FROM reward_want WHERE user_id = ? ORDER BY ask_on, created_at",
+                "SELECT id, name, price, added_on, ask_on, status, decided_on, charged FROM reward_want WHERE user_id = ? ORDER BY ask_on, created_at",
                 (rs, i) -> new Row(rs.getObject(1, UUID.class), rs.getString(2), rs.getInt(3), rs.getDate(4).toLocalDate(),
                         rs.getDate(5).toLocalDate(), Status.valueOf(rs.getString(6)),
-                        rs.getDate(7) == null ? null : rs.getDate(7).toLocalDate()),
+                        rs.getDate(7) == null ? null : rs.getDate(7).toLocalDate(), rs.getInt(8)),
                 userId);
     }
 

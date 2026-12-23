@@ -91,6 +91,8 @@ export interface Want {
   decidedOn: LogicalDate | null;
   /** What it would cost as a reward, at the rate in Settings. */
   points: number;
+  /** Points taken for buying it before its wait was over. */
+  charged: number;
 }
 
 export type WantChoice = 'DROP' | 'BOUGHT' | 'WAIT' | 'EARN';

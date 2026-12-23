@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, DestroyRef, Injectable, effect, inj
 import { firstValueFrom } from 'rxjs';
 
 import { SessionStore } from '../../../core/auth/session.store';
-import { coachLine } from '../../../core/coach/coach-lines';
 import { PlayApi } from '../../../core/play/play.api';
 import { DfButtonComponent } from '../../ui/df-button/df-button.component';
 import { DfCelebrationComponent } from '../../ui/df-celebration/df-celebration.component';
@@ -160,10 +159,7 @@ export class EasterEggsComponent {
       return;
     }
 
-    if (coach.missedYesterday && readKey('missed') !== today) {
-      writeKey('missed', today);
-      this.toasts.show(coachLine(coach.voice, 'missedDay'), { tone: 'neutral' });
-    } else if (isEarlyBird(new Date()) && readKey('earlybird') !== today) {
+    if (isEarlyBird(new Date()) && readKey('earlybird') !== today) {
       writeKey('earlybird', today);
       this.toasts.show('Early bird! The forge is lit before the sun is up.', { tone: 'earned' });
     }

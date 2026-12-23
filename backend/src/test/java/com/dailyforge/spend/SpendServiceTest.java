@@ -27,8 +27,6 @@ import com.dailyforge.reward.domain.RewardService;
 import com.dailyforge.reward.domain.RewardTier;
 import com.dailyforge.run.domain.RunService;
 import com.dailyforge.run.domain.RunType;
-import com.dailyforge.spend.domain.GymDayService;
-import com.dailyforge.spend.domain.PointCostsService;
 import com.dailyforge.spend.domain.RewardConditionService;
 import com.dailyforge.spend.domain.StakeService;
 import com.dailyforge.spend.domain.StreakFreezeService;
@@ -58,8 +56,6 @@ class SpendServiceTest {
     @Autowired private HabitStreakService habitStreaks;
     @Autowired private StreakFreezeService freezes;
     @Autowired private StakeService stakes;
-    @Autowired private GymDayService gymDays;
-    @Autowired private PointCostsService costs;
     @Autowired private RewardService rewards;
     @Autowired private RunService runs;
     @Autowired private GoalService goals;
@@ -163,28 +159,6 @@ class SpendServiceTest {
 
         assertThat(status.recent().get(0).state()).isEqualTo(StakeService.State.LOST);
         assertThat(balance(user)).isEqualTo(250);
-    }
-
-    @Test
-    void aMissedGymDayCostsPointsAndTheFirstSkipOfTheWeekIsFree() {
-        setToday(MONDAY.minusDays(1));
-        UUID user = TestUsers.create(users, settings);
-        grant(user, 100);
-        gymDays.setDays(user, 0b0011111); // Monday to Friday, counting from Monday
-
-        setToday(MONDAY);
-        gymDays.skip(user, MONDAY.plusDays(1)); // free swap
-        gymDays.skip(user, MONDAY.plusDays(2)); // paid
-        assertThat(balance(user)).isEqualTo(90);
-
-        gymDays.onDayClosed(user, MONDAY); // no workout, no skip
-        gymDays.onDayClosed(user, MONDAY.plusDays(1)); // skipped
-        gymDays.onDayClosed(user, MONDAY); // replayed: charged once
-        assertThat(balance(user)).isEqualTo(60);
-
-        costs.set(user, "GYM_MISSED", "points", 5);
-        gymDays.onDayClosed(user, MONDAY.plusDays(3));
-        assertThat(balance(user)).isEqualTo(55);
     }
 
     @Test

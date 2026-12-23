@@ -14,7 +14,7 @@ import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 import { runAction } from '../../../core/points/run-action';
 
 /**
- * Mystery workout (fun idea 17): a sealed card on gym days. Open it at the gym for a
+ * Mystery workout (fun idea 17): a sealed card each day. Open it after training for a
  * 5-10 minute finisher; mark it done for points. It starts as a one-line nudge; tapping
  * it shows the card, which can be folded away again for the day.
  */
@@ -23,7 +23,6 @@ import { runAction } from '../../../core/points/run-action';
   imports: [LucideAngularModule, DfButtonComponent, DfCardComponent, DfCollapsibleComponent, CollapseToggleComponent],
   template: `
     @if (card(); as c) {
-      @if (c.gymDay) {
         <df-collapsible key="mystery" [label]="nudgeLabel(c)" hint="Open" [today]="c.date" [defaultCollapsed]="true">
         <df-card class="mc" [class.mc--sealed]="!c.opened">
           @if (!c.opened) {
@@ -34,7 +33,7 @@ import { runAction } from '../../../core/points/run-action';
                   <p class="mc__title">Mystery finisher</p>
                   <df-collapse-toggle />
                 </div>
-                <p class="mc__sub">Sealed until you're at the gym. Open it after your last set.</p>
+                <p class="mc__sub">Sealed until you've trained. Open it after your last set.</p>
               </div>
             </div>
             <button dfButton type="button" variant="primary" [fullWidth]="true" [loading]="busy()" (click)="open()">Open the card</button>
@@ -58,7 +57,6 @@ import { runAction } from '../../../core/points/run-action';
           }
         </df-card>
         </df-collapsible>
-      }
     }
   `,
   styles: `

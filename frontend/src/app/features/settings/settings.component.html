@@ -76,9 +76,6 @@
             [ngModel]="restTimer.defaultSeconds()"
             (ngModelChange)="setRestTimerDefault($event)"
           />
-          @if (session.isAuthenticated()) {
-            <df-gym-days-settings />
-          }
         </div>
       </df-card>
     </div>
@@ -174,7 +171,7 @@
         <df-card class="settings__voice">
           <df-select
             label="Coach voice"
-            hint="How reminders and a few toasts are worded: points earned, a finished workout, a PR, a missed gym day."
+            hint="How reminders and a few toasts are worded: points earned, a finished workout, a PR."
             [options]="coachVoiceOptions"
             [ngModel]="session.user()?.settings?.coachVoice ?? 'STANDARD'"
             (ngModelChange)="saveCoachVoice($event)"

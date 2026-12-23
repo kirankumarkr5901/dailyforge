@@ -28,6 +28,7 @@ class StarterPlanTest {
 
     @Autowired private StarterPlanService starter;
     @Autowired private WorkoutPlanService plans;
+    @Autowired private com.dailyforge.workout.domain.WorkoutSetService setService;
     @Autowired private ExerciseService exerciseService;
     @Autowired private ExerciseRepository exercises;
     @Autowired private UserRepository users;
@@ -72,6 +73,60 @@ class StarterPlanTest {
         assertThat(hammer.getMuscleGroups()).containsExactly("biceps", "forearms");
         // Tibialis raise is on two days but is one exercise.
         assertThat(exercises.findAllVisible(user).stream().filter(e -> e.getName().equals("Tibialis raise"))).hasSize(1);
+    }
+
+    @Test
+    void theHomePlansAreAddedInactiveWithTheirOwnLoadsPairsAndBusyDay() {
+        UUID user = TestUsers.create(users, settings);
+        var gym = TestStarter.give(starter, user);
+        var twoDay = TestStarter.giveHomeTwoDay(starter, user);
+        var ppl = TestStarter.giveHomePpl(starter, user);
+
+        assertThat(plans.listActive(user).stream().filter(p -> p.isActive()).map(p -> p.getId()).toList()).containsExactly(gym.getId());
+        assertThat(names(twoDay.getId(), 1)).isEqualTo(names(twoDay.getId(), 3))
+                .containsExactly("Push-up", "One-arm row (home)", "Pike push-up", "Lateral raise (home)", "Curl (home)", "Chair dips", "Plank");
+        assertThat(names(ppl.getId(), 1)).hasSize(6);
+        assertThat(names(ppl.getId(), 3)).hasSize(5);
+        for (var plan : List.of(twoDay, ppl)) {
+            assertThat(plan.labelFor(4)).isEqualTo("Busy day");
+            assertThat(names(plan.getId(), 4)).containsExactly("Push-up", "Bulgarian split squat (home)", "One-arm row (home)", "Plank");
+            assertThat(plans.exercisesFor(plan.getId())).allMatch(r -> r.getNotes().length() <= 200);
+            assertThat(row(plan.getId(), 2, "Wall sit").getSupersetKey()).isNotNull()
+                    .isEqualTo(row(plan.getId(), 2, "Single-leg calf raise (home)").getSupersetKey());
+        }
+        assertThat(row(twoDay.getId(), 3, "Curl (home)").getSupersetKey()).isEqualTo(row(twoDay.getId(), 3, "Chair dips").getSupersetKey());
+
+        // The gym's hammer curl keeps its own history; only true bodyweight work is shared.
+        var gymIds = plans.exercisesFor(gym.getId()).stream().map(PlanExercise::getExerciseId).toList();
+        assertThat(gymIds).doesNotContain(row(ppl.getId(), 3, "Hammer curl (home)").getExerciseId());
+        Exercise hold = exercises.findById(row(ppl.getId(), 1, "Chest-to-wall handstand hold").getExerciseId()).orElseThrow();
+        assertThat(hold.getMeasure()).isEqualTo(com.dailyforge.workout.domain.ExerciseMeasure.TIME);
+        Exercise plank = exercises.findById(row(ppl.getId(), 1, "Plank").getExerciseId()).orElseThrow();
+        assertThat(plank.getMeasure()).isEqualTo(com.dailyforge.workout.domain.ExerciseMeasure.TIME);
+    }
+
+    @Test
+    void aBusyDayIsNeverSuggestedAndStandsInForTheWorkoutThatWasDue() {
+        UUID user = TestUsers.create(users, settings);
+        UUID plan = TestStarter.giveHomePpl(starter, user).getId();
+        java.time.LocalDate d = java.time.LocalDate.now(java.time.ZoneOffset.UTC).minusDays(5);
+        assertThat(plans.suggestedDay(plan, user, d)).isEqualTo(1);
+        logOn(user, plan, d, 4); // busy on the very first day: Push is covered
+        assertThat(plans.suggestedDay(plan, user, d)).isEqualTo(4);
+        assertThat(plans.suggestedDay(plan, user, d.plusDays(1))).isEqualTo(2);
+        logOn(user, plan, d.plusDays(1), 2);
+        assertThat(plans.suggestedDay(plan, user, d.plusDays(2))).isEqualTo(3);
+        logOn(user, plan, d.plusDays(2), 4); // Pull was due
+        assertThat(plans.suggestedDay(plan, user, d.plusDays(3))).isEqualTo(1);
+        logOn(user, plan, d.plusDays(3), 4); // and Push
+        assertThat(plans.suggestedDay(plan, user, d.plusDays(4))).isEqualTo(2);
+        logOn(user, plan, d.plusDays(4), 3);
+        assertThat(plans.suggestedDay(plan, user, d.plusDays(5))).isEqualTo(1); // wraps past the busy day
+    }
+
+    private void logOn(UUID user, UUID plan, java.time.LocalDate on, int day) {
+        UUID exercise = row(plan, day, day == 2 ? "Tibialis raise" : day == 3 ? "Curl (home)" : "Push-up").getExerciseId();
+        setService.logSet(user, on, exercise, plan, day, java.math.BigDecimal.ZERO, com.dailyforge.workout.domain.WeightMode.COMBINED, null, 12);
     }
 
     @Test

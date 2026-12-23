@@ -16,13 +16,13 @@ public enum ExerciseType {
     CARDIO;
 
     private static final List<String> EXPLOSIVE_WORDS = List.of(
-            "jump", "burpee", "skater", "plyo", "clap", "slam", "bound", "knee drive", "sprint",
+            "jump", "burpee", "pogo", "skater", "plyo", "clap", "slam", "bound", "knee drive", "sprint",
             "power clean", "hang clean", "snatch", "swing", "throw");
     private static final List<String> ISOMETRIC_WORDS = List.of(
             "plank", "hold", "dead hang", "wall sit", "l-sit", "l sit");
     private static final List<String> ISOLATION_WORDS = List.of(
             "curl", "extension", "raise", "fly", "flye", "kickback", "pushdown", "pressdown", "shrug",
-            "calf", "crunch", "pec deck", "pullover", "face pull", "adduct", "abduct", "wrist");
+            "calf", "crunch", "pec deck", "pullover", "face pull", "adduct", "abduct", "wrist", "snow angel");
 
     /** The best guess from the name, kind and unit; people can change it when editing. */
     public static ExerciseType guess(String name, ExerciseKind kind, ExerciseMeasure measure) {

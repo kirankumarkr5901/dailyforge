@@ -1,14 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
 import { Want } from '../../../core/reward/reward.types';
-import { parsePrice, rupees, wantStatus, wantSummary } from './want.text';
+import { boughtLabel, boughtToast, parsePrice, rupees, wantStatus, wantSummary } from './want.text';
 
 const want = (over: Partial<Want>): Want => ({
   id: '1', name: 'Shoes', price: 4000, addedOn: '2026-12-23', askOn: '2027-01-06', daysLeft: 14, ready: false,
-  status: 'WAITING', decidedOn: null, points: 400, ...over,
+  status: 'WAITING', decidedOn: null, points: 400, charged: 0, ...over,
 });
 
 describe('want list wording', () => {
+  it('names the price of buying early, before and after', () => {
+    expect(boughtLabel(want({}))).toBe('Bought it (−400 pts)');
+    expect(boughtLabel(want({ ready: true }))).toBe('Bought it');
+    expect(boughtToast('Shoes', 150)).toBe('Shoes bought early. −150 pts.');
+    expect(boughtToast('Shoes', 0)).toBe('Shoes marked as bought.');
+    expect(wantStatus(want({ status: 'BOUGHT', charged: 150 }))).toBe('Bought early, −150 pts');
+  });
+
   it('writes rupees the Indian way', () => {
     expect(rupees(124000)).toBe('₹1,24,000');
   });

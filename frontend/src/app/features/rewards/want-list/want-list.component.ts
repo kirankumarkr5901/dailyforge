@@ -10,12 +10,13 @@ import { RewardApi } from '../../../core/reward/reward.api';
 import { Want, WantChoice, WantList } from '../../../core/reward/reward.types';
 import { SyncStore } from '../../../core/sync/sync.store';
 import { formatLong } from '../../../core/time/logical-date';
+import { PointsStore } from '../../../core/points/points.store';
 import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
 import { DfInputComponent } from '../../../shared/ui/df-input/df-input.component';
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
 import { DfStepperInputComponent } from '../../../shared/ui/df-stepper-input/df-stepper-input.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
-import { parsePrice, rupees, wantStatus, wantSummary } from './want.text';
+import { boughtLabel, boughtToast, parsePrice, rupees, wantStatus, wantSummary } from './want.text';
 
 /**
  * The want list (owner design 2026-12-23): write down what you feel like buying, and decide
@@ -38,7 +39,10 @@ export class WantListComponent {
   protected readonly chevron = ChevronDown;
   protected readonly rupees = rupees;
   protected readonly status = wantStatus;
+  protected readonly boughtLabel = boughtLabel;
   protected readonly date = formatLong;
+
+  private readonly pointsStore = inject(PointsStore);
 
   protected readonly list = signal<WantList | null>(null);
   protected readonly open = signal(false);
@@ -81,10 +85,17 @@ export class WantListComponent {
       this.toasts.show(`${want.name} waits again.`);
       return;
     }
-    this.toasts.show(choice === 'DROP' ? `${rupees(want.price)} not spent.` : `${want.name} marked as bought.`, {
+    const charged = this.list()?.decided.find((w) => w.id === want.id)?.charged ?? 0;
+    if (charged > 0) void this.pointsStore.refresh();
+    this.toasts.show(choice === 'DROP' ? `${rupees(want.price)} not spent.` : boughtToast(want.name, charged), {
       actionLabel: 'Undo',
-      action: () => void this.run(this.api.reopenWant(want.id)),
+      action: () => void this.undo(want, charged),
+      ...(charged > 0 ? { tone: 'penalty' as const } : {}),
     });
+  }
+
+  private async undo(want: Want, charged: number): Promise<void> {
+    if ((await this.run(this.api.reopenWant(want.id))) && charged > 0) void this.pointsStore.refresh();
   }
 
   protected startEarning(want: Want): void {

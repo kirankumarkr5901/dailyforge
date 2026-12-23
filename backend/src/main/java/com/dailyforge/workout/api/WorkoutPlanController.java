@@ -113,6 +113,12 @@ public class WorkoutPlanController {
         return toResponse(plan);
     }
 
+    /** Switching plans is everyday use (a week at home), so it doesn't need editing mode. */
+    @PostMapping("/{id}/activate")
+    public PlanResponse activate(@PathVariable UUID id) {
+        return toResponse(plans.update(id, currentUser.require(), null, true));
+    }
+
     @PatchMapping("/{id}")
     @StructuralChange
     public PlanResponse update(

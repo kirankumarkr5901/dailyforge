@@ -24,12 +24,21 @@ export function wantSummary(list: WantList): string {
   return parts.length ? parts.join(' · ') : 'Wait before you buy';
 }
 
+/** Buying before the wait is over costs what earning it would have. */
+export function boughtLabel(want: Want): string {
+  return want.ready ? 'Bought it' : `Bought it (−${want.points} pts)`;
+}
+
+export function boughtToast(name: string, charged: number): string {
+  return charged > 0 ? `${name} bought early. −${charged} pts.` : `${name} marked as bought.`;
+}
+
 export function wantStatus(want: Want): string {
   switch (want.status) {
     case 'DROPPED':
       return 'Not spent';
     case 'BOUGHT':
-      return 'Bought';
+      return want.charged ? `Bought early, −${want.charged} pts` : 'Bought';
     case 'EARNING':
       return 'Moved to rewards';
     default:
