@@ -284,9 +284,6 @@ export class LogSetSheetComponent {
       if (body?.code === 'OUT_OF_RANGE') {
         return body.message || 'That looks out of range. Check the value.';
       }
-      if (body?.code === 'DAILY_CAP_REACHED') {
-        return "You've reached today's cap for workouts. It resets tomorrow.";
-      }
       return body?.message ?? 'That did not save. Check your connection and try again.';
     }
     return 'That did not save. Check your connection and try again.';

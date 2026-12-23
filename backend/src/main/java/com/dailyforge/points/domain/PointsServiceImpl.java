@@ -59,7 +59,15 @@ public class PointsServiceImpl implements PointsService {
             return replayOrConflict(existing.get(), cmd);
         }
 
-        checkDailyCap(cmd);
+        int amount = cmd.amount();
+        if (amount > 0) {
+            Integer room = roomLeft(cmd.userId(), cmd.category(), cmd.occurredOn());
+            if (room != null && room == 0) {
+                log.info("Nothing awarded to user {} for {}: the day's {} ceiling is full", cmd.userId(), cmd.ruleCode(), cmd.category());
+                return nothing(cmd.userId());
+            }
+            amount = room == null ? amount : Math.min(amount, room);
+        }
 
         PointsEntry entry =
                 PointsEntry.create(
@@ -67,7 +75,7 @@ public class PointsServiceImpl implements PointsService {
                         cmd.occurredOn(),
                         cmd.category(),
                         cmd.ruleCode(),
-                        cmd.amount(),
+                        amount,
                         cmd.sourceType(),
                         cmd.sourceId(),
                         null,
@@ -83,10 +91,10 @@ public class PointsServiceImpl implements PointsService {
         }
         entry = entries.findById(entry.getId()).orElseThrow();
 
-        int newTotal = applyToCache(cmd.userId(), cmd.amount());
+        int newTotal = applyToCache(cmd.userId(), amount);
         log.info(
                 "Awarded {} {} to user {} (rule={}, source={}/{})",
-                cmd.amount(),
+                amount,
                 cmd.category(),
                 cmd.userId(),
                 cmd.ruleCode(),
@@ -94,7 +102,7 @@ public class PointsServiceImpl implements PointsService {
                 cmd.sourceId());
 
         return new PointsResult(
-                List.of(entry), cmd.amount(), newTotal, celebrationsFor(cmd.ruleCode(), cmd.amount()));
+                List.of(entry), amount, newTotal, celebrationsFor(cmd.ruleCode(), amount));
     }
 
     /** An idempotency key already used. Either a safe replay, or a genuine conflict. */
@@ -103,7 +111,7 @@ public class PointsServiceImpl implements PointsService {
                 existing.getUserId().equals(cmd.userId())
                         && existing.getCategory() == cmd.category()
                         && existing.getRuleCode().equals(cmd.ruleCode())
-                        && existing.getAmount() == cmd.amount()
+                        && (existing.getAmount() == cmd.amount() || paidUpToTheCeiling(existing, cmd))
                         && existing.getOccurredOn().equals(cmd.occurredOn())
                         && Objects.equals(existing.getSourceType(), cmd.sourceType())
                         && Objects.equals(existing.getSourceId(), cmd.sourceId());
@@ -118,6 +126,11 @@ public class PointsServiceImpl implements PointsService {
         int currentTotal = caches.findById(cmd.userId()).map(UserScoreCache::getTotalPoints).orElse(0);
         return new PointsResult(
                 List.of(existing), existing.getAmount(), currentTotal, celebrationsFor(existing.getRuleCode(), existing.getAmount()));
+    }
+
+    /** The same award, paid short because the day's ceiling was reached. */
+    private boolean paidUpToTheCeiling(PointsEntry existing, AwardCommand cmd) {
+        return existing.getAmount() > 0 && existing.getAmount() < cmd.amount() && dailyCap(cmd.category()) != null;
     }
 
     @Override
@@ -210,10 +223,11 @@ public class PointsServiceImpl implements PointsService {
                         : entries.findAllByUserIdAndSourceTypeAndSourceIdInAndReversedFalseAndReversesIdIsNull(
                                 userId, sourceType, sourceIdsInScope);
 
-        Map<ReconcileKey, DesiredEntry> desiredByKey = new java.util.HashMap<>();
+        Map<ReconcileKey, DesiredEntry> wantedByKey = new java.util.LinkedHashMap<>();
         for (DesiredEntry d : desired) {
-            desiredByKey.put(new ReconcileKey(d.sourceId(), d.ruleCode()), d);
+            wantedByKey.put(new ReconcileKey(d.sourceId(), d.ruleCode()), d);
         }
+        Map<ReconcileKey, DesiredEntry> desiredByKey = withinCeilings(userId, wantedByKey, existing);
 
         Map<ReconcileKey, PointsEntry> existingByKey = new java.util.HashMap<>();
         for (PointsEntry e : existing) {
@@ -260,34 +274,56 @@ public class PointsServiceImpl implements PointsService {
     private record ReconcileKey(UUID sourceId, String ruleCode) {}
 
     /**
-     * Spec §5.7: a per-category ceiling on how many points a single day can earn, so a
-     * gamed input (200 sets logged for free points) has a bound. Reversals never reach
-     * this check — they persist their entry directly rather than through {@code award()}
-     * — and neither does any award that reduces or zeroes a total, since the guardrail
-     * exists to stop earning past a limit, not to obstruct correcting one.
+     * Spec §5.7: a per-category ceiling on how many points a single day can earn. It limits
+     * the points, never the logging (owner request 2026-12-22): what is over the ceiling is
+     * simply not paid. Reversals and charges never reach it, since it exists to stop earning
+     * past a limit, not to obstruct correcting one.
+     *
+     * @return how much more the category can earn that day; null when it has no ceiling
      */
-    private void checkDailyCap(AwardCommand cmd) {
-        if (cmd.amount() <= 0) {
-            return;
-        }
+    private Integer roomLeft(UUID userId, PointsCategory category, LocalDate on) {
+        Integer cap = dailyCap(category);
+        return cap == null ? null : Math.max(0, cap - entries.sumAmountByCategoryOnDate(userId, category, on));
+    }
 
+    private Integer dailyCap(PointsCategory category) {
         RuleConfig dailyCap = ruleConfigs.getSystemDefault("DAILY_CAP");
-        if (!dailyCap.enabled()) {
-            return;
-        }
+        return dailyCap.enabled() ? dailyCap.getIntOrNull(category.name()) : null;
+    }
 
-        Integer cap = dailyCap.getIntOrNull(cmd.category().name());
-        if (cap == null) {
-            return; // this category is uncapped
-        }
-
-        int earnedToday = entries.sumAmountByCategoryOnDate(cmd.userId(), cmd.category(), cmd.occurredOn());
-        if (earnedToday + cmd.amount() > cap) {
-            throw new ApiException(
-                    ErrorCode.DAILY_CAP_REACHED,
-                    HttpStatus.UNPROCESSABLE_CONTENT,
-                    "You've reached today's cap for this category. It resets tomorrow.");
-        }
+    /**
+     * What each wanted entry can really be paid under the day's ceiling, handed out in the
+     * calculator's own order. Working it out before touching the ledger makes a recompute
+     * repeatable: the same data always gives the same amounts, and an entry once paid short
+     * is topped up as soon as an edit or a delete leaves room.
+     */
+    private Map<ReconcileKey, DesiredEntry> withinCeilings(
+            UUID userId, Map<ReconcileKey, DesiredEntry> wanted, List<PointsEntry> existing) {
+        record Day(PointsCategory category, LocalDate on) {}
+        Map<Day, Integer> room = new java.util.HashMap<>();
+        Map<ReconcileKey, DesiredEntry> payable = new java.util.LinkedHashMap<>();
+        wanted.forEach((key, d) -> {
+            Integer cap = dailyCap(d.category());
+            if (cap == null) {
+                payable.put(key, d);
+                return;
+            }
+            Day day = new Day(d.category(), d.occurredOn());
+            int left = room.computeIfAbsent(day, x -> {
+                int ours = existing.stream()
+                        .filter(e -> e.getCategory() == x.category() && e.getOccurredOn().equals(x.on()))
+                        .mapToInt(PointsEntry::getAmount)
+                        .sum();
+                return cap - (entries.sumAmountByCategoryOnDate(userId, x.category(), x.on()) - ours);
+            });
+            int amount = d.amount() > 0 ? Math.min(d.amount(), Math.max(0, left)) : d.amount();
+            room.put(day, left - amount);
+            if (amount != 0 || d.amount() == 0) {
+                payable.put(key, new DesiredEntry(
+                        d.occurredOn(), d.category(), d.ruleCode(), amount, d.sourceType(), d.sourceId(), d.description()));
+            }
+        });
+        return payable;
     }
 
     @Override

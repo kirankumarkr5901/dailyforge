@@ -285,7 +285,7 @@ A scheduled task runs hourly. For each user whose local date has just advanced:
 The job must be idempotent — re-running it for the same date must produce no new entries.
 
 ### 5.7 Anti-gaming guardrails **[ADD]**
-- Daily cap per category (config, default: 500 workout, 400 run, unlimited habit).
+- Daily cap per category (config, default: 500 workout, 400 run, unlimited habit). It limits points, never logging: an entry past the cap is saved and paid only what is left that day, possibly nothing.
 - Sanity limits on inputs: run ≤ 200 km and ≤ 24 h; set weight ≤ 500 kg; reps ≤ 100.
 - Editing outside the window is rejected (§4.3).
 These are guardrails, not accusations. Error copy should be neutral: "That looks out of range. Check the distance."

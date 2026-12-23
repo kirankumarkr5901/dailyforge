@@ -129,9 +129,6 @@ export class HabitRowComponent {
       if (body?.code === 'HABIT_LOCKED') {
         return 'This day can no longer be changed.';
       }
-      if (body?.code === 'DAILY_CAP_REACHED') {
-        return "You've reached today's cap for habits. It resets tomorrow.";
-      }
       return body?.message ?? 'That did not save. Check your connection and try again.';
     }
     return 'That did not save. Check your connection and try again.';

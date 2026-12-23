@@ -251,7 +251,8 @@ export class RunsPageComponent {
 
     const delta = response.points.delta;
     const note = this.celebrationNote(response.points.celebrations);
-    let message = `${delta >= 0 ? '+' : ''}${delta} pts`;
+    // Zero when nothing changed, or the day's points limit is already full: the run still counts.
+    let message = delta === 0 ? 'Run saved' : `${delta > 0 ? '+' : ''}${delta} pts`;
     if (note) {
       message += ` — ${note}`;
     }

@@ -878,7 +878,9 @@ export class WorkoutsPageComponent {
         ? `${responses.length} sets logged. ${delta >= 0 ? '+' : ''}${delta} pts`
         : delta > 0
           ? this.coach.line('points', delta)
-          : `${delta >= 0 ? '+' : ''}${delta} pts`;
+          : delta === 0
+            ? 'Set logged'
+            : `${delta} pts`;
     if (note) {
       message += ` — ${note}`;
     }
