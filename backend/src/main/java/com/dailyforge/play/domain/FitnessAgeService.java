@@ -58,11 +58,16 @@ public class FitnessAgeService {
 
     @Transactional(readOnly = true)
     public FitnessAge get(UUID userId) {
+        return asOf(userId, identity.today(userId));
+    }
+
+    /** Fitness age as it stood on {@code today}: results, weight and age from after that day don't count. */
+    @Transactional(readOnly = true)
+    public FitnessAge asOf(UUID userId, LocalDate today) {
         UserSettings settings = identity.requireSettings(userId);
-        LocalDate today = identity.today(userId);
         LocalDate birth = settings.getBirthDate();
         BodyInsightService.Sex sex = insights.profile(userId).sex();
-        Map<BenchmarkService.Test, List<BenchmarkService.Result>> history = scoredHistory(userId);
+        Map<BenchmarkService.Test, List<BenchmarkService.Result>> history = scoredHistory(userId, today);
 
         Integer age = birth == null ? null : Period.between(birth, today).getYears();
         List<String> untested = history.entrySet().stream()
@@ -91,12 +96,12 @@ public class FitnessAgeService {
                 a.maintain(), trend, null, scorable, untested);
     }
 
-    /** The benchmark history of the tests fitness age uses, newest result first. */
-    private Map<BenchmarkService.Test, List<BenchmarkService.Result>> scoredHistory(UUID userId) {
+    /** The benchmark history up to {@code day} of the tests fitness age uses, newest result first. */
+    private Map<BenchmarkService.Test, List<BenchmarkService.Result>> scoredHistory(UUID userId, LocalDate day) {
         Map<BenchmarkService.Test, List<BenchmarkService.Result>> out = new java.util.LinkedHashMap<>();
         benchmarks.history(userId).forEach((test, results) -> {
             if (FitnessAgeModel.REFERENCES.stream().anyMatch(r -> r.key().equals(test.key()))) {
-                out.put(test, results);
+                out.put(test, results.stream().filter(r -> !r.on().isAfter(day)).toList());
             }
         });
         return out;

@@ -310,16 +310,7 @@ public class FunService {
         String monthName = start.format(DateTimeFormatter.ofPattern("MMMM", Locale.ENGLISH));
         List<WrappedCard> cards = new ArrayList<>();
         if (start.isAfter(today)) {
-            // Fun idea F3: fitness age, once there's one to show.
-        var fa = fitnessAge.get(userId);
-        if (fa.fitnessAge() != null) {
-            int diff = fa.actualAge() - fa.fitnessAge();
-            cards.add(new WrappedCard("fitnessage", "Fitness age", String.valueOf(fa.fitnessAge()),
-                    diff > 0 ? diff + (diff == 1 ? " year" : " years") + " younger than your birthday says."
-                            : diff < 0 ? -diff + (diff == -1 ? " year" : " years") + " to unlock with your next benchmarks."
-                            : "Right on your actual age."));
-        }
-        return new Wrapped(start, "Your " + monthName, cards);
+            return new Wrapped(start, "Your " + monthName, cards);
         }
         var recap = milestones.recap(userId, RecapPeriod.MONTH, start);
         FunTotals fun = totals(userId, start);
@@ -345,6 +336,16 @@ public class FunService {
             cards.add(new WrappedCard("bestday", "Best day",
                     recap.bestDay().format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.ENGLISH)),
                     recap.bestDayPoints() + " points in one day"));
+        }
+        // Fun idea F3: fitness age as it stood at the end of that month. Never the only card:
+        // a month with nothing logged has no story.
+        var fa = cards.isEmpty() ? null : fitnessAge.asOf(userId, end);
+        if (fa != null && fa.fitnessAge() != null) {
+            int diff = fa.actualAge() - fa.fitnessAge();
+            cards.add(new WrappedCard("fitnessage", "Fitness age", String.valueOf(fa.fitnessAge()),
+                    diff > 0 ? diff + (diff == 1 ? " year" : " years") + " younger than your birthday says."
+                            : diff < 0 ? -diff + (diff == -1 ? " year" : " years") + " to unlock with your next benchmarks."
+                            : "Right on your actual age."));
         }
         return new Wrapped(start, "Your " + monthName, cards);
     }
