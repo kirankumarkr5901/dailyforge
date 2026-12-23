@@ -95,6 +95,19 @@ class PostgresQueriesTest {
         assertThat(treats.hits(user, day.minusDays(3), day.plusDays(3))).containsExactly(day);
     }
 
+    /** Want list of 2026-12-23: read back, and asked about once. */
+    @Test
+    void aWantIsClaimedForItsPushOnce() {
+        UUID user = user();
+        LocalDate day = LocalDate.of(2026, 12, 23);
+        jdbc.update("INSERT INTO reward_want (id, user_id, name, price, added_on, ask_on, status, created_at) VALUES (?, ?, 'Shoes', 4000, ?, ?, 'WAITING', ?)",
+                UUID.randomUUID(), user, Date.valueOf(day), Date.valueOf(day.plusDays(14)), Timestamp.from(Instant.now()));
+        var wants = new com.dailyforge.reward.domain.WantService(jdbc, null, null, null, null);
+        assertThat(wants.claimDue(user, day)).isEmpty();
+        assertThat(wants.claimDue(user, day.plusDays(14))).singleElement().satisfies(w -> assertThat(w.price()).isEqualTo(4000));
+        assertThat(wants.claimDue(user, day.plusDays(15))).isEmpty();
+    }
+
     /** Goals round of 2026-12-22: marking a checkpoint twice must not abort the transaction. */
     @Test
     void aGoalCheckpointIsMarkedOnce() {

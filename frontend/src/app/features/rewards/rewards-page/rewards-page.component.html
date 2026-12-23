@@ -57,6 +57,8 @@
     }
   </div>
 
+  <df-want-list class="rewards-page__wants" (rewardMade)="refresh()" />
+
   @if (rewards().length === 0) {
     <df-empty-state [icon]="giftIcon" title="No rewards yet" body="Create something worth earning — points need somewhere to go.">
       @if (session.editingEnabled()) {

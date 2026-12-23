@@ -19,6 +19,7 @@ import { DfEditingNoteComponent } from '../../../shared/ui/df-editing-note/df-ed
 import { DfSkeletonComponent } from '../../../shared/ui/df-skeleton/df-skeleton.component';
 import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 import { CONDITION_UNITS, RewardFormSheetComponent } from '../reward-form-sheet/reward-form-sheet.component';
+import { WantListComponent } from '../want-list/want-list.component';
 import { StakeCardComponent } from '../stake-card/stake-card.component';
 import { DfSheetComponent } from '../../../shared/ui/df-sheet/df-sheet.component';
 import { DfStepperInputComponent } from '../../../shared/ui/df-stepper-input/df-stepper-input.component';
@@ -51,6 +52,7 @@ const TIER_WINDOW: Record<RewardTier, string> = {
     DfEditingNoteComponent,
     RewardFormSheetComponent,
     StakeCardComponent,
+    WantListComponent,
     DfSheetComponent,
     DfStepperInputComponent,
     FormsModule,
@@ -172,7 +174,7 @@ export class RewardsPageComponent {
     }
   }
 
-  private async refresh(): Promise<void> {
+  protected async refresh(): Promise<void> {
     this.rewards.set(await firstValueFrom(this.api.list()));
     this.refreshKey.update((n) => n + 1);
   }

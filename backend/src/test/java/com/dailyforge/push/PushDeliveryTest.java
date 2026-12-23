@@ -76,6 +76,7 @@ class PushDeliveryTest {
     @Autowired private PushSender sender;
     @Autowired private DailyReminderService reminders;
     @Autowired private ChallengeService challenges;
+    @Autowired private com.dailyforge.reward.domain.WantService wants;
     @Autowired private UserRepository users;
     @Autowired private UserSettingsRepository settings;
 
@@ -130,6 +131,19 @@ class PushDeliveryTest {
         assertThat(reminders.openItems(user, today)).isEqualTo("Still to do: Plank (day 1)");
         assertThat(reminders.sendIfOpen(user, today)).isTrue();
         assertThat(reminders.sendIfOpen(user, today)).isFalse();
+    }
+
+    @Test
+    void aWantWhoseWaitIsOverIsAskedAboutOnce() {
+        nextStatus.set(201);
+        UUID user = TestUsers.create(users, settings);
+        sender.subscribe(user, subscription("want-" + user));
+        wants.add(user, "Shoes", 4000);
+        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+
+        assertThat(reminders.sendWants(user, today)).isFalse();
+        assertThat(reminders.sendWants(user, today.plusDays(15))).isTrue();
+        assertThat(reminders.sendWants(user, today.plusDays(16))).isFalse();
     }
 
     @Test

@@ -33,6 +33,8 @@ export class DfInputComponent implements ControlValueAccessor {
   /** 'date' binds a plain yyyy-mm-dd string, which is exactly our LogicalDate. */
   readonly type = input<'text' | 'email' | 'password' | 'search' | 'url' | 'date' | 'time'>('text');
   readonly placeholder = input('');
+  /** 'numeric' brings up the number keyboard on a phone. */
+  readonly keyboard = input<'text' | 'numeric' | null>(null);
   readonly autocomplete = input('off');
   /** Rendered inside the field, e.g. "kg". Decorative: never the only label. */
   readonly suffix = input<string | null>(null);

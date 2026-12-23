@@ -107,6 +107,11 @@
   margin-bottom: var(--space-4);
 }
 
+.rewards-page__wants {
+  display: block;
+  margin-bottom: var(--space-4);
+}
+
 @media (min-width: 720px) {
   .rewards-page__spend {
     grid-template-columns: 1fr 1fr;

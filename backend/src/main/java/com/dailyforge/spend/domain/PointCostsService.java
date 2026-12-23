@@ -41,7 +41,8 @@ public class PointCostsService {
             new Editable("EVENT_DONE", "points", "Seasonal event finished", "pts", 0, 5000),
             new Editable("EXERCISE_CHALLENGE", "finishPoints", "30-day exercise challenge finished", "pts", 0, 5000),
             new Editable("TREAT_MEAL", "points", "Treat meal price", "pts", 0, 2000),
-            new Editable("TREAT_MEAL", "extraKcal", "Treat meal extra calories", "kcal", 0, 2000));
+            new Editable("TREAT_MEAL", "extraKcal", "Treat meal extra calories", "kcal", 0, 2000),
+            new Editable("WANT_RATE", "rupeesPerPoint", "Want list: rupees for 1 point", "₹", 1, 1000));
 
     private final JdbcTemplate jdbc;
     private final PointsRuleConfigService rules;
