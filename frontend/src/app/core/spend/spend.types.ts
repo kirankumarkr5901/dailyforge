@@ -46,25 +46,6 @@ export interface StakeStatus {
   recent: Stake[];
 }
 
-export interface GymDay {
-  date: LogicalDate;
-  gymDay: boolean;
-  trained: boolean;
-  skipped: boolean;
-  skipCost: number;
-}
-
-export interface GymStatus {
-  /** Weekday bitmask (bit 0 = Monday), or null when gym days are off. */
-  days: number | null;
-  since: LogicalDate | null;
-  missedCost: number;
-  skipCost: number;
-  freeSkipsPerWeek: number;
-  freeSkipsLeft: number;
-  week: GymDay[];
-}
-
 export interface PointCost {
   ruleCode: string;
   field: string;

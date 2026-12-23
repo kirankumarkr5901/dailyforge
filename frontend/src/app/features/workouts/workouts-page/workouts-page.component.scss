@@ -21,7 +21,7 @@
 
 .workouts-page__picker-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
   margin-bottom: var(--space-4);
 }
@@ -251,6 +251,6 @@
   font-size: var(--text-base);
 }
 
-.workouts-page__gym-week {
+.workouts-page__extra {
   margin-bottom: var(--space-4);
 }

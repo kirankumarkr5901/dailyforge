@@ -209,7 +209,6 @@ export interface Finisher {
 
 export interface MysteryCard {
   date: LogicalDate;
-  gymDay: boolean;
   opened: boolean;
   done: boolean;
   finisher: Finisher | null;

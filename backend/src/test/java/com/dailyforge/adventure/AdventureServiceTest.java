@@ -218,7 +218,6 @@ class AdventureServiceTest {
         UUID user = TestUsers.create(users, settings);
         setToday(FRIDAY);
         var card = mystery.today(user);
-        assertThat(card.gymDay()).isTrue();
         assertThat(card.finisher()).isNull();
         assertThatThrownBy(() -> mystery.done(user)).isInstanceOf(ApiException.class);
 

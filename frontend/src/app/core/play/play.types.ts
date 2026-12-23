@@ -86,7 +86,6 @@ export interface Trophy {
 export interface CoachToday {
   date: LogicalDate;
   voice: 'STANDARD' | 'SERGEANT' | 'ZEN' | 'SARCASTIC';
-  missedYesterday: boolean;
   trainingDays: number;
   trainedToday: boolean;
   birthday: boolean;

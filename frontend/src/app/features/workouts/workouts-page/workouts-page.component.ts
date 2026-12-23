@@ -65,7 +65,6 @@ import {
 } from '../exercise-targets-sheet/exercise-targets-sheet.component';
 import { RestTimerComponent } from '../rest-timer/rest-timer.component';
 import { RestTimerService } from '../rest-timer/rest-timer.service';
-import { GymWeekComponent } from '../gym-week/gym-week.component';
 import { MysteryCardComponent } from '../mystery-card/mystery-card.component';
 import { CoachService } from '../../../core/coach/coach.service';
 import { RouletteCardComponent } from '../roulette-card/roulette-card.component';
@@ -95,7 +94,6 @@ import { WorkoutDayStore } from './workout-day.store';
 @Component({
   selector: 'df-workouts-page',
   imports: [
-    GymWeekComponent,
     MysteryCardComponent,
     RouletteCardComponent,
     FormsModule,

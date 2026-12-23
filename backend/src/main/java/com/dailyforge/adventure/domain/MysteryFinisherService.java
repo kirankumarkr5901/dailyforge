@@ -2,7 +2,6 @@ package com.dailyforge.adventure.domain;
 
 import com.dailyforge.common.error.ApiException;
 import com.dailyforge.common.error.ErrorCode;
-import com.dailyforge.habit.domain.ScheduleDays;
 import com.dailyforge.points.domain.PointsResult;
 import java.sql.Date;
 import java.sql.Timestamp;
@@ -17,9 +16,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Mystery workout (fun idea 17): on a gym day the Workouts page shows a sealed card. Open
- * it at the gym for a 5-10 minute finisher; mark it done for points. With no gym weekdays
- * picked, every day is a gym day.
+ * Mystery workout (fun idea 17): each day the Workouts page shows a sealed card. Open it
+ * after training for a 5-10 minute finisher; mark it done for points.
  */
 @Service
 public class MysteryFinisherService {
@@ -50,7 +48,7 @@ public class MysteryFinisherService {
             new Finisher("DROP_SET", "Last-exercise drop set", "One more set of your last exercise, then drop the weight 20% twice. No rest.", 5),
             new Finisher("BEAR_CRAWL", "Bear crawl", "4 rounds: 20 m forward, 20 m back. Knees off the floor.", 6));
 
-    public record Card(LocalDate date, boolean gymDay, boolean opened, boolean done, Finisher finisher, int points) {}
+    public record Card(LocalDate date, boolean opened, boolean done, Finisher finisher, int points) {}
 
     private final JdbcTemplate jdbc;
     private final AdventureSupport support;
@@ -65,24 +63,18 @@ public class MysteryFinisherService {
     public Card today(UUID userId) {
         LocalDate today = support.today(userId);
         int points = support.rulePoints("MYSTERY_FINISHER", userId);
-        if (!gymDay(userId, today)) {
-            return new Card(today, false, false, false, null, points);
-        }
         Row row = row(userId, today);
         if (row == null) {
             String key = deal(userId, today);
             jdbc.update("INSERT INTO mystery_finisher (user_id, on_date, finisher_key) VALUES (?, ?, ?)", userId, Date.valueOf(today), key);
             row = new Row(key, false, false);
         }
-        return new Card(today, true, row.opened(), row.done(), row.opened() ? finisher(row.key()) : null, points);
+        return new Card(today, row.opened(), row.done(), row.opened() ? finisher(row.key()) : null, points);
     }
 
     @Transactional
     public Card open(UUID userId) {
         Card card = today(userId);
-        if (!card.gymDay()) {
-            throw new ApiException(ErrorCode.CONFLICT, HttpStatus.CONFLICT, "No mystery card today. It comes on gym days.");
-        }
         jdbc.update("UPDATE mystery_finisher SET opened_at = ? WHERE user_id = ? AND on_date = ? AND opened_at IS NULL",
                 Timestamp.from(Instant.now()), userId, Date.valueOf(card.date()));
         return today(userId);
@@ -98,11 +90,6 @@ public class MysteryFinisherService {
                 Timestamp.from(Instant.now()), userId, Date.valueOf(card.date()));
         return support.payOnce(userId, card.date(), "MYSTERY_FINISHER", SOURCE, null,
                 "Mystery finisher: " + card.finisher().title(), "mystery:" + card.date());
-    }
-
-    private boolean gymDay(UUID userId, LocalDate day) {
-        List<int[]> rows = jdbc.query("SELECT days FROM gym_schedule WHERE user_id = ?", (rs, i) -> new int[] {rs.getInt(1)}, userId);
-        return rows.isEmpty() || rows.get(0)[0] == 0 || ScheduleDays.isScheduled(rows.get(0)[0], day);
     }
 
     /** Not one of the last 7 dealt, picked the same way on every look today. */

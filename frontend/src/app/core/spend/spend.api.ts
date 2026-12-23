@@ -7,13 +7,12 @@ import {
   EnvelopeResponse,
   FreezeKind,
   FreezeStatus,
-  GymStatus,
   PointCost,
   StakeMetric,
   StakeStatus,
 } from './spend.types';
 
-/** Streak freezes, stakes, gym days and the editable point costs. */
+/** Streak freezes, stakes and the editable point costs. */
 @Injectable({ providedIn: 'root' })
 export class SpendApi {
   private readonly http = inject(HttpClient);
@@ -33,22 +32,6 @@ export class SpendApi {
 
   placeStake(metric: StakeMetric, target: number, amount: number): Observable<EnvelopeResponse> {
     return this.http.post<EnvelopeResponse>(`${this.base}/stakes`, { metric, target, amount });
-  }
-
-  gymStatus(): Observable<GymStatus> {
-    return this.http.get<GymStatus>(`${this.base}/gym-days`);
-  }
-
-  setGymDays(days: number): Observable<GymStatus> {
-    return this.http.put<GymStatus>(`${this.base}/gym-days`, { days });
-  }
-
-  skipGymDay(date: LogicalDate): Observable<EnvelopeResponse> {
-    return this.http.post<EnvelopeResponse>(`${this.base}/gym-days/skips`, { date });
-  }
-
-  unskipGymDay(date: LogicalDate): Observable<EnvelopeResponse> {
-    return this.http.delete<EnvelopeResponse>(`${this.base}/gym-days/skips/${date}`);
   }
 
   pointCosts(): Observable<PointCost[]> {
