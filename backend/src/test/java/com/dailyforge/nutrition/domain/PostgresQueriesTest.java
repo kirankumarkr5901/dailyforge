@@ -108,6 +108,19 @@ class PostgresQueriesTest {
         assertThat(wants.claimDue(user, day.plusDays(15))).isEmpty();
     }
 
+    /** The Gauntlet of 2026-12-23: dealing twice must not abort, and every column reads back. */
+    @Test
+    void aGauntletCardIsDealtOnceAndReadBack() {
+        UUID user = user();
+        LocalDate monday = LocalDate.of(2026, 12, 21);
+        LocalDate day = monday.datesUntil(monday.plusWeeks(1))
+                .filter(d -> com.dailyforge.adventure.domain.GauntletService.opensOn(user, d)).findFirst().orElseThrow();
+        var gauntlet = new com.dailyforge.adventure.domain.GauntletService(jdbc, null, null, null, null, null);
+        assertThat(gauntlet.claimPush(user, day)).isTrue();
+        assertThat(gauntlet.claimPush(user, day)).isFalse();
+        assertThat(gauntlet.addOwn(user, "Swim 20 lengths")).isEqualTo(gauntlet.own(user).get(0));
+    }
+
     /** Goals round of 2026-12-22: marking a checkpoint twice must not abort the transaction. */
     @Test
     void aGoalCheckpointIsMarkedOnce() {

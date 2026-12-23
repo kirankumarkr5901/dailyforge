@@ -24,7 +24,8 @@ public class AdventureOverviewService {
 
     public record Settled(Overview overview, PointsResult paid) {}
 
-    public record HomeCard(DareService.Dare dare, PlannerService.Adventure next, ComebackService.Quest comeback) {}
+    public record HomeCard(DareService.Dare dare, PlannerService.Adventure next, ComebackService.Quest comeback,
+                           GauntletService.HomeLine gauntlet) {}
 
     private final PlannerService planner;
     private final BucketService bucket;
@@ -33,11 +34,13 @@ public class AdventureOverviewService {
     private final EventService events;
     private final BountyService bounties;
     private final ComebackService comeback;
+    private final GauntletService gauntlet;
     private final AdventureSupport support;
 
     public AdventureOverviewService(PlannerService planner, BucketService bucket, DareService dares,
                                     CampaignService campaign, EventService events, BountyService bounties, ComebackService comeback,
-                                    AdventureSupport support) {
+                                    GauntletService gauntlet, AdventureSupport support) {
+        this.gauntlet = gauntlet;
         this.planner = planner;
         this.bucket = bucket;
         this.dares = dares;
@@ -65,6 +68,7 @@ public class AdventureOverviewService {
     public HomeCard home(UUID userId) {
         LocalDate today = support.today(userId);
         comeback.settle(userId, today);
-        return new HomeCard(dares.current(userId), planner.next(userId), comeback.current(userId, today));
+        return new HomeCard(dares.current(userId), planner.next(userId), comeback.current(userId, today),
+                gauntlet.home(userId));
     }
 }
