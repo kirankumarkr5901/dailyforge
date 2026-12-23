@@ -17,6 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class WorkoutPlanService {
 
+    /** The name of a short workout that can replace any day's (home plans, 2026-12-23). */
+    static final String BUSY_DAY = "Busy day";
+
     private final com.dailyforge.workout.repo.WorkoutSetRepository sets;
 
     private final WorkoutPlanRepository plans;
@@ -301,6 +304,8 @@ public class WorkoutPlanService {
      * any; otherwise the day after the last one trained (wrapping after the last day);
      * Day 1 for a plan never trained. Rest days have no logs, so they never move it, and
      * neither does the Spare day (day 0): it is extra, not a plan day (owner decision).
+     * A day named "Busy day" is never suggested: it stands in for the workout that was due,
+     * so the day after it is the one after that workout.
      */
     @Transactional(readOnly = true)
     public int suggestedDay(UUID planId, UUID userId, LocalDate date) {
@@ -314,8 +319,36 @@ public class WorkoutPlanService {
         if (lastDate.equals(date)) {
             return lastDay;
         }
-        // Extras (day 0) are not a plan day; the next real day after it is Day 1.
-        return lastDay <= 0 || lastDay >= plan.getDayCount() ? 1 : lastDay + 1;
+        List<Integer> real = java.util.stream.IntStream.rangeClosed(1, plan.getDayCount())
+                .filter(d -> !isBusy(plan, d)).boxed().toList();
+        if (real.isEmpty()) {
+            return 1;
+        }
+        // One step for the last real workout, and one for each busy day since.
+        int step = 1;
+        if (isBusy(plan, lastDay)) {
+            java.util.Map<LocalDate, Integer> dayOn = new java.util.LinkedHashMap<>();
+            sets.findLoggedPlanDays(userId, planId, date, org.springframework.data.domain.PageRequest.of(0, 500))
+                    .forEach(r -> dayOn.putIfAbsent((LocalDate) r[0], ((Number) r[1]).intValue()));
+            step = 0;
+            lastDay = 0;
+            for (int day : dayOn.values()) {
+                step++;
+                if (!isBusy(plan, day)) {
+                    lastDay = day;
+                    break;
+                }
+            }
+            if (lastDay == 0) {
+                step++; // only busy days so far: counted from before the first workout
+            }
+        }
+        // -1 when there is none yet, so the first step lands on the first workout.
+        return real.get(Math.floorMod(real.indexOf(lastDay) + step, real.size()));
+    }
+
+    private static boolean isBusy(WorkoutPlan plan, int day) {
+        return day >= 1 && day <= plan.getDayCount() && BUSY_DAY.equalsIgnoreCase(plan.labelFor(day));
     }
 
     /** Reorders every exercise on one day to match the given sequence (keyboard-reachable per spec §8.2). */

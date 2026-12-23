@@ -22,7 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
  * <ul>
  *   <li>the 5-day plan (Push, Pull, Legs, Upper, Lower), made their active plan;
  *   <li>the 4+2 plan (Push, Legs, Pull, Full body: four lifting days around two runs), added
- *       without becoming active, so the switch is the user's own tap.
+ *       without becoming active, so the switch is the user's own tap;
+ *   <li>the two home plans ({@link HomePlans}), also added without becoming active.
  * </ul>
  *
  * Exercises already in their library are reused by name, so logged weights carry over; missing
@@ -66,8 +67,9 @@ public class StarterPlanService {
 
         ExerciseMeasure measure() {
             return switch (name) {
-                case "Side plank", "Wall sit", "Passive dead hang", "Incline treadmill walk" -> ExerciseMeasure.TIME;
-                case "Farmer's carry", "Suitcase carry" -> ExerciseMeasure.DISTANCE;
+                case "Side plank", "Wall sit", "Passive dead hang", "Incline treadmill walk", "Plank", "Copenhagen plank",
+                        "Chest-to-wall handstand hold" -> ExerciseMeasure.TIME;
+                case "Farmer's carry", "Farmer's carry (home)", "Suitcase carry" -> ExerciseMeasure.DISTANCE;
                 default -> ExerciseMeasure.REPS;
             };
         }
@@ -444,6 +446,14 @@ public class StarterPlanService {
             log.info("Updated the 4+2 plan of user {}: {} changes", userId, changed);
             given |= changed > 0;
         }
+        if (claim(userId, HomePlans.TWO_DAY_CODE)) {
+            giveHomeTwoDay(userId);
+            given = true;
+        }
+        if (claim(userId, HomePlans.PPL_CODE)) {
+            giveHomePpl(userId);
+            given = true;
+        }
         return given;
     }
 
@@ -549,7 +559,7 @@ public class StarterPlanService {
                 }
             }
         }
-        changed += pairUp(userId, planId, nameOf);
+        changed += pairUp(userId, planId, nameOf, FOUR_PLUS_TWO_PAIRS);
         changed += applySwaps(userId, planId, nameOf);
         return changed;
     }
@@ -573,9 +583,9 @@ public class StarterPlanService {
     }
 
     /** Pairs the plan's supersets where both are on their day and neither is paired yet. */
-    private int pairUp(UUID userId, UUID planId, Map<UUID, String> nameOf) {
+    private int pairUp(UUID userId, UUID planId, Map<UUID, String> nameOf, List<Pair> pairs) {
         int paired = 0;
-        for (Pair p : FOUR_PLUS_TWO_PAIRS) {
+        for (Pair p : pairs) {
             List<PlanExercise> rows = plans.exercisesFor(planId).stream().filter(r -> r.getDayIndex() == p.day()).toList();
             PlanExercise first = find(rows, nameOf, p.first());
             PlanExercise second = find(rows, nameOf, p.second());
@@ -636,8 +646,25 @@ public class StarterPlanService {
         WorkoutPlan plan = build(userId, FOUR_PLUS_TWO_NAME, FOUR_PLUS_TWO_DAYS, FOUR_PLUS_TWO);
         Map<UUID, String> nameOf = new HashMap<>();
         exercises.findAllVisible(userId).forEach(e -> nameOf.put(e.getId(), Exercise.normalise(e.getName())));
-        pairUp(userId, plan.getId(), nameOf);
+        pairUp(userId, plan.getId(), nameOf, FOUR_PLUS_TWO_PAIRS);
         applySwaps(userId, plan.getId(), nameOf);
+        return plans.update(plan.getId(), userId, null, false);
+    }
+
+    WorkoutPlan giveHomeTwoDay(UUID userId) {
+        return giveHome(userId, HomePlans.TWO_DAY_NAME, HomePlans.TWO_DAY_DAYS, HomePlans.TWO_DAY, HomePlans.TWO_DAY_PAIRS);
+    }
+
+    WorkoutPlan giveHomePpl(UUID userId) {
+        return giveHome(userId, HomePlans.PPL_NAME, HomePlans.PPL_DAYS, HomePlans.PPL, HomePlans.PPL_PAIRS);
+    }
+
+    /** A home plan, left inactive: picking it on Workouts switches to it. */
+    private WorkoutPlan giveHome(UUID userId, String name, List<String> days, List<Line> lines, List<Pair> pairs) {
+        WorkoutPlan plan = build(userId, name, days, lines);
+        Map<UUID, String> nameOf = new HashMap<>();
+        exercises.findAllVisible(userId).forEach(e -> nameOf.put(e.getId(), Exercise.normalise(e.getName())));
+        pairUp(userId, plan.getId(), nameOf, pairs);
         return plans.update(plan.getId(), userId, null, false);
     }
 

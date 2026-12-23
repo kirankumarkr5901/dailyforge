@@ -33,7 +33,7 @@
             @if (w.ready || selected() === w.id) {
               <div class="want__actions">
                 <button dfButton type="button" variant="secondary" [disabled]="busy()" (click)="decide(w, 'DROP')">Don't want it</button>
-                <button dfButton type="button" variant="secondary" [disabled]="busy()" (click)="decide(w, 'BOUGHT')">Bought it</button>
+                <button dfButton type="button" variant="secondary" [disabled]="busy()" (click)="decide(w, 'BOUGHT')">{{ boughtLabel(w) }}</button>
                 @if (w.ready) {
                   <button dfButton type="button" variant="primary" [disabled]="busy()" (click)="startEarning(w)">Earn it</button>
                   <button dfButton type="button" variant="ghost" [disabled]="busy()" (click)="decide(w, 'WAIT')">Wait again</button>

@@ -118,6 +118,11 @@ export class WorkoutsApi {
     return this.http.patch<WorkoutPlan>(`${this.base}/workout-plans/${id}`, patch);
   }
 
+  /** Makes it the plan Workouts opens on. No editing mode needed. */
+  activatePlan(id: string): Observable<WorkoutPlan> {
+    return this.http.post<WorkoutPlan>(`${this.base}/workout-plans/${id}/activate`, {});
+  }
+
   archivePlan(id: string): Observable<void> {
     return this.http.delete<void>(`${this.base}/workout-plans/${id}`);
   }

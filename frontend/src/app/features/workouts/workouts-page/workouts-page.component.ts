@@ -451,12 +451,25 @@ export class WorkoutsPageComponent {
     await this.refreshSession(date);
   }
 
+  /** Picking a plan today switches to it for good (gym or home weeks); on a past day it's only a look. */
   protected async changePlan(planId: string): Promise<void> {
+    if (planId && this.viewedDate() === this.todayDate()) {
+      void this.activatePlan(planId);
+    }
     this.selectedPlanId.set(planId || null);
     this.selectedDayIndex.set(1);
     this.muscleFilter.set(null);
     await this.resolveDay(this.viewedDate() ?? undefined);
     await this.refreshSession();
+  }
+
+  private async activatePlan(planId: string): Promise<void> {
+    try {
+      await firstValueFrom(this.api.activatePlan(planId));
+      this.plans.update((all) => all.map((p) => ({ ...p, isActive: p.id === planId })));
+    } catch {
+      this.toasts.show("Couldn't save the switch. This plan is only open for now.", { tone: 'penalty' });
+    }
   }
 
   /** Picked by hand: it stays for this date, whatever the suggestion says. */

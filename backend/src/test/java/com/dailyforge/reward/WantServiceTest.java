@@ -86,6 +86,45 @@ class WantServiceTest {
         assertThat(wants.delete(user, shoes).notSpent()).isZero();
     }
 
+    private int balance() {
+        return points.snapshot(user, ZoneOffset.UTC).total();
+    }
+
+    private void grant(int amount) {
+        points.award(new com.dailyforge.points.domain.AwardCommand(user, DAY, com.dailyforge.points.domain.PointsCategory.GOAL,
+                "TEST", amount, "TEST", UUID.randomUUID(), "test", "test:" + UUID.randomUUID()));
+    }
+
+    @Test
+    void buyingBeforeTheWaitIsOverCostsWhatEarningItWouldAndUndoGivesItBack() {
+        grant(1_000);
+        UUID shoes = add("Shoes", 4_000);
+
+        assertThat(wants.decide(user, shoes, Choice.BOUGHT, null).decided().get(0).charged()).isEqualTo(400);
+        assertThat(balance()).isEqualTo(600);
+        wants.reopen(user, shoes);
+        assertThat(balance()).isEqualTo(1_000);
+        wants.decide(user, shoes, Choice.BOUGHT, null); // charged again, not skipped as already paid
+        assertThat(balance()).isEqualTo(600);
+        wants.reopen(user, shoes);
+        assertThat(balance()).isEqualTo(1_000);
+
+        setToday(DAY.plusDays(14)); // waited it out
+        assertThat(wants.decide(user, shoes, Choice.BOUGHT, null).decided().get(0).charged()).isZero();
+        assertThat(balance()).isEqualTo(1_000);
+    }
+
+    @Test
+    void aShortBalanceIsTakenToZeroAndNoFurther() {
+        grant(150);
+        UUID shoes = add("Shoes", 4_000);
+        assertThat(wants.decide(user, shoes, Choice.BOUGHT, null).decided().get(0).charged()).isEqualTo(150);
+        assertThat(balance()).isZero();
+        UUID book = add("Book", 500);
+        assertThat(wants.decide(user, book, Choice.BOUGHT, null).decided().get(0).charged()).isZero();
+        assertThat(balance()).isZero();
+    }
+
     @Test
     void waitingAgainAndEarningNeedTheWaitToBeOver() {
         UUID shoes = add("Shoes", 4_000);
