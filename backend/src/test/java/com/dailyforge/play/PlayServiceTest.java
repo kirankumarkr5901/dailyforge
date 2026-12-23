@@ -46,6 +46,7 @@ class PlayServiceTest {
     @Autowired private UserSettingsRepository settings;
     @Autowired private RewardClockTestConfig.MutableClock clock;
     @Autowired private FitnessAgeService fitnessAge;
+    @Autowired private com.dailyforge.insight.domain.FunService fun;
     @Autowired private PredictionService predictions;
     @Autowired private RouletteService roulette;
     @Autowired private TrophyService trophies;
@@ -127,6 +128,21 @@ class PlayServiceTest {
         assertThat(fa.trend()).isNotNull();
         assertThat(fa.trend().sinceDate()).isEqualTo(before);
         assertThat(fa.trend().delta()).isNegative();
+
+        // Each month's Wrapped shows fitness age as it stood then, not today's.
+        var then = fitnessAge.asOf(user, before);
+        assertThat(then.fitnessAge()).isGreaterThan(fa.fitnessAge());
+        assertThat(then.trend()).isNull();
+        assertThat(wrappedAge(user, before)).isEqualTo(String.valueOf(then.fitnessAge()));
+        assertThat(wrappedAge(user, MONDAY)).isEqualTo(String.valueOf(fa.fitnessAge()));
+        // Nothing logged yet, or not started: no card.
+        assertThat(fun.wrapped(user, before.minusMonths(2)).cards()).isEmpty();
+        assertThat(fun.wrapped(user, MONDAY.plusMonths(1)).cards()).isEmpty();
+    }
+
+    private String wrappedAge(UUID user, LocalDate month) {
+        return fun.wrapped(user, month).cards().stream().filter(c -> c.key().equals("fitnessage"))
+                .map(com.dailyforge.insight.domain.FunService.WrappedCard::headline).findFirst().orElse(null);
     }
 
     @Test
