@@ -37,6 +37,8 @@ public class PointCostsService {
             new Editable("BOUNTY", "points", "Weekly bounty", "pts", 0, 1000),
             new Editable("BOUNTY_ALL", "points", "All three bounties", "pts", 0, 1000),
             new Editable("COMEBACK", "points", "Comeback quest", "pts", 0, 1000),
+            new Editable("GAUNTLET_DONE", "points", "Gauntlet challenge finished", "pts", 0, 1000),
+            new Editable("GAUNTLET_BEST", "points", "Gauntlet personal best", "pts", 0, 1000),
             new Editable("BUCKET_DONE", "points", "Bucket list item", "pts", 0, 1000),
             new Editable("EVENT_DONE", "points", "Seasonal event finished", "pts", 0, 5000),
             new Editable("EXERCISE_CHALLENGE", "finishPoints", "30-day exercise challenge finished", "pts", 0, 5000),

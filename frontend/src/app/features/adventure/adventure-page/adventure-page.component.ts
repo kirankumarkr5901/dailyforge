@@ -18,6 +18,7 @@ import { CampaignSectionComponent } from '../campaign-section/campaign-section.c
 import { ComebackCardComponent } from '../comeback-card/comeback-card.component';
 import { DareCardComponent } from '../dare-card/dare-card.component';
 import { EventsSectionComponent } from '../events-section/events-section.component';
+import { GauntletCardComponent } from '../gauntlet/gauntlet-card.component';
 import { PlannerSectionComponent } from '../planner-section/planner-section.component';
 
 /**
@@ -39,6 +40,7 @@ import { PlannerSectionComponent } from '../planner-section/planner-section.comp
     CampaignSectionComponent,
     DareCardComponent,
     EventsSectionComponent,
+    GauntletCardComponent,
     PlannerSectionComponent,
   ],
   template: `
@@ -62,6 +64,7 @@ import { PlannerSectionComponent } from '../planner-section/planner-section.comp
       }
       <div class="adventure__grid">
         <div class="adventure__col">
+          <df-gauntlet-card />
           <df-dare-card [dare]="d.dare" [own]="d.ownDares" (changed)="load()" />
           <df-bounties-section [week]="d.bounties" (changed)="load()" />
           <df-planner-section [adventures]="d.adventures" [today]="d.today" (changed)="load()" />

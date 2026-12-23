@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { ChevronRight, Dices, LucideAngularModule, Mountain, RotateCcw } from 'lucide-angular';
+import { ChevronRight, Dices, LucideAngularModule, Mountain, RotateCcw, Swords } from 'lucide-angular';
 
 import { AdventureApi } from '../../../core/adventure/adventure.api';
 import { AdventureHomeCard } from '../../../core/adventure/adventure.types';
+import { homeLine } from '../../adventure/gauntlet/gauntlet.text';
 import { DfCardComponent } from '../../../shared/ui/df-card/df-card.component';
 import { CollapseToggleComponent } from '../../../shared/ui/df-collapsible/collapse-toggle.component';
 
@@ -20,6 +21,15 @@ import { CollapseToggleComponent } from '../../../shared/ui/df-collapsible/colla
       <df-card class="ahc">
         <df-collapse-toggle class="ahc__toggle" />
         <a class="ahc__link" routerLink="/adventure">
+          @if (gauntletLine(); as line) {
+            <span class="ahc__row">
+              <lucide-icon class="ahc__icon" [img]="icons.Swords" [size]="18" aria-hidden="true" />
+              <span class="ahc__text">
+                <span class="ahc__label">The Gauntlet</span>
+                <span class="ahc__main">{{ line }}</span>
+              </span>
+            </span>
+          }
           @if (comebackLine(); as line) {
             <span class="ahc__row">
               <lucide-icon class="ahc__icon" [img]="icons.RotateCcw" [size]="18" aria-hidden="true" />
@@ -73,7 +83,7 @@ export class AdventureHomeCardComponent {
   private readonly api = inject(AdventureApi);
 
   readonly today = input.required<string>();
-  protected readonly icons = { ChevronRight, Dices, Mountain, RotateCcw };
+  protected readonly icons = { ChevronRight, Dices, Mountain, RotateCcw, Swords };
   protected readonly card = signal<AdventureHomeCard | null>(null);
 
   protected readonly dareText = computed(() => {
@@ -88,7 +98,8 @@ export class AdventureHomeCardComponent {
     const step = q.steps.find((s) => s.state === 'TODAY');
     return step ? `Day ${step.day} of 3 · ${step.ask}` : null;
   });
-  protected readonly visible = computed(() => !!this.dareText() || !!this.card()?.next || !!this.comebackLine());
+  protected readonly gauntletLine = computed(() => homeLine(this.card()?.gauntlet ?? null));
+  protected readonly visible = computed(() => !!this.gauntletLine() || !!this.dareText() || !!this.card()?.next || !!this.comebackLine());
 
   constructor() {
     effect(() => {

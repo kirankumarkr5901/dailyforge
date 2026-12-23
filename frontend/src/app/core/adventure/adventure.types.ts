@@ -190,6 +190,14 @@ export interface AdventureHomeCard {
   dare: Dare;
   next: Adventure | null;
   comeback: ComebackQuest | null;
+  gauntlet: GauntletHomeLine | null;
+}
+
+/** Home's line for the Gauntlet: today's card, or a habit trial that needs an answer. */
+export interface GauntletHomeLine {
+  open: boolean;
+  title: string | null;
+  trialOver: string | null;
 }
 
 export interface Finisher {
