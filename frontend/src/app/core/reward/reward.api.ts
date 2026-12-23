@@ -11,6 +11,8 @@ import {
   RefundResponse,
   Reward,
   SavingsResponse,
+  WantChoice,
+  WantList,
 } from './reward.types';
 
 @Injectable({ providedIn: 'root' })
@@ -64,5 +66,26 @@ export class RewardApi {
   /** The mystery box (points idea 7): a random reward from the list. */
   openMystery(): Observable<MysteryResponse> {
     return this.http.post<MysteryResponse>(`${this.base}/rewards/mystery`, {});
+  }
+
+  /** The want list. Every call answers with the whole list. */
+  wants(): Observable<WantList> {
+    return this.http.get<WantList>(`${this.base}/wants`);
+  }
+
+  addWant(name: string, price: number): Observable<WantList> {
+    return this.http.post<WantList>(`${this.base}/wants`, { name, price });
+  }
+
+  decideWant(id: string, choice: WantChoice, points?: number): Observable<WantList> {
+    return this.http.post<WantList>(`${this.base}/wants/${id}/decision`, { choice, points });
+  }
+
+  reopenWant(id: string): Observable<WantList> {
+    return this.http.post<WantList>(`${this.base}/wants/${id}/reopen`, {});
+  }
+
+  deleteWant(id: string): Observable<WantList> {
+    return this.http.delete<WantList>(`${this.base}/wants/${id}`);
   }
 }

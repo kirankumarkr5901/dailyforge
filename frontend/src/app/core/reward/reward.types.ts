@@ -75,3 +75,29 @@ export interface Redemption {
 export interface RefundResponse {
   points: PointsEnvelope;
 }
+
+/** Something you feel like buying, on hold until its wait is over (want list, 2026-12-23). */
+export interface Want {
+  id: string;
+  name: string;
+  /** Whole rupees. */
+  price: number;
+  addedOn: LogicalDate;
+  askOn: LogicalDate;
+  daysLeft: number;
+  /** Its wait is over and it has no answer yet. */
+  ready: boolean;
+  status: 'WAITING' | 'DROPPED' | 'BOUGHT' | 'EARNING';
+  decidedOn: LogicalDate | null;
+  /** What it would cost as a reward, at the rate in Settings. */
+  points: number;
+}
+
+export type WantChoice = 'DROP' | 'BOUGHT' | 'WAIT' | 'EARN';
+
+export interface WantList {
+  waiting: Want[];
+  decided: Want[];
+  /** Rupees of everything let go. */
+  notSpent: number;
+}

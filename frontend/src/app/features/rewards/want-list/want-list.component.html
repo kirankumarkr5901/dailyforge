@@ -1,0 +1,84 @@
+@if (list(); as l) {
+  <button type="button" class="want__bar" [class.want__bar--open]="open()" [attr.aria-expanded]="open()" aria-controls="want-body" (click)="open.set(!open())">
+    <span class="want__bar-text">
+      <span class="want__bar-title">Want list</span>
+      <span class="want__bar-sub" [class.want__bar-sub--ready]="hasReady()">{{ summary() }}</span>
+    </span>
+    <lucide-icon class="want__chev" [img]="chevron" [size]="18" aria-hidden="true" />
+  </button>
+
+  @if (open()) {
+    <div class="want__body" id="want-body">
+      @if (l.waiting.length === 0) {
+        <p class="want__note">
+          Feel like buying something? Put it here first. You'll be asked again in 7 days (under ₹1,000), 14 days (up to
+          ₹10,000) or 30 days (above that).
+        </p>
+      }
+
+      <ul class="want__list">
+        @for (w of l.waiting; track w.id) {
+          <li class="want__item">
+            <button
+              type="button"
+              class="want__row"
+              [disabled]="w.ready"
+              [attr.aria-expanded]="w.ready || selected() === w.id"
+              (click)="selected.set(selected() === w.id ? null : w.id)"
+            >
+              <span class="want__name">{{ w.name }}</span>
+              <span class="want__price">{{ rupees(w.price) }}</span>
+              <span class="want__status" [class.want__status--ready]="w.ready">{{ status(w) }}</span>
+            </button>
+            @if (w.ready || selected() === w.id) {
+              <div class="want__actions">
+                <button dfButton type="button" variant="secondary" [disabled]="busy()" (click)="decide(w, 'DROP')">Don't want it</button>
+                <button dfButton type="button" variant="secondary" [disabled]="busy()" (click)="decide(w, 'BOUGHT')">Bought it</button>
+                @if (w.ready) {
+                  <button dfButton type="button" variant="primary" [disabled]="busy()" (click)="startEarning(w)">Earn it</button>
+                  <button dfButton type="button" variant="ghost" [disabled]="busy()" (click)="decide(w, 'WAIT')">Wait again</button>
+                }
+              </div>
+              <button type="button" class="want__remove" [disabled]="busy()" (click)="remove(w)">Added by mistake? Remove it</button>
+            }
+          </li>
+        }
+      </ul>
+
+      <form class="want__form" (ngSubmit)="add()">
+        <df-input label="I feel like buying" name="name" placeholder="e.g. Running shoes" [ngModel]="name()" (ngModelChange)="name.set($event)" />
+        <div class="want__form-row">
+          <df-input label="Price (₹)" name="price" keyboard="numeric" placeholder="4000" [ngModel]="price()" (ngModelChange)="price.set($event)" />
+          <button dfButton type="submit" variant="primary" [loading]="busy()" [disabled]="busy() || !canAdd()">Add</button>
+        </div>
+      </form>
+
+      @if (l.decided.length > 0) {
+        <details class="want__history">
+          <summary>Decided ({{ l.decided.length }})</summary>
+          <ul class="want__list">
+            @for (w of l.decided; track w.id) {
+              <li class="want__done">
+                <span class="want__name">{{ w.name }}</span>
+                <span class="want__price">{{ rupees(w.price) }}</span>
+                <span class="want__status">{{ status(w) }}, {{ date(w.decidedOn!) }}</span>
+              </li>
+            }
+          </ul>
+        </details>
+      }
+    </div>
+  }
+}
+
+<df-sheet [open]="earning() !== null" (openChange)="$event ? null : earning.set(null)" [heading]="'Earn ' + (earning()?.name ?? '')">
+  @if (earning(); as w) {
+    <div class="want__sheet">
+      <p class="want__note">It becomes a one-time reward. Buy it once you've paid the points.</p>
+      <df-stepper-input label="Cost" suffix="pts" [min]="1" [max]="100000" [step]="10" [ngModel]="points()" (ngModelChange)="points.set($event)" />
+      <button dfButton type="button" variant="primary" size="lg" [fullWidth]="true" [loading]="busy()" [disabled]="busy()" (click)="earn(w)">
+        Add to rewards
+      </button>
+    </div>
+  }
+</df-sheet>

@@ -264,7 +264,8 @@ public class RewardService {
     /**
      * The mystery box (points idea 7): pay the MYSTERY_BOX price for a random reward from
      * the user's own list. Only rewards that could be redeemed right now can come out:
-     * not used up for the period, not a one-off already taken, and any condition met.
+     * not used up for the period, not a one-off already taken, and any condition met. Something
+     * from the want list never does: a cheap box must not hand out what is being earned.
      */
     @Transactional
     public MysteryPick mystery(UUID userId) {
@@ -275,10 +276,13 @@ public class RewardService {
         int price = rule.getInt("points");
         ZoneId zone = identity.zoneOf(userId);
         LocalDate today = dayService.today(zone);
+        List<UUID> wants = jdbc.query("SELECT reward_id FROM reward_want WHERE user_id = ? AND reward_id IS NOT NULL",
+                (rs, i) -> rs.getObject(1, UUID.class), userId);
         List<Reward> eligible = list(userId).stream()
                 .map(r -> view(r, userId, today))
                 .filter(v -> !v.soldOutForNow() && v.conditionMet())
                 .map(RewardView::reward)
+                .filter(r -> !wants.contains(r.getId()))
                 .filter(r -> r.isRepeatable() || !redemptions.existsByRewardIdAndUserIdAndRefundedAtIsNull(r.getId(), userId))
                 .toList();
         if (eligible.isEmpty()) {

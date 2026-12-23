@@ -62,6 +62,7 @@ public class DailyReminderService {
     private final com.dailyforge.journal.domain.LetterService letters;
     private final com.dailyforge.photo.domain.PhotoService photos;
     private final com.dailyforge.journal.domain.JournalGuideService journalGuide;
+    private final com.dailyforge.reward.domain.WantService wants;
 
     private record Due(ZoneId zone, LocalTime time) {}
 
@@ -83,7 +84,9 @@ public class DailyReminderService {
             com.dailyforge.goal.domain.GoalService goals,
             com.dailyforge.journal.domain.LetterService letters,
             com.dailyforge.photo.domain.PhotoService photos,
-            com.dailyforge.journal.domain.JournalGuideService journalGuide) {
+            com.dailyforge.journal.domain.JournalGuideService journalGuide,
+            com.dailyforge.reward.domain.WantService wants) {
+        this.wants = wants;
         this.journalGuide = journalGuide;
         this.letters = letters;
         this.photos = photos;
@@ -194,6 +197,11 @@ public class DailyReminderService {
             } catch (Exception ex) {
                 log.warn("Journal push for {} failed: {}", userId, ex.toString());
             }
+            try {
+                sendWants(userId, today);
+            } catch (Exception ex) {
+                log.warn("Want list push for {} failed: {}", userId, ex.toString());
+            }
         }
     }
 
@@ -245,6 +253,18 @@ public class DailyReminderService {
         }
         return sender.send(userId,
                 new PushSender.Message("Tonight's page", question, "dailyforge-journal", "/journal?tonight=1"), 6 * 3600) > 0;
+    }
+
+    /** The want list: "Do you still want Running shoes (₹4,000)?", once, when an item's wait is over. */
+    public boolean sendWants(UUID userId, LocalDate today) {
+        var due = wants.claimDue(userId, today);
+        if (due.isEmpty()) {
+            return false;
+        }
+        String body = due.size() == 1
+                ? String.format(java.util.Locale.ENGLISH, "Do you still want %s (₹%,d)?", due.get(0).name(), due.get(0).price())
+                : due.size() + " things on your want list are ready for a decision.";
+        return sender.send(userId, new PushSender.Message("Want list", body, "dailyforge-wants", "/rewards?wants=1"), 12 * 3600) > 0;
     }
 
     /** Fun idea 7: "A letter from your past self is ready", once, on the day it opens. */
