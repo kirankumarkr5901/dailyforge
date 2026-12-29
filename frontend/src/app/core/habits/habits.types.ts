@@ -5,7 +5,17 @@ import { PointsEnvelope } from '../points/points.types';
 
 export type HabitType = 'NORMAL' | 'STRICT';
 
-export type HabitDayState = 'DONE' | 'MISSED' | 'PENDING' | 'PLANNED';
+export type HabitDayState = 'DONE' | 'MISSED' | 'PENDING' | 'PLANNED' | 'FLEX';
+
+/** Days off. `habitId` and `habitName` are null when it covers every habit. */
+export interface HabitPause {
+  id: string;
+  habitId: string | null;
+  habitName: string | null;
+  from: LogicalDate;
+  to: LogicalDate;
+  started: boolean;
+}
 
 export interface Habit {
   id: string;
@@ -20,6 +30,8 @@ export interface Habit {
   bonusMultiplier: number;
   /** Bitmask, bit0 = Monday .. bit6 = Sunday (spec §5.4). */
   scheduleDays: number;
+  /** Set for an "N times a week" habit, on any days. */
+  timesPerWeek: number | null;
   sortOrder: number;
   activeFrom: LogicalDate;
   archived: boolean;
@@ -35,6 +47,7 @@ export interface CreateHabitPayload {
   baseBonus?: number;
   bonusMultiplier?: number;
   scheduleDays?: number;
+  timesPerWeek?: number;
 }
 
 export interface UpdateHabitPayload {
@@ -44,6 +57,7 @@ export interface UpdateHabitPayload {
   type?: HabitType;
   penaltyPoints?: number;
   scheduleDays?: number;
+  timesPerWeek?: number;
 }
 
 export interface BoardEntry {
@@ -58,6 +72,9 @@ export interface BoardEntry {
   currentStreak: number;
   bestStreak: number;
   editable: boolean;
+  /** Set for a weekly habit: that week's target. Its streak counts weeks. */
+  timesPerWeek: number | null;
+  doneThisWeek: number;
 }
 
 export interface HabitBoard {

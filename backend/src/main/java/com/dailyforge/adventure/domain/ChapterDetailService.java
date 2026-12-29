@@ -106,7 +106,7 @@ public class ChapterDetailService {
     private List<Line> streak(UUID userId, LocalDate on, int target) {
         record Run(Habit habit, int length, LocalDate since) {}
         return habits.listAll(userId).stream()
-                .filter(h -> !h.getActiveFrom().isAfter(on))
+                .filter(h -> !h.getActiveFrom().isAfter(on) && !h.isWeekly())
                 .map(h -> {
                     var r = streaks.compute(h, h.getActiveFrom(), on);
                     int n = r.currentStreak();

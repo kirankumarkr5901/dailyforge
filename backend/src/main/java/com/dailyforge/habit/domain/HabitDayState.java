@@ -5,5 +5,7 @@ public enum HabitDayState {
     DONE,
     MISSED,
     PENDING,
-    PLANNED
+    PLANNED,
+    /** An "N times a week" habit not ticked that day, with no need to: other days can still make it. */
+    FLEX
 }

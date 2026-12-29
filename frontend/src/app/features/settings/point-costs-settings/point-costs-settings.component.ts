@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 
+import { AuthApi } from '../../../core/auth/auth.api';
 import { SessionStore } from '../../../core/auth/session.store';
 import { SpendApi } from '../../../core/spend/spend.api';
 import { PointCost } from '../../../core/spend/spend.types';
@@ -14,6 +15,17 @@ import { ToastService } from '../../../shared/ui/df-toast/toast.service';
   imports: [FormsModule, DfStepperInputComponent],
   template: `
     <div class="costs">
+      <df-stepper-input
+        label="All habits done in a day"
+        suffix="pts"
+        hint="Paid when every habit due that day is ticked. 0 turns it off. Days already paid keep their points."
+        [min]="0"
+        [max]="1000"
+        [step]="5"
+        [disabled]="!session.editingEnabled()"
+        [ngModel]="dayBonus()"
+        (ngModelChange)="setDayBonus($event)"
+      />
       @for (cost of costs(); track cost.ruleCode + cost.field) {
         <df-stepper-input
           [label]="cost.label"
@@ -42,6 +54,8 @@ export class PointCostsSettingsComponent {
   protected readonly session = inject(SessionStore);
 
   protected readonly costs = signal<PointCost[]>([]);
+  private readonly auth = inject(AuthApi);
+  protected readonly dayBonus = signal(this.session.user()?.settings.commitmentBonus ?? 0);
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
 
   constructor() {
@@ -49,6 +63,26 @@ export class PointCostsSettingsComponent {
       (costs) => this.costs.set(costs),
       () => this.costs.set([]),
     );
+  }
+
+  protected setDayBonus(value: number): void {
+    if (value === this.dayBonus()) {
+      return;
+    }
+    this.dayBonus.set(value);
+    clearTimeout(this.timers.get('dayBonus'));
+    this.timers.set('dayBonus', setTimeout(() => {
+      firstValueFrom(this.auth.updateSettings({ commitmentBonus: value }, this.session.user()?.settings.version)).then(
+        (settings) => {
+          const user = this.session.user();
+          if (user) this.session.patchUser({ ...user, settings });
+        },
+        () => {
+          this.dayBonus.set(this.session.user()?.settings.commitmentBonus ?? 0);
+          this.toasts.show('Could not save that. Try again.', { tone: 'penalty' });
+        },
+      );
+    }, 600));
   }
 
   /** Saved shortly after the last tap, so stepping 30 → 20 is one write, not ten. */

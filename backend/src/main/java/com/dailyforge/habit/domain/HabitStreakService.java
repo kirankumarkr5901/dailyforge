@@ -27,13 +27,16 @@ public class HabitStreakService {
     private final IdentityService identity;
     private final DayService dayService;
     private final FrozenDays frozenDays;
+    private final HabitWeekTargets weekTargets;
 
     public HabitStreakService(
             HabitLogRepository logs,
             HabitStreakRepository streaks,
             IdentityService identity,
             DayService dayService,
-            FrozenDays frozenDays) {
+            FrozenDays frozenDays,
+            HabitWeekTargets weekTargets) {
+        this.weekTargets = weekTargets;
         this.logs = logs;
         this.streaks = streaks;
         this.identity = identity;
@@ -59,6 +62,9 @@ public class HabitStreakService {
                 logs.findAllByHabitIdAndOccurredOnGreaterThanEqualOrderByOccurredOnAsc(habit.getId(), start).stream()
                         .collect(Collectors.toMap(HabitLog::getOccurredOn, HabitLog::getState));
 
+        if (habit.isWeekly()) {
+            return HabitStreakCalculator.computeWeekly(weekTargets.of(habit.getId()), start, today, byDate, frozenDays.forHabit(habit.getId()));
+        }
         return HabitStreakCalculator.compute(habit.getScheduleDays(), start, today, byDate, frozenDays.forHabit(habit.getId()));
     }
 

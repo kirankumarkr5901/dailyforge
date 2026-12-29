@@ -262,7 +262,7 @@ public class JournalGuideService {
         int total = 0;
         String open = null;
         for (HabitBoardEntry h : habits.board(userId, date).habits()) {
-            if (h.state() == HabitDayState.PLANNED) continue;
+            if (h.state() == HabitDayState.PLANNED || h.state() == HabitDayState.FLEX) continue;
             total++;
             if (h.state() == HabitDayState.DONE) done++;
             else if (open == null) open = h.name();

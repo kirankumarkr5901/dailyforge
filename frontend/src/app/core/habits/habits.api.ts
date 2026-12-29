@@ -10,6 +10,7 @@ import {
   Habit,
   HabitBoard,
   HabitLogResponse,
+  HabitPause,
   UpdateHabitPayload,
 } from './habits.types';
 
@@ -58,6 +59,18 @@ export class HabitsApi {
       params = params.set('bonusMultiplier', bonusMultiplier);
     }
     return this.http.get<BonusPreview>(`${this.base}/habits/bonus-preview`, { params });
+  }
+
+  pauses(): Observable<HabitPause[]> {
+    return this.http.get<HabitPause[]>(`${this.base}/habits/pauses`);
+  }
+
+  pause(payload: { habitId: string | null; from: LogicalDate; to: LogicalDate }): Observable<HabitPause[]> {
+    return this.http.post<HabitPause[]>(`${this.base}/habits/pauses`, payload);
+  }
+
+  endPause(id: string): Observable<HabitPause[]> {
+    return this.http.delete<HabitPause[]>(`${this.base}/habits/pauses/${id}`);
   }
 
   log(id: string, date: LogicalDate): Observable<HabitLogResponse> {

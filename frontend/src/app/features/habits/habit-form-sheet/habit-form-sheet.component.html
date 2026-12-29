@@ -57,16 +57,16 @@
       </div>
       <p class="habit-form__hint">
         @if (type() === 'STRICT') {
-          Missing a scheduled day costs points. A normal habit only breaks the streak.
+          Missing {{ weekly() ? 'the weekly target' : 'a scheduled day' }} costs points. A normal habit only breaks the streak.
         } @else {
-          Missing a scheduled day breaks the streak, with no point penalty.
+          Missing {{ weekly() ? 'the weekly target' : 'a scheduled day' }} breaks the streak, with no point penalty.
         }
       </p>
     </div>
 
     @if (type() === 'STRICT') {
       <df-stepper-input
-        label="Penalty for a missed day"
+        [label]="weekly() ? 'Penalty for a missed week' : 'Penalty for a missed day'"
         [min]="0"
         [max]="200"
         [ngModel]="penaltyPoints()"
@@ -74,23 +74,50 @@
       />
     }
 
-    <div class="habit-form__field">
-      <span class="habit-form__label">Scheduled days</span>
-      <div class="habit-form__days">
-        @for (label of weekdayLabels; track $index) {
-          <button
-            type="button"
-            class="habit-form__day"
-            [class.habit-form__day--selected]="isDayOn($index)"
-            [attr.aria-pressed]="isDayOn($index)"
-            [attr.title]="weekdayNames[$index]"
-            (click)="toggleDay($index)"
-          >
-            {{ label }}
+    @if (!isEditing()) {
+      <div class="habit-form__field">
+        <span class="habit-form__label">How often</span>
+        <div class="habit-form__toggle-row">
+          <button type="button" class="habit-form__toggle" [class.habit-form__toggle--selected]="!weekly()" [attr.aria-pressed]="!weekly()" (click)="weekly.set(false)">
+            Fixed days
           </button>
-        }
+          <button type="button" class="habit-form__toggle" [class.habit-form__toggle--selected]="weekly()" [attr.aria-pressed]="weekly()" (click)="weekly.set(true)">
+            Times a week
+          </button>
+        </div>
       </div>
-    </div>
+    }
+
+    @if (weekly()) {
+      <df-stepper-input
+        label="Times a week"
+        [hint]="isEditing()
+          ? 'If you\'ve ticked it this week, a new number starts next Monday.'
+          : 'On any days, Monday to Sunday. The streak counts weeks. Ticks past this number earn no points.'"
+        [min]="1"
+        [max]="6"
+        [ngModel]="timesPerWeek()"
+        (ngModelChange)="timesPerWeek.set($event)"
+      />
+    } @else {
+      <div class="habit-form__field">
+        <span class="habit-form__label">Scheduled days</span>
+        <div class="habit-form__days">
+          @for (label of weekdayLabels; track $index) {
+            <button
+              type="button"
+              class="habit-form__day"
+              [class.habit-form__day--selected]="isDayOn($index)"
+              [attr.aria-pressed]="isDayOn($index)"
+              [attr.title]="weekdayNames[$index]"
+              (click)="toggleDay($index)"
+            >
+              {{ label }}
+            </button>
+          }
+        </div>
+      </div>
+    }
 
     @if (!isEditing()) {
       <div class="habit-form__field">
@@ -128,7 +155,7 @@
         <div class="habit-form__preview-row">
           @for (amount of preview(); track $index) {
             <span class="habit-form__preview-chip">
-              {{ ($index + 1) * 7 }}d
+              {{ weekly() ? $index + 1 + 'w' : ($index + 1) * 7 + 'd' }}
               <strong>+{{ amount }}</strong>
             </span>
           }
@@ -138,6 +165,10 @@
 
     @if (error(); as message) {
       <p class="habit-form__error" role="alert">{{ message }}</p>
+    }
+
+    @if (habit(); as h) {
+      <button dfButton type="button" variant="ghost" [fullWidth]="true" (click)="pauseRequested.emit(h.id)">Pause this habit</button>
     }
 
     <div class="habit-form__actions">

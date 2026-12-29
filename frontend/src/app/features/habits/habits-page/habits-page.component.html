@@ -66,6 +66,7 @@
   @if (todayDate(); as today) {
     <df-challenges-section [today]="today" [refreshKey]="board()" (habitsChanged)="loadAll()" />
     <df-streak-freeze-card class="habits-page__freeze" [today]="today" [refreshKey]="board()" (frozen)="loadAll()" />
+    <df-habit-pause [today]="today" [habits]="habitsList()" (changed)="loadAll()" />
   }
   @if (viewedDate() && todayDate()) {
     <df-date-stepper
@@ -190,6 +191,7 @@
   (closed)="closeForm()"
   (saved)="onSaved()"
   (deleted)="onDeleted()"
+  (pauseRequested)="pauseHabit($event)"
 />
 
 <df-commitment-bonus-sheet [open]="commitmentSheetOpen()" (closed)="closeCommitmentSheet()" />

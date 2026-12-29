@@ -357,7 +357,7 @@ public class FunService {
         Map.Entry<String, Integer> best = null;
         for (Habit habit : habits.findAllByUserIdOrderBySortOrderAsc(userId)) {
             LocalDate from = habit.getActiveFrom().isAfter(start) ? habit.getActiveFrom() : start;
-            if (from.isAfter(end)) {
+            if (from.isAfter(end) || habit.isWeekly()) { // told in days, so week streaks stay out
                 continue;
             }
             Map<LocalDate, HabitLogState> logs = habitLogs.findAllByHabitIdAndOccurredOnGreaterThanEqualOrderByOccurredOnAsc(habit.getId(), from)

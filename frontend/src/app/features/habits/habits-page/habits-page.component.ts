@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { Frown, LucideAngularModule, Plus, Sparkles, SquarePen, Target, Trash2 } from 'lucide-angular';
@@ -30,6 +30,7 @@ import { ToastService } from '../../../shared/ui/df-toast/toast.service';
 import { ActivityTypeFormSheetComponent } from '../../activities/activity-type-form-sheet/activity-type-form-sheet.component';
 import { CommitmentBonusSheetComponent } from '../commitment-bonus-sheet/commitment-bonus-sheet.component';
 import { HabitFormSheetComponent } from '../habit-form-sheet/habit-form-sheet.component';
+import { HabitPauseComponent } from '../habit-pause/habit-pause.component';
 import { HabitRowComponent, HabitToggled } from '../habit-row/habit-row.component';
 import { ChallengesSectionComponent } from '../challenges-section/challenges-section.component';
 import { StreakFreezeCardComponent } from '../../../shared/streak-freeze-card/streak-freeze-card.component';
@@ -63,6 +64,7 @@ import { StreakFreezeCardComponent } from '../../../shared/streak-freeze-card/st
     ActivityTypeFormSheetComponent,
     CommitmentBonusSheetComponent,
     HabitFormSheetComponent,
+    HabitPauseComponent,
     HabitRowComponent,
   ],
   templateUrl: './habits-page.component.html',
@@ -364,6 +366,13 @@ export class HabitsPageComponent {
   protected openEdit(id: string): void {
     this.editingHabit.set(this.habitsList().find((habit) => habit.id === id) ?? null);
     this.formOpen.set(true);
+  }
+
+  private readonly pauseSheet = viewChild(HabitPauseComponent);
+
+  protected pauseHabit(id: string): void {
+    this.closeForm();
+    this.pauseSheet()?.openFor(id);
   }
 
   protected closeForm(): void {

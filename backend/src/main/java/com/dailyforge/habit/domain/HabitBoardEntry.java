@@ -13,4 +13,7 @@ public record HabitBoardEntry(
         boolean plannedDone,
         int currentStreak,
         int bestStreak,
-        boolean editable) {}
+        boolean editable,
+        /** Set for a weekly habit: the viewed week's target, and how many ticks it has. Its streak is in weeks. */
+        Integer timesPerWeek,
+        int doneThisWeek) {}

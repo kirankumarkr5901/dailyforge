@@ -33,13 +33,16 @@ public class HabitCommitmentReconciliationCalculator
     private final IdentityService identity;
     private final DayService dayService;
     private final PointsRuleConfigService ruleConfigs;
+    private final HabitPauseService pauses;
 
     public HabitCommitmentReconciliationCalculator(
             HabitRepository habits,
             HabitLogRepository logs,
             IdentityService identity,
             DayService dayService,
-            PointsRuleConfigService ruleConfigs) {
+            PointsRuleConfigService ruleConfigs,
+            HabitPauseService pauses) {
+        this.pauses = pauses;
         this.habits = habits;
         this.logs = logs;
         this.identity = identity;
@@ -70,9 +73,11 @@ public class HabitCommitmentReconciliationCalculator
             return List.of(); // cannot assess a day that has not arrived yet
         }
 
+        // A paused habit isn't asked for, and a weekly one is never due on a particular day.
+        HabitPauseService.Paused paused = pauses.on(scope.userId(), scope.date());
         List<Habit> scheduled =
                 habits.findAllByUserIdAndArchivedAtIsNullOrderBySortOrderAsc(scope.userId()).stream()
-                        .filter(habit -> habit.isScheduledOn(scope.date()))
+                        .filter(habit -> habit.isScheduledOn(scope.date()) && !habit.isWeekly() && !paused.covers(habit.getId()))
                         .toList();
 
         // Nothing scheduled means nothing to complete — vacuous truth is not a reward.

@@ -27,7 +27,12 @@ public final class HabitDtos {
             Integer penaltyPoints,
             Integer baseBonus,
             BigDecimal bonusMultiplier,
-            Integer scheduleDays) {}
+            Integer scheduleDays,
+            /** "N times a week" on any days, instead of fixed ones. */
+            Integer timesPerWeek) {}
+
+    /** {@code habitId} null pauses every habit. */
+    public record PauseRequest(UUID habitId, @NotNull LocalDate from, @NotNull LocalDate to) {}
 
     public record UpdateHabitRequest(
             @Size(max = 80) String name,
@@ -35,7 +40,8 @@ public final class HabitDtos {
             Integer points,
             HabitType type,
             Integer penaltyPoints,
-            Integer scheduleDays) {}
+            Integer scheduleDays,
+            Integer timesPerWeek) {}
 
     public record ReorderRequest(@NotNull List<UUID> orderedIds) {}
 
@@ -51,6 +57,7 @@ public final class HabitDtos {
             int baseBonus,
             BigDecimal bonusMultiplier,
             int scheduleDays,
+            Integer timesPerWeek,
             int sortOrder,
             LocalDate activeFrom,
             boolean archived,
@@ -68,6 +75,7 @@ public final class HabitDtos {
                     habit.getBaseBonus(),
                     habit.getBonusMultiplier(),
                     habit.getScheduleDays(),
+                    habit.getTimesPerWeek(),
                     habit.getSortOrder(),
                     habit.getActiveFrom(),
                     habit.isArchived(),
@@ -88,7 +96,9 @@ public final class HabitDtos {
             boolean plannedDone,
             int currentStreak,
             int bestStreak,
-            boolean editable) {
+            boolean editable,
+            Integer timesPerWeek,
+            int doneThisWeek) {
 
         public static BoardEntryResponse of(HabitBoardEntry entry) {
             return new BoardEntryResponse(
@@ -101,7 +111,9 @@ public final class HabitDtos {
                     entry.plannedDone(),
                     entry.currentStreak(),
                     entry.bestStreak(),
-                    entry.editable());
+                    entry.editable(),
+                    entry.timesPerWeek(),
+                    entry.doneThisWeek());
         }
     }
 
