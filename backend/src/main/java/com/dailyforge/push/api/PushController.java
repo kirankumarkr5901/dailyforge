@@ -57,7 +57,7 @@ public class PushController {
     /** {@code time} null turns the daily reminder off. */
     public record ReminderRequest(LocalTime time) {}
 
-    public record RestRequest(@NotNull @Min(1) @Max(900) Integer seconds) {}
+    public record RestRequest(@NotNull @Min(1) @Max(900) Integer seconds, @Valid SubscribeRequest device) {}
 
     @GetMapping("/config")
     public ConfigResponse config() {
@@ -108,11 +108,22 @@ public class PushController {
         return java.util.Map.of("delivered", delivered);
     }
 
-    /** A rest started: push "Rest is over" when it ends, replacing any rest already pending. */
+    /**
+     * A rest started: push "Rest is over" when it ends, replacing any rest already pending.
+     * {@code device} is the phone's own subscription: if the server lost it, this restores it.
+     */
     @PostMapping("/rest")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void scheduleRest(@Valid @RequestBody RestRequest request) {
-        rest.schedule(currentUser.require(), request.seconds());
+        UUID userId = currentUser.require();
+        if (request.device() != null && !identity.isDemo(userId)) {
+            SubscribeRequest d = request.device();
+            if (sender.ensureSubscribed(userId, new PushSender.Subscription(d.endpoint(), d.keys().p256dh(), d.keys().auth()))) {
+                reminders.refresh(userId);
+                reminderPushes.refresh(userId);
+            }
+        }
+        rest.schedule(userId, request.seconds());
     }
 
     /** The rest ended early (Done, or a new set logged): no push. */

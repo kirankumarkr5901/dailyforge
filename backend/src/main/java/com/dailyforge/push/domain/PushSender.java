@@ -29,7 +29,16 @@ public class PushSender {
     private final JdbcTemplate jdbc;
     private final PushProperties props;
     private final ObjectMapper json;
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+    private final HttpClient http = newClient();
+
+    /** Waits before the 2nd and 3rd try. */
+    private static final long[] RETRY_DELAYS_MS = {500, 2_000};
+
+    private enum Outcome { DELIVERED, REFUSED, TRY_AGAIN }
+
+    private static HttpClient newClient() {
+        return HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+    }
 
     public PushSender(JdbcTemplate jdbc, PushProperties props, ObjectMapper json) {
         this.jdbc = jdbc;
@@ -74,14 +83,31 @@ public class PushSender {
                 userId);
     }
 
+    /** Saves the subscription only if it isn't this user's already. True when it had to be saved. */
+    public boolean ensureSubscribed(UUID userId, Subscription s) {
+        if (subscriptions(userId).stream().anyMatch(s::equals)) {
+            return false;
+        }
+        subscribe(userId, s);
+        return true;
+    }
+
     /** Sends to every device the user subscribed. Returns how many accepted it. */
     public int send(UUID userId, Message message, int ttlSeconds) {
         if (!enabled()) {
             return 0;
         }
+        return send(subscriptions(userId), message, ttlSeconds);
+    }
+
+    /** Sends to these devices, without reading the database first. */
+    public int send(List<Subscription> devices, Message message, int ttlSeconds) {
+        if (!enabled()) {
+            return 0;
+        }
         byte[] payload = payload(message);
         int delivered = 0;
-        for (Subscription s : subscriptions(userId)) {
+        for (Subscription s : devices) {
             if (deliver(s, payload, ttlSeconds)) {
                 delivered++;
             }
@@ -110,13 +136,36 @@ public class PushSender {
         return json.writeValueAsString(java.util.Map.of("notification", notification)).getBytes(StandardCharsets.UTF_8);
     }
 
+    /**
+     * Up to three tries. A connection kept from the last push may have died quietly since, so
+     * each retry opens a new one: one dropped connection used to mean a lost notification.
+     */
     private boolean deliver(Subscription s, byte[] payload, int ttlSeconds) {
+        Outcome outcome = attempt(http, s, payload, ttlSeconds);
+        for (int i = 0; outcome == Outcome.TRY_AGAIN && i < RETRY_DELAYS_MS.length; i++) {
+            try {
+                Thread.sleep(RETRY_DELAYS_MS[i]);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
+            HttpClient fresh = newClient();
+            try {
+                outcome = attempt(fresh, s, payload, ttlSeconds);
+            } finally {
+                fresh.shutdownNow();
+            }
+        }
+        return outcome == Outcome.DELIVERED;
+    }
+
+    private Outcome attempt(HttpClient client, Subscription s, byte[] payload, int ttlSeconds) {
         try {
             URI endpoint = URI.create(s.endpoint());
             String audience = endpoint.getScheme() + "://" + endpoint.getHost();
             byte[] body = WebPushCrypto.encrypt(payload, WebPushCrypto.decode(s.p256dh()), WebPushCrypto.decode(s.auth()));
             HttpRequest request = HttpRequest.newBuilder(endpoint)
-                    .timeout(Duration.ofSeconds(15))
+                    .timeout(Duration.ofSeconds(8))
                     .header("TTL", String.valueOf(ttlSeconds))
                     .header("Urgency", "high")
                     .header("Content-Encoding", "aes128gcm")
@@ -129,20 +178,26 @@ public class PushSender {
                             Instant.now().getEpochSecond()))
                     .POST(HttpRequest.BodyPublishers.ofByteArray(body))
                     .build();
-            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
             int status = response.statusCode();
             if (status == 404 || status == 410) {
                 jdbc.update("DELETE FROM push_subscription WHERE endpoint = ?", s.endpoint());
-                return false;
+                return Outcome.REFUSED;
             }
             if (status >= 300) {
                 log.warn("Push rejected with {}: {}", status, response.body());
-                return false;
+                return status >= 500 || status == 429 ? Outcome.TRY_AGAIN : Outcome.REFUSED;
             }
-            return true;
+            return Outcome.DELIVERED;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return Outcome.REFUSED;
+        } catch (java.io.IOException e) {
+            log.warn("Push delivery failed: {}", e.toString());
+            return Outcome.TRY_AGAIN;
         } catch (Exception e) {
             log.warn("Push delivery failed: {}", e.toString());
-            return false;
+            return Outcome.REFUSED;
         }
     }
 }

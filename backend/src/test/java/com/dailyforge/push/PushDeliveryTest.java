@@ -43,6 +43,8 @@ class PushDeliveryTest {
     private static HttpServer server;
     private static final List<Map<String, String>> received = new CopyOnWriteArrayList<>();
     private static final AtomicInteger nextStatus = new AtomicInteger(201);
+    /** How many of the next requests get their connection dropped without an answer. */
+    private static final AtomicInteger dropNext = new AtomicInteger();
 
     @DynamicPropertySource
     static void vapidKeys(DynamicPropertyRegistry registry) {
@@ -57,6 +59,10 @@ class PushDeliveryTest {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/push", exchange -> {
             byte[] body = exchange.getRequestBody().readAllBytes();
+            if (dropNext.getAndUpdate(n -> Math.max(0, n - 1)) > 0) {
+                exchange.close();
+                return;
+            }
             received.add(Map.of(
                     "authorization", String.valueOf(exchange.getRequestHeaders().getFirst("Authorization")),
                     "encoding", String.valueOf(exchange.getRequestHeaders().getFirst("Content-Encoding")),
@@ -74,6 +80,8 @@ class PushDeliveryTest {
     }
 
     @Autowired private PushSender sender;
+    @Autowired private com.dailyforge.push.domain.RestPushScheduler rest;
+    @Autowired private org.springframework.scheduling.TaskScheduler sharedScheduler;
     @Autowired private DailyReminderService reminders;
     @Autowired private ChallengeService challenges;
     @Autowired private com.dailyforge.reward.domain.WantService wants;
@@ -107,6 +115,69 @@ class PushDeliveryTest {
         assertThat(r.get("authorization")).startsWith("vapid t=").contains(", k=" + sender.publicKey());
         // salt(16) + record size(4) + key length(1) + key(65) + at least the GCM tag(16).
         assertThat(Integer.parseInt(r.get("bodyLength"))).isGreaterThan(16 + 4 + 1 + 65 + 16);
+    }
+
+    @Test
+    void aDroppedConnectionOrABusyPushServiceIsTriedAgain() {
+        received.clear();
+        nextStatus.set(201);
+        UUID user = TestUsers.create(users, settings);
+        sender.subscribe(user, subscription("retry-" + user));
+
+        dropNext.set(2);
+        assertThat(sender.send(user, new PushSender.Message("x", "y", "t", "/"), 60)).isEqualTo(1);
+        assertThat(received).hasSize(1);
+
+        nextStatus.set(503);
+        assertThat(sender.send(user, new PushSender.Message("x", "y", "t", "/"), 60)).isZero();
+        assertThat(received).hasSize(4); // three tries, then it gives up
+        nextStatus.set(201);
+    }
+
+    @Test
+    void aRestRingsOnTimeWhileTheSharedSchedulerIsBusyAndOnlyTheLatestOneRings() throws Exception {
+        received.clear();
+        nextStatus.set(201);
+        UUID user = TestUsers.create(users, settings);
+        sender.subscribe(user, subscription("rest-" + user));
+        // What the every-minute reminder jobs do to the shared scheduler when they are slow.
+        var started = new java.util.concurrent.CountDownLatch(1);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        var busy = sharedScheduler.scheduleWithFixedDelay(() -> {
+            started.countDown();
+            try {
+                release.await();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }, java.time.Duration.ofMinutes(5));
+        try {
+            assertThat(started.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            rest.schedule(user, 1);
+            rest.schedule(user, 2); // +30 s moves the ring, it doesn't add one
+            Thread.sleep(1_500);
+            assertThat(received).isEmpty();
+            for (int i = 0; i < 30 && received.isEmpty(); i++) {
+                Thread.sleep(100);
+            }
+            assertThat(received).hasSize(1);
+            rest.schedule(user, 1);
+            rest.cancel(user);
+            Thread.sleep(1_500);
+            assertThat(received).hasSize(1);
+        } finally {
+            release.countDown();
+            busy.cancel(true);
+        }
+    }
+
+    @Test
+    void aPhoneTheServerForgotIsRegisteredAgainOnce() {
+        UUID user = TestUsers.create(users, settings);
+        var phone = subscription("back-" + user);
+        assertThat(sender.ensureSubscribed(user, phone)).isTrue();
+        assertThat(sender.ensureSubscribed(user, phone)).isFalse();
+        assertThat(sender.subscriptions(user)).containsExactly(phone);
     }
 
     @Test

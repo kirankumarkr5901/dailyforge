@@ -72,7 +72,7 @@ export class RestTimerService {
     this.safeStorage()?.setItem(DEADLINE_KEY, String(this.endsAt));
     this.arm();
     this.tick();
-    this.push.scheduleRest(duration);
+    this.push.scheduleRest(this.endsAt);
   }
 
   /** Adds or removes time from the running rest by moving the deadline itself. */
@@ -85,7 +85,7 @@ export class RestTimerService {
     this.arm();
     this.tick();
     // The pushed reminder moves with the deadline (the server replaces the pending one).
-    this.push.scheduleRest((this.endsAt - Date.now()) / 1000);
+    this.push.scheduleRest(this.endsAt);
   }
 
   /** Ended early by the user: the pending push is cancelled too. */
