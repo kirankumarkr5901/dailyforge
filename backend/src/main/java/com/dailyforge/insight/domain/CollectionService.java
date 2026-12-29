@@ -98,7 +98,7 @@ public class CollectionService {
 
     private CardSet streakSet(UUID userId) {
         Integer best = jdbc.queryForObject(
-                "SELECT COALESCE(MAX(s.best_streak), 0) FROM habit_streak s JOIN habit h ON h.id = s.habit_id WHERE h.user_id = ?",
+                "SELECT COALESCE(MAX(s.best_streak), 0) FROM habit_streak s JOIN habit h ON h.id = s.habit_id WHERE h.user_id = ? AND h.times_per_week IS NULL",
                 Integer.class, userId);
         int b = best == null ? 0 : best;
         List<Card> cards = new ArrayList<>();

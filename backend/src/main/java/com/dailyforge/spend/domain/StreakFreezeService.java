@@ -161,6 +161,9 @@ public class StreakFreezeService {
     }
 
     private java.util.Optional<Offer> habitOffer(Habit habit, LocalDate today) {
+        if (habit.isWeekly()) {
+            return java.util.Optional.empty(); // it has no single day to save
+        }
         Map<LocalDate, HabitLogState> logs =
                 habitLogs.findAllByHabitIdAndOccurredOnGreaterThanEqualOrderByOccurredOnAsc(habit.getId(), habit.getActiveFrom())
                         .stream()

@@ -276,7 +276,7 @@ export class GoalFormSheetComponent {
       firstValueFrom(this.workoutsApi.searchExercises()),
     ]);
     if (habits.status === 'fulfilled') {
-      this.habitOptions.set(habits.value.map((h) => ({ value: h.id, label: h.name })));
+      this.habitOptions.set(habits.value.filter((h) => h.timesPerWeek === null).map((h) => ({ value: h.id, label: h.name })));
     }
     if (exercises.status === 'fulfilled') {
       this.exerciseOptions.set(exercises.value.map((e) => ({ value: e.id, label: e.name })));

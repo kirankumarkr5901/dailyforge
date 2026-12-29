@@ -65,6 +65,7 @@ export class HabitFormSheetComponent {
   readonly closed = output<void>();
   readonly saved = output<Habit>();
   readonly deleted = output<string>();
+  readonly pauseRequested = output<string>();
 
   protected readonly icons = HABIT_ICONS;
   protected readonly weekdayLabels = WEEKDAY_LABELS;
@@ -77,6 +78,9 @@ export class HabitFormSheetComponent {
   protected readonly type = signal<HabitType>('NORMAL');
   protected readonly penaltyPoints = signal(0);
   protected readonly scheduleDays = signal(EVERY_DAY);
+  /** "3 times a week" on any days, instead of fixed ones. Chosen once, at creation. */
+  protected readonly weekly = signal(false);
+  protected readonly timesPerWeek = signal(3);
   protected readonly useCustomBonus = signal(false);
   protected readonly baseBonus = signal(20);
   protected readonly bonusMultiplier = signal(1.5);
@@ -114,6 +118,8 @@ export class HabitFormSheetComponent {
         this.type.set(habit.type);
         this.penaltyPoints.set(habit.penaltyPoints);
         this.scheduleDays.set(habit.scheduleDays);
+        this.weekly.set(habit.timesPerWeek !== null);
+        this.timesPerWeek.set(habit.timesPerWeek ?? 3);
       } else {
         this.name.set('');
         this.icon.set(HABIT_ICONS[0].key);
@@ -121,6 +127,8 @@ export class HabitFormSheetComponent {
         this.type.set('NORMAL');
         this.penaltyPoints.set(0);
         this.scheduleDays.set(EVERY_DAY);
+        this.weekly.set(false);
+        this.timesPerWeek.set(3);
         this.useCustomBonus.set(false);
         this.baseBonus.set(20);
         this.bonusMultiplier.set(1.5);
@@ -194,7 +202,7 @@ export class HabitFormSheetComponent {
           points: this.points(),
           type: this.type(),
           penaltyPoints: this.type() === 'STRICT' ? this.penaltyPoints() : 0,
-          scheduleDays: this.scheduleDays(),
+          ...(this.weekly() ? { timesPerWeek: this.timesPerWeek() } : { scheduleDays: this.scheduleDays() }),
         };
         result = await firstValueFrom(this.api.update(existing.id, payload, existing.version));
       } else {
@@ -204,7 +212,7 @@ export class HabitFormSheetComponent {
           points: this.points(),
           type: this.type(),
           penaltyPoints: this.type() === 'STRICT' ? this.penaltyPoints() : 0,
-          scheduleDays: this.scheduleDays(),
+          ...(this.weekly() ? { timesPerWeek: this.timesPerWeek() } : { scheduleDays: this.scheduleDays() }),
           ...(this.useCustomBonus()
             ? { baseBonus: this.baseBonus(), bonusMultiplier: this.bonusMultiplier() }
             : {}),

@@ -92,7 +92,7 @@ public class AdventureMetrics {
 
     public int longestCurrentHabitStreak(UUID userId) {
         Integer n = jdbc.queryForObject("SELECT COALESCE(MAX(s.current_streak), 0) FROM habit_streak s JOIN habit h ON h.id = s.habit_id "
-                + "WHERE h.user_id = ? AND h.archived_at IS NULL", Integer.class, userId);
+                + "WHERE h.user_id = ? AND h.archived_at IS NULL AND h.times_per_week IS NULL", Integer.class, userId);
         return n == null ? 0 : n;
     }
 

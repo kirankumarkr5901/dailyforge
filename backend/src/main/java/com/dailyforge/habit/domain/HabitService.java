@@ -25,12 +25,15 @@ public class HabitService {
     private final HabitLogRepository logs;
     private final HabitStreakRepository streaks;
     private final PointsRuleConfigService ruleConfigs;
+    private final HabitWeekTargets weekTargets;
 
     public HabitService(
             HabitRepository habits,
             HabitLogRepository logs,
             HabitStreakRepository streaks,
-            PointsRuleConfigService ruleConfigs) {
+            PointsRuleConfigService ruleConfigs,
+            HabitWeekTargets weekTargets) {
+        this.weekTargets = weekTargets;
         this.habits = habits;
         this.logs = logs;
         this.streaks = streaks;
@@ -109,6 +112,44 @@ public class HabitService {
         return habit;
     }
 
+    /** Turns a habit just created into an "N times a week" one. */
+    @Transactional
+    public Habit makeWeekly(UUID habitId, UUID userId, int times) {
+        Habit habit = requireOwned(habitId, userId);
+        requireTimes(times);
+        if (logs.existsByHabitId(habitId)) {
+            throw ApiException.outOfRange("timesPerWeek", "A habit you've already ticked can't change to times a week. Make a new one.");
+        }
+        habit.setTimesPerWeek(times);
+        habits.saveAndFlush(habit);
+        weekTargets.set(habitId, HabitWeekTargets.monday(habit.getActiveFrom()), times);
+        return habit;
+    }
+
+    /** A new target starts this week if nothing is ticked yet, else next Monday; past weeks keep theirs. */
+    @Transactional
+    public Habit updateTimesPerWeek(UUID habitId, UUID userId, int times, LocalDate today) {
+        Habit habit = requireOwned(habitId, userId);
+        requireTimes(times);
+        if (!habit.isWeekly()) {
+            throw ApiException.outOfRange("timesPerWeek", "This habit has fixed days. Make a new one for times a week.");
+        }
+        if (habit.getTimesPerWeek() != times) {
+            LocalDate monday = HabitWeekTargets.monday(today);
+            boolean ticked = logs.countByHabitIdAndOccurredOnBetweenAndState(habitId, monday, monday.plusDays(6), HabitLogState.DONE) > 0;
+            habit.setTimesPerWeek(times);
+            habits.saveAndFlush(habit);
+            weekTargets.set(habitId, ticked ? monday.plusWeeks(1) : monday, times);
+        }
+        return habit;
+    }
+
+    private static void requireTimes(int times) {
+        if (times < 1 || times > 6) {
+            throw ApiException.outOfRange("timesPerWeek", "Pick 1 to 6 times a week.");
+        }
+    }
+
     @Transactional
     public Habit update(
             UUID habitId,
@@ -133,7 +174,7 @@ public class HabitService {
         if (type != null) {
             habit.updateType(type, penaltyPoints != null ? penaltyPoints : habit.getPenaltyPoints());
         }
-        if (scheduleDays != null) {
+        if (scheduleDays != null && !habit.isWeekly()) {
             habit.updateSchedule(scheduleDays);
         }
 

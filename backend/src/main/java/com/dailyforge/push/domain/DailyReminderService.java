@@ -51,6 +51,7 @@ public class DailyReminderService {
     private final JdbcTemplate jdbc;
     private final PushSender sender;
     private final HabitBoardService habitBoard;
+    private final com.dailyforge.habit.domain.HabitPauseService habitPauses;
     private final ChallengeService challenges;
     private final ProteinService protein;
     private final NutritionSettingsRepository nutritionSettings;
@@ -74,6 +75,7 @@ public class DailyReminderService {
             JdbcTemplate jdbc,
             PushSender sender,
             HabitBoardService habitBoard,
+            com.dailyforge.habit.domain.HabitPauseService habitPauses,
             ChallengeService challenges,
             ProteinService protein,
             NutritionSettingsRepository nutritionSettings,
@@ -93,6 +95,7 @@ public class DailyReminderService {
         this.jdbc = jdbc;
         this.sender = sender;
         this.habitBoard = habitBoard;
+        this.habitPauses = habitPauses;
         this.challenges = challenges;
         this.protein = protein;
         this.nutritionSettings = nutritionSettings;
@@ -342,8 +345,9 @@ public class DailyReminderService {
         var running = challenges.list(userId).stream()
                 .filter(c -> c.status() == ChallengeService.Status.ACTIVE && !c.doneToday() && !c.restToday())
                 .toList();
+        var paused = habitPauses.on(userId, today);
         Set<UUID> challengeHabits = running.stream().map(ChallengeService.View::habitId).collect(Collectors.toSet());
-        running.forEach(c -> parts.add(c.title() + " (day " + c.dayNumber() + ")"));
+        running.stream().filter(c -> !paused.covers(c.habitId())).forEach(c -> parts.add(c.title() + " (day " + c.dayNumber() + ")"));
 
         // Named, not counted (Habits idea 7): "Read, Stretch" says what to do; "2 habits"
         // only says that something is left. Past three names the rest are counted.

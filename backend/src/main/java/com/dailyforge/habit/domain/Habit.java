@@ -56,6 +56,10 @@ public class Habit {
     @Column(name = "schedule_days", nullable = false)
     private int scheduleDays = ScheduleDays.EVERY_DAY;
 
+    /** Set for an "N times a week" habit: any days, and its streak counts weeks. Null for fixed days. */
+    @Column(name = "times_per_week")
+    private Integer timesPerWeek;
+
     @Column(name = "sort_order", nullable = false)
     private int sortOrder;
 
@@ -149,6 +153,20 @@ public class Habit {
 
     public boolean isArchived() {
         return archivedAt != null;
+    }
+
+    public Integer getTimesPerWeek() {
+        return timesPerWeek;
+    }
+
+    public boolean isWeekly() {
+        return timesPerWeek != null;
+    }
+
+    /** A weekly habit can be ticked on any day, so its day mask is always full. */
+    void setTimesPerWeek(int times) {
+        this.timesPerWeek = times;
+        this.scheduleDays = ScheduleDays.EVERY_DAY;
     }
 
     public boolean isScheduledOn(LocalDate date) {

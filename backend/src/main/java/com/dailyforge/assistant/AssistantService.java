@@ -262,7 +262,8 @@ public class AssistantService {
         for (Habit h : habits.listVisible(userId)) {
             var r = streaks.compute(h, today.minusDays(30));
             long last7 = r.doneDates().stream().filter(dd -> !dd.isBefore(today.minusDays(6))).count();
-            s.append("- ").append(h.getName()).append(": streak ").append(r.currentStreak()).append(", done ").append(last7)
+            s.append("- ").append(h.getName()).append(": streak ").append(r.currentStreak())
+                    .append(h.isWeekly() ? " weeks (target " + h.getTimesPerWeek() + " times a week)" : "").append(", done ").append(last7)
                     .append(" of the last 7 days").append(r.doneDates().contains(today) ? ", done today" : ", not done today").append('\n');
         }
 

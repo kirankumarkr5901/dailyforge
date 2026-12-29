@@ -42,10 +42,14 @@
         <span class="df-habit-row__strict">Strict</span>
       }
 
+      @if (entry().timesPerWeek; as times) {
+        <span>{{ entry().doneThisWeek }} of {{ times }} this week</span>
+      }
+
       @if (entry().currentStreak > 0) {
         <span class="df-habit-row__streak">
           <lucide-icon [img]="flameIcon" [size]="14" aria-hidden="true" />
-          {{ entry().currentStreak }}-day streak
+          {{ entry().currentStreak }}-{{ entry().timesPerWeek ? 'week' : 'day' }} streak
         </span>
       }
 

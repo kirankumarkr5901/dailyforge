@@ -67,6 +67,9 @@ public class HabitReconciliationCalculator implements ReconciliationCalculator<R
 
         if (ruleConfigs.getSystemDefault("HABIT_BASE").enabled()) {
             for (LocalDate date : result.doneDates()) {
+                if (result.extraDates().contains(date)) {
+                    continue;
+                }
                 desired.add(
                         new DesiredEntry(
                                 date,
@@ -94,7 +97,8 @@ public class HabitReconciliationCalculator implements ReconciliationCalculator<R
                                 amount,
                                 SOURCE_TYPE,
                                 HabitSourceIds.forHabitDay(habit.getId(), event.date()),
-                                event.multipleOfSeven() * 7 + "-day streak — " + habit.getName()));
+                                (habit.isWeekly() ? event.multipleOfSeven() + "-week" : event.multipleOfSeven() * 7 + "-day")
+                                        + " streak — " + habit.getName()));
             }
         }
 

@@ -4,6 +4,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
 
 /**
  * Pure streak arithmetic: no repositories, no clock, no Spring. Given the raw shape of a
@@ -34,7 +36,9 @@ public final class HabitStreakCalculator {
             LocalDate lastCompletedDate,
             List<LocalDate> doneDates,
             List<BonusEvent> bonusEvents,
-            List<LocalDate> missedDates) {}
+            List<LocalDate> missedDates,
+            /** Done, but past a weekly habit's target: kept, and worth no points. */
+            Set<LocalDate> extraDates) {}
 
     /**
      * @param scheduleDays the habit's schedule bitmask
@@ -103,7 +107,56 @@ public final class HabitStreakCalculator {
             }
         }
 
-        return new Result(currentStreak, bestStreak, lastAwardedMultipleOf7, lastCompletedDate, doneDates, bonusEvents, missedDates);
+        return new Result(currentStreak, bestStreak, lastAwardedMultipleOf7, lastCompletedDate, doneDates, bonusEvents, missedDates, Set.of());
+    }
+
+    /**
+     * An "N times a week" habit (owner decision 2026-12-29): the streak counts weeks, Monday to
+     * Sunday, that reached their target. The tick that reaches it earns the same growing bonus a
+     * daily habit gets every 7 days, and a week that ends short resets the streak and is missed
+     * once, on its Sunday. Days off (paused or frozen) shrink what the week needs in proportion;
+     * a week that only meets the smaller number is passed over. The week {@code from} falls in is
+     * never held against you unless it starts on its Monday.
+     */
+    public static Result computeWeekly(
+            TreeMap<LocalDate, Integer> targets, LocalDate from, LocalDate today, Map<LocalDate, HabitLogState> logs, Set<LocalDate> off) {
+        int streak = 0;
+        int best = 0;
+        LocalDate last = null;
+        List<LocalDate> doneDates = new ArrayList<>();
+        List<BonusEvent> bonusEvents = new ArrayList<>();
+        List<LocalDate> missedDates = new ArrayList<>();
+        Set<LocalDate> extra = new java.util.HashSet<>();
+
+        for (LocalDate monday = HabitWeekTargets.monday(from); !monday.isAfter(today); monday = monday.plusWeeks(1)) {
+            int target = HabitWeekTargets.on(targets, monday);
+            int done = 0;
+            int available = 7;
+            for (int i = 0; i < 7; i++) {
+                LocalDate date = monday.plusDays(i);
+                boolean ticked = !date.isBefore(from) && !date.isAfter(today) && logs.get(date) == HabitLogState.DONE;
+                if (ticked) {
+                    done++;
+                    doneDates.add(date);
+                    last = date;
+                    if (done == target) {
+                        streak++;
+                        best = Math.max(best, streak);
+                        bonusEvents.add(new BonusEvent(date, streak));
+                    } else if (done > target) {
+                        extra.add(date);
+                    }
+                } else if (off.contains(date)) {
+                    available--;
+                }
+            }
+            LocalDate sunday = monday.plusDays(6);
+            if (sunday.isBefore(today) && !monday.isBefore(from) && done < target * available / 7) {
+                missedDates.add(sunday);
+                streak = 0;
+            }
+        }
+        return new Result(streak, best, streak, last, doneDates, bonusEvents, missedDates, extra);
     }
 
     /**

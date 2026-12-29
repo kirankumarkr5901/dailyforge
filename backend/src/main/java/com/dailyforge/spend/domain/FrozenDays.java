@@ -22,12 +22,17 @@ public class FrozenDays {
         this.jdbc = jdbc;
     }
 
-    /** Days one habit (or the challenge built on it) was frozen. */
+    /** Days one habit (or the challenge built on it) was frozen or paused: the streak passes over both. */
     public Set<LocalDate> forHabit(UUID habitId) {
-        return new HashSet<>(jdbc.query(
+        Set<LocalDate> days = new HashSet<>(jdbc.query(
                 "SELECT frozen_on FROM streak_freeze WHERE kind = 'HABIT' AND target_id = ?",
                 (rs, i) -> rs.getDate(1).toLocalDate(),
                 habitId));
+        jdbc.query("SELECT p.from_date, p.to_date FROM habit_pause p JOIN habit h ON h.user_id = p.user_id "
+                + "WHERE h.id = ? AND (p.habit_id IS NULL OR p.habit_id = h.id)", rs -> {
+            rs.getDate(1).toLocalDate().datesUntil(rs.getDate(2).toLocalDate().plusDays(1)).forEach(days::add);
+        }, habitId);
+        return days;
     }
 
     /** Days the user's Forge 66 streak was frozen. */

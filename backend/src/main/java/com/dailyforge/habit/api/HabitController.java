@@ -17,6 +17,7 @@ import com.dailyforge.habit.api.HabitDtos.UpdateHabitRequest;
 import com.dailyforge.habit.domain.Habit;
 import com.dailyforge.habit.domain.HabitBoardService;
 import com.dailyforge.habit.domain.HabitLogService;
+import com.dailyforge.habit.domain.HabitPauseService;
 import com.dailyforge.habit.domain.HabitService;
 import com.dailyforge.habit.domain.HabitStreakCalculator;
 import com.dailyforge.points.domain.PointsRuleConfigService;
@@ -49,6 +50,7 @@ public class HabitController {
     private final IdentityService identity;
     private final DayService dayService;
     private final CurrentUser currentUser;
+    private final HabitPauseService pauses;
 
     public HabitController(
             HabitService habits,
@@ -57,7 +59,9 @@ public class HabitController {
             PointsRuleConfigService ruleConfigs,
             IdentityService identity,
             DayService dayService,
-            CurrentUser currentUser) {
+            CurrentUser currentUser,
+            HabitPauseService pauses) {
+        this.pauses = pauses;
         this.habits = habits;
         this.habitLogs = habitLogs;
         this.board = board;
@@ -79,6 +83,9 @@ public class HabitController {
         UUID userId = currentUser.require();
         validateScheduleDays(request.scheduleDays());
 
+        if (request.timesPerWeek() != null && (request.timesPerWeek() < 1 || request.timesPerWeek() > 6)) {
+            throw ApiException.outOfRange("timesPerWeek", "Pick 1 to 6 times a week.");
+        }
         // "today" for a brand-new habit's activeFrom must be the owner's own local date
         // (non-negotiable #5) — never the server's or a client-supplied one.
         var zone = identity.zoneOf(userId);
@@ -98,6 +105,9 @@ public class HabitController {
                                 ? request.scheduleDays()
                                 : com.dailyforge.habit.domain.ScheduleDays.EVERY_DAY,
                         today);
+        if (request.timesPerWeek() != null) {
+            habit = habits.makeWeekly(habit.getId(), userId, request.timesPerWeek());
+        }
         return HabitResponse.of(habit);
     }
 
@@ -122,6 +132,9 @@ public class HabitController {
                         request.type(),
                         request.penaltyPoints(),
                         request.scheduleDays());
+        if (request.timesPerWeek() != null) {
+            habit = habits.updateTimesPerWeek(id, userId, request.timesPerWeek(), identity.today(userId));
+        }
         return HabitResponse.of(habit);
     }
 
@@ -174,6 +187,21 @@ public class HabitController {
                         .map(n -> HabitStreakCalculator.bonusAmount(base, multiplier, n, maxExponent))
                         .toList();
         return new BonusPreviewResponse(preview);
+    }
+
+    @GetMapping("/habits/pauses")
+    public List<HabitPauseService.Pause> pauses() {
+        return pauses.list(currentUser.require());
+    }
+
+    @PostMapping("/habits/pauses")
+    public List<HabitPauseService.Pause> pause(@Valid @RequestBody HabitDtos.PauseRequest request) {
+        return pauses.pause(currentUser.require(), request.habitId(), request.from(), request.to());
+    }
+
+    @DeleteMapping("/habits/pauses/{id}")
+    public List<HabitPauseService.Pause> endPause(@PathVariable UUID id) {
+        return pauses.end(currentUser.require(), id);
     }
 
     @PostMapping("/habits/{id}/logs")

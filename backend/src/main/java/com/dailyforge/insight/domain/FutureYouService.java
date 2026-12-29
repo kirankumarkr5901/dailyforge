@@ -193,8 +193,9 @@ public class FutureYouService {
         for (Habit h : habits.listVisible(userId)) {
             var streak = streaks.compute(h, from);
             long done = streak.doneDates().size();
-            f.append(String.format(Locale.ROOT, "- Habit \"%s\": done %d of the last %d days, current streak %d, best %d%n",
-                    h.getName(), done, ChronoUnit.DAYS.between(from, today) + 1, streak.currentStreak(), streak.bestStreak()));
+            f.append(String.format(Locale.ROOT, "- Habit \"%s\": done %d of the last %d days, current streak %d, best %d%s%n",
+                    h.getName(), done, ChronoUnit.DAYS.between(from, today) + 1, streak.currentStreak(), streak.bestStreak(),
+                    h.isWeekly() ? " (in weeks; the target is " + h.getTimesPerWeek() + " times a week)" : ""));
         }
         return f.toString();
     }

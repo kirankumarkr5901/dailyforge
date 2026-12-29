@@ -169,7 +169,7 @@ export class RewardFormSheetComponent {
     try {
       if (metric === 'HABIT_STREAK') {
         options = (await firstValueFrom(this.habitsApi.list()))
-          .filter((h) => !h.archived)
+          .filter((h) => !h.archived && h.timesPerWeek === null)
           .map((h) => ({ value: h.id, label: h.name }));
       } else if (metric === 'LIFT_1RM') {
         options = (await firstValueFrom(this.workoutsApi.searchExercises()))
