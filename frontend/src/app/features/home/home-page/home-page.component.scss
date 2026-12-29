@@ -31,6 +31,28 @@
   display: none;
 }
 
+/* Under "More": the same even gap, and no gap for a card with nothing to show. */
+.home-page__more {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+  margin-bottom: var(--space-4);
+}
+
+.home-page__more > * {
+  min-width: 0;
+}
+
+.home-page__more > :empty {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .home-page__more {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 @media (min-width: 1024px) {
   .home-page__grid {
     display: grid;

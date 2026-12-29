@@ -48,6 +48,10 @@ import {
   groupBadges,
 } from '../badge-display';
 import { PointsCategory } from '../../../core/points/points.types';
+import { FunApi } from '../../../core/fun/fun.api';
+import { Wrapped } from '../../../core/fun/fun.types';
+import { DfButtonComponent } from '../../../shared/ui/df-button/df-button.component';
+import { WrappedStoryComponent } from '../../../shared/wrapped-story/wrapped-story.component';
 import { FunMonthComponent } from '../fun-month/fun-month.component';
 import { monthsAgoStart, yearsAgoStart } from '../../../core/time/calendar-grid';
 import { LogicalDate } from '../../../core/time/logical-date';
@@ -134,6 +138,8 @@ const MONTH_NAMES = [
     GhostCardComponent,
     TrophyShelfComponent,
     FunMonthComponent,
+    DfButtonComponent,
+    WrappedStoryComponent,
     LucideAngularModule,
     DfCardComponent,
     DfEmptyStateComponent,
@@ -166,6 +172,7 @@ export class MilestonesPageComponent {
     ArrowUp,
     ArrowDown,
     Minus,
+    Sparkles,
   };
   protected readonly badgeIcon = badgeIcon;
 
@@ -184,6 +191,21 @@ export class MilestonesPageComponent {
     const r = this.recap();
     return r ? MONTH_NAMES[Number(r.startDate.slice(5, 7)) - 1] : '';
   });
+
+  private readonly fun = inject(FunApi);
+  protected readonly yearStory = signal<Wrapped | null>(null);
+  protected readonly yearBusy = signal(false);
+
+  protected async playYear(start: LogicalDate): Promise<void> {
+    this.yearBusy.set(true);
+    try {
+      this.yearStory.set(await firstValueFrom(this.fun.wrappedYear(Number(start.slice(0, 4)))));
+    } catch {
+      this.toasts.show("Couldn't load that Wrapped. Try again.", { tone: 'penalty' });
+    } finally {
+      this.yearBusy.set(false);
+    }
+  }
 
   protected readonly badges = signal<Badge[]>([]);
   /** The badges shown: a switched-off feature's are left out. */

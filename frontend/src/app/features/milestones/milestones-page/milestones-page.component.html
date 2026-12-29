@@ -79,6 +79,13 @@
     @if (period() === 'MONTH' && !isEmpty()) {
       <df-fun-month class="milestones-page__fun" [month]="r.startDate" [monthName]="recapMonthName()" />
     }
+    @if (period() === 'YEAR' && !isEmpty()) {
+      <button dfButton type="button" variant="secondary" class="milestones-page__fun" [fullWidth]="true" [loading]="yearBusy()" (click)="playYear(r.startDate)">
+        <lucide-icon [img]="icons.Sparkles" [size]="18" aria-hidden="true" />
+        Play {{ r.startDate.slice(0, 4) }} Wrapped
+      </button>
+      <df-wrapped-story [wrapped]="yearStory()" (closed)="yearStory.set(null)" />
+    }
 
     @if (shownBadges().length > 0) {
       <section class="milestones-page__badges">

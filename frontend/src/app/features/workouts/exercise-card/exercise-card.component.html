@@ -1,7 +1,24 @@
+@if (folded()) {
+  <h3 class="exercise-card__line-head">
+    <button type="button" class="exercise-card__line" aria-expanded="false" (click)="foldToggled.emit()">
+      @if (state() === 'done' && !entry().skipped) {
+        <lucide-icon class="exercise-card__line-done" [img]="doneIcon" [size]="18" aria-label="Done" />
+      }
+      <span class="exercise-card__line-name">{{ entry().name }}</span>
+      <span class="exercise-card__line-sum">{{ foldedSummary() }}</span>
+      <lucide-icon class="exercise-card__line-icon" [img]="chevronIcon" [size]="18" aria-hidden="true" />
+    </button>
+  </h3>
+} @else {
 <df-card>
   <div class="exercise-card__header">
     <div class="exercise-card__title">
-      <h3 class="exercise-card__name">{{ entry().name }}</h3>
+      <h3 class="exercise-card__name">
+        <button type="button" class="exercise-card__fold" aria-expanded="true" (click)="foldToggled.emit()">
+          {{ entry().name }}
+          <lucide-icon class="exercise-card__fold-icon" [img]="chevronIcon" [size]="18" aria-hidden="true" />
+        </button>
+      </h3>
       <span class="exercise-card__chips">
         <df-chip tone="equipment" [equipment]="equipmentTone(entry().equipment)">{{
           equipmentLabel(entry().equipment)
@@ -268,3 +285,4 @@
     }
   }
 </df-card>
+}

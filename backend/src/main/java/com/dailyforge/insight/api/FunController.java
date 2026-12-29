@@ -2,6 +2,7 @@ package com.dailyforge.insight.api;
 
 import com.dailyforge.common.security.CurrentUser;
 import com.dailyforge.insight.domain.FunService;
+import com.dailyforge.insight.domain.YearWrappedService;
 import java.time.LocalDate;
 import java.util.UUID;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -17,9 +18,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class FunController {
 
     private final FunService fun;
+    private final YearWrappedService yearWrapped;
     private final CurrentUser currentUser;
 
-    public FunController(FunService fun, CurrentUser currentUser) {
+    public FunController(FunService fun, YearWrappedService yearWrapped, CurrentUser currentUser) {
+        this.yearWrapped = yearWrapped;
         this.fun = fun;
         this.currentUser = currentUser;
     }
@@ -46,6 +49,17 @@ public class FunController {
     @GetMapping("/ember")
     public FunService.Ember ember() {
         return fun.ember(currentUser.require());
+    }
+
+    /** {@code year}: omitted means the year last month was in, so January still tells the old year. */
+    @GetMapping("/wrapped/year")
+    public YearWrappedService.YearWrapped wrappedYear(@RequestParam(required = false) Integer year) {
+        UUID userId = currentUser.require();
+        int y = year != null ? year : fun.today(userId).minusMonths(1).getYear();
+        if (y < 2000 || y > 2100) {
+            throw com.dailyforge.common.error.ApiException.outOfRange("year", "Pick a real year.");
+        }
+        return yearWrapped.wrapped(userId, y);
     }
 
     /** {@code month}: any day in the month; omitted means last month. */

@@ -38,6 +38,8 @@ class FunServiceTest {
     @Autowired private RewardClockTestConfig.MutableClock clock;
     @Autowired private FunService fun;
     @Autowired private LetterService letters;
+    @Autowired private com.dailyforge.insight.domain.YearWrappedService years;
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
     @Autowired private RunService runs;
     @Autowired private WorkoutSetService sets;
 
@@ -90,6 +92,46 @@ class FunServiceTest {
         assertThat(fun.ember(user).activeDays()).isEqualTo(2);
         assertThat(fun.ember(user).todayActive()).isTrue();
         assertThat(fun.wrapped(user, TODAY).cards()).extracting(FunService.WrappedCard::key).contains("points", "distance");
+    }
+
+    private void page(UUID user, LocalDate on, Integer mood, String win) {
+        var now = java.sql.Timestamp.from(java.time.Instant.now());
+        jdbc.update("INSERT INTO journal_entry (user_id, entry_date, note, win, grateful, first_written_on, created_at, updated_at, mood) "
+                + "VALUES (?, ?, 'n', ?, '', ?, ?, ?, ?)", user, java.sql.Date.valueOf(on), win, java.sql.Date.valueOf(on), now, now, mood);
+    }
+
+    @Test
+    void theYearWrappedTellsTheYearAndKeepsTheJournalOutOfThePicture() {
+        UUID user = TestUsers.create(users, settings);
+        jdbc.update("UPDATE app_user SET created_at = ? WHERE id = ?", java.sql.Timestamp.valueOf("2025-12-01 00:00:00"), user);
+        bench(user, LocalDate.of(2025, 12, 30), 150, 5); // another year
+        bench(user, LocalDate.of(2026, 1, 5), 60, 5);
+        bench(user, LocalDate.of(2026, 3, 9), 80, 5);
+        runs.log(user, LocalDate.of(2026, 3, 9), 5000, 1800, RunType.EASY, null, null);
+        for (int d = 1; d <= 4; d++) {
+            page(user, LocalDate.of(2026, 1, d), 2, "");
+            page(user, LocalDate.of(2026, 2, d), 5, d == 1 ? "Secret win" : "");
+        }
+        page(user, LocalDate.of(2026, 3, 1), 5, ""); // one page is not a month
+        page(user, LocalDate.of(2026, 1, 9), null, "Quiet win");
+        setToday(TODAY);
+
+        var w = years.wrapped(user, 2026);
+        var byKey = w.cards().stream().collect(java.util.stream.Collectors.toMap(FunService.WrappedCard::key, c -> c));
+        assertThat(w.title()).isEqualTo("Your 2026 so far");
+        assertThat(byKey.get("lift").detail()).startsWith("80 kg");
+        assertThat(byKey.get("gain").headline()).isEqualTo(byKey.get("lift").headline());
+        assertThat(byKey.get("gain").detail()).contains("From about 70 kg to 93.3 kg").contains("+23.3 kg");
+        assertThat(byKey.get("bestmonth").headline()).isEqualTo("March");
+        assertThat(byKey.get("mood").headline()).isEqualTo("February");
+        assertThat(byKey.get("wins").detail()).isEqualTo("9 January: Quiet win\n1 February: Secret win");
+        assertThat(w.share()).extracting(s -> s.label()).contains("Workout days", "Lifted", "Ran", "Top lift", "Biggest gain");
+        assertThat(w.share().toString()).doesNotContain("Secret").doesNotContain("February");
+
+        setToday(LocalDate.of(2027, 1, 1));
+        assertThat(years.wrapped(user, 2026).title()).isEqualTo("Your 2026");
+        assertThat(years.wrapped(user, 2024).cards()).isEmpty();
+        assertThat(years.wrapped(user, 2028).cards()).isEmpty();
     }
 
     @Test

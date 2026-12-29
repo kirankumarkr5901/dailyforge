@@ -198,6 +198,8 @@
         @for (entry of section.exercises; track entry.exerciseId) {
           <df-exercise-card
             [entry]="entry"
+            [folded]="isFolded(entry)"
+            (foldToggled)="toggleFold(entry)"
             [pendingSets]="pendingFor(entry.exerciseId)"
             (logRequested)="openLogSheetForCard(entry)"
             (editSetRequested)="openEditSheet(entry, $event)"

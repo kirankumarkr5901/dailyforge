@@ -29,10 +29,17 @@ export interface WrappedCard {
   detail: string;
 }
 
+export interface ShareStat {
+  label: string;
+  value: string;
+}
+
 export interface Wrapped {
   month: LogicalDate;
   title: string;
   cards: WrappedCard[];
+  /** The year's Wrapped only: what goes on the picture to share. Never journal content. */
+  share?: ShareStat[];
 }
 
 export interface Letter {
