@@ -34,12 +34,27 @@
       >
         <p class="story__eyebrow">{{ c.eyebrow }}</p>
         <p class="story__headline">{{ c.headline }}</p>
-        <p class="story__detail">{{ c.detail }}</p>
+        @if (c.key === 'share') {
+          <dl class="story__stats">
+            @for (s of w.share; track s.label) {
+              <div>
+                <dt>{{ s.label }}</dt>
+                <dd>{{ s.value }}</dd>
+              </div>
+            }
+          </dl>
+          <button type="button" class="story__share" [disabled]="sharing()" (click)="share($event)">
+            <lucide-icon [img]="shareIcon" [size]="18" aria-hidden="true" />
+            {{ sharing() ? 'Making the picture…' : 'Share as a picture' }}
+          </button>
+        } @else {
+          <p class="story__detail">{{ c.detail }}</p>
+        }
         <p class="story__hint">{{ index() + 1 }} of {{ cards().length }} · {{ last() ? 'Tap to finish' : 'Tap for next' }}</p>
       </div>
     } @else {
       <div class="story__card story__card--empty">
-        <p class="story__headline">Nothing logged that month.</p>
+        <p class="story__headline">Nothing logged then.</p>
       </div>
     }
   </div>

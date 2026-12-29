@@ -8,6 +8,7 @@ import {
   filterByMuscle,
   muscleGroupSections,
   muscleGroupsOf,
+  openExercises,
   sortByStatus,
   statusOf,
   statusSections,
@@ -55,6 +56,21 @@ describe('workouts board', () => {
     const sections = statusSections([a, b, c]);
     expect(sections.map((s) => s.status)).toEqual(['todo']);
     expect(sections[0].exercises.map((e) => e.exerciseId)).toEqual(['a', 'c', 'b']);
+  });
+
+  it('opens what is started, else the first one left, and folds the rest', () => {
+    const none = () => false;
+    const a = entry('a', { supersetPartnerId: 'c' });
+    const b = entry('b');
+    const c = entry('c', { supersetPartnerId: 'a' });
+    expect([...openExercises([a, c, b, done], {}, none)]).toEqual(['a', 'c']);
+    expect([...openExercises([started, a, c, b], {}, none)]).toEqual(['started']);
+    expect([...openExercises([a, c, b], {}, (id) => id === 'b')]).toEqual(['b']);
+    expect(openExercises([done], {}, none).size).toBe(0);
+    // Tapped open or shut by hand, until that exercise moves on.
+    expect([...openExercises([started, b], { b: { status: 'todo', open: true } }, none)]).toEqual(['started', 'b']);
+    expect(openExercises([started], { started: { status: 'in-progress', open: false } }, none).size).toBe(0);
+    expect(openExercises([done], { done: { status: 'todo', open: true } }, none).size).toBe(0);
   });
 
   it('filters and groups by muscle, with Other last', () => {

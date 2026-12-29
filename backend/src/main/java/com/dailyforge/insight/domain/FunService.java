@@ -88,7 +88,7 @@ public class FunService {
 
     public record Wrapped(LocalDate month, String title, List<WrappedCard> cards) {}
 
-    private record SetRow(LocalDate on, String exercise, double kg, int reps) {
+    record SetRow(LocalDate on, String exercise, double kg, int reps) {
         double e1rm() {
             return reps <= 1 ? kg : kg * (1 + reps / 30.0);
         }
@@ -135,7 +135,10 @@ public class FunService {
     @Transactional(readOnly = true)
     public FunTotals totals(UUID userId, LocalDate anyDayInMonth) {
         LocalDate start = anyDayInMonth.withDayOfMonth(1);
-        LocalDate end = min(start.with(TemporalAdjusters.lastDayOfMonth()), today(userId));
+        return totalsBetween(userId, start, min(start.with(TemporalAdjusters.lastDayOfMonth()), today(userId)));
+    }
+
+    FunTotals totalsBetween(UUID userId, LocalDate start, LocalDate end) {
         double kg = sets(userId, start, end, null).stream().mapToDouble(s -> s.kg() * s.reps()).sum();
         double km = runsBetween(userId, start, end).stream().mapToInt(Run::getDistanceMeters).sum() / 1000.0;
         return new FunTotals(start, round1(kg), kg > 0 ? "You lifted " + inUnits(kg, WEIGHTS) + "." : null,
@@ -350,7 +353,7 @@ public class FunService {
         return new Wrapped(start, "Your " + monthName, cards);
     }
 
-    private Optional<Map.Entry<String, Integer>> longestStreak(UUID userId, LocalDate start, LocalDate end) {
+    Optional<Map.Entry<String, Integer>> longestStreak(UUID userId, LocalDate start, LocalDate end) {
         Map.Entry<String, Integer> best = null;
         for (Habit habit : habits.findAllByUserIdOrderBySortOrderAsc(userId)) {
             LocalDate from = habit.getActiveFrom().isAfter(start) ? habit.getActiveFrom() : start;
@@ -381,7 +384,7 @@ public class FunService {
     // ------------------------------------------------------------------ shared reads
 
     /** Weighted sets between two days (inclusive), optionally only for exercises with these lower-case names. */
-    private List<SetRow> sets(UUID userId, LocalDate from, LocalDate to, List<String> names) {
+    List<SetRow> sets(UUID userId, LocalDate from, LocalDate to, List<String> names) {
         List<SetRow> rows = jdbc.query(
                 "SELECT s.occurred_on, e.name, ws.total_weight_kg, ws.reps FROM workout_set ws "
                         + "JOIN workout_session s ON s.id = ws.session_id JOIN exercise e ON e.id = ws.exercise_id "

@@ -79,9 +79,12 @@ import {
   filterByMuscle,
   muscleGroupSections,
   muscleGroupsOf,
+  openExercises,
   sortByStatus,
+  statusOf,
   statusSections,
   timeEstimate,
+  type FoldChoices,
 } from './workouts-board';
 import { WorkoutDayStore } from './workout-day.store';
 
@@ -345,6 +348,28 @@ export class WorkoutsPageComponent {
 
   /** The three buckets, in working order, each dropped when it holds nothing. */
   protected readonly statusSections = computed(() => statusSections(this.filteredExercises()));
+
+  /** Cards folded or opened by hand, for this date, plan and day only. */
+  private readonly foldChoices = signal<{ key: string; choices: FoldChoices }>({ key: '', choices: {} });
+  private readonly foldKey = computed(() => `${this.viewedDate()}|${this.selectedPlanId()}|${this.selectedDayIndex()}`);
+  private readonly openCards = computed(() => {
+    const f = this.foldChoices();
+    const shown = this.statusSections().flatMap((s) => s.exercises);
+    return openExercises(shown, f.key === this.foldKey() ? f.choices : {}, (id) => this.pendingFor(id).length > 0);
+  });
+
+  protected isFolded(entry: ExerciseBoardEntry): boolean {
+    return !this.openCards().has(entry.exerciseId);
+  }
+
+  protected toggleFold(entry: ExerciseBoardEntry): void {
+    const open = this.isFolded(entry);
+    const key = this.foldKey();
+    this.foldChoices.update((f) => ({
+      key,
+      choices: { ...(f.key === key ? f.choices : {}), [entry.exerciseId]: { status: statusOf(entry), open } },
+    }));
+  }
 
   /** Every muscle group any exercise on today's board targets, for the filter chips —
    * membership, not just an exercise's primary (grouping) group, so filtering by

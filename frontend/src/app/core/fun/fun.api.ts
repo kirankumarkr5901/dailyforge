@@ -27,6 +27,10 @@ export class FunApi {
     return this.http.get<Wrapped>(`${this.base}/fun/wrapped`, { params: new HttpParams().set('month', month) });
   }
 
+  wrappedYear(year: number): Observable<Wrapped> {
+    return this.http.get<Wrapped>(`${this.base}/fun/wrapped/year`, { params: new HttpParams().set('year', year) });
+  }
+
   letters(): Observable<Letter[]> {
     return this.http.get<Letter[]>(`${this.base}/letters`);
   }

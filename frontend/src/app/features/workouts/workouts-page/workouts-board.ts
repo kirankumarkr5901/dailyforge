@@ -66,6 +66,35 @@ export function statusSections(
     .filter((section) => section.exercises.length > 0);
 }
 
+/** A card opened or folded by hand. It holds only while the exercise stays in that status. */
+export type FoldChoices = Readonly<Record<string, { status: ExerciseStatus; open: boolean }>>;
+
+/**
+ * Which cards are open; the rest are one line (owner decision 2026-12-29: less scrolling).
+ * Whatever is started stays open, with its superset partner. With nothing started, that's the
+ * first one left. `shown` is in board order; `queued` says whether a card has sets waiting for signal.
+ */
+export function openExercises(
+  shown: readonly ExerciseBoardEntry[],
+  choices: FoldChoices,
+  queued: (exerciseId: string) => boolean,
+): Set<string> {
+  const left = shown.filter((e) => statusOf(e) !== 'done');
+  const started = left.filter((e) => statusOf(e) === 'in-progress' || queued(e.exerciseId));
+  const current = started.length > 0 ? started : left.slice(0, 1);
+  const open = new Set(current.map((e) => e.exerciseId));
+  for (const e of left) {
+    if (e.supersetPartnerId && current.some((c) => c.exerciseId === e.supersetPartnerId)) open.add(e.exerciseId);
+  }
+  for (const e of shown) {
+    const choice = choices[e.exerciseId];
+    if (!choice || choice.status !== statusOf(e)) continue;
+    if (choice.open) open.add(e.exerciseId);
+    else open.delete(e.exerciseId);
+  }
+  return open;
+}
+
 /** Every muscle group any exercise targets, for the filter chips: membership, not just
  * the primary group, so "triceps" still finds a chest-primary exercise that works triceps. */
 export function muscleGroupsOf(exercises: readonly ExerciseBoardEntry[]): string[] {

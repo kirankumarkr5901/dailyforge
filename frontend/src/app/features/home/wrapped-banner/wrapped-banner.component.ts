@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 import { LucideAngularModule, Sparkles } from 'lucide-angular';
 
 import { FunApi } from '../../../core/fun/fun.api';
@@ -12,12 +12,21 @@ const MONTHS = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
-/** First day of a month only: last month's Wrapped, one tap away (fun idea 5). */
+/** First day of a month only: last month's Wrapped, one tap away (fun idea 5). On 1 January, the year's too. */
 @Component({
   selector: 'df-wrapped-banner',
   imports: [LucideAngularModule, WrappedStoryComponent],
   template: `
     @if (lastMonth(); as m) {
+      @if (m.newYear) {
+        <button type="button" class="wb wb--year" [disabled]="busy()" (click)="playYear(m.year)">
+          <lucide-icon class="wb__icon" [img]="icon" [size]="28" aria-hidden="true" />
+          <span class="wb__text">
+            <span class="wb__title">Your {{ m.year }} Wrapped</span>
+            <span class="wb__sub">{{ busy() ? 'Loading…' : 'Happy New Year! Tap to play your year' }}</span>
+          </span>
+        </button>
+      }
       <button type="button" class="wb" [disabled]="busy()" (click)="play(m.start)">
         <lucide-icon class="wb__icon" [img]="icon" [size]="22" aria-hidden="true" />
         <span class="wb__text">
@@ -36,6 +45,7 @@ const MONTHS = [
       background: linear-gradient(120deg, var(--heat-4), var(--heat-2)); color: #fff8f0;
       text-align: left; cursor: pointer;
     }
+    .wb--year { min-height: 96px; margin-bottom: var(--space-3); }
     .wb:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
     .wb:disabled { opacity: 0.8; cursor: progress; }
     .wb__text { display: grid; gap: 2px; }
@@ -61,13 +71,21 @@ export class WrappedBannerComponent {
     }
     const year = m === 1 ? y - 1 : y;
     const month = m === 1 ? 12 : m - 1;
-    return { start: `${year}-${String(month).padStart(2, '0')}-01`, name: MONTHS[month - 1] };
+    return { start: `${year}-${String(month).padStart(2, '0')}-01`, name: MONTHS[month - 1], year, newYear: m === 1 };
   });
 
-  protected async play(month: string): Promise<void> {
+  protected play(month: string): Promise<void> {
+    return this.open(this.api.wrapped(month));
+  }
+
+  protected playYear(year: number): Promise<void> {
+    return this.open(this.api.wrappedYear(year));
+  }
+
+  private async open(story: Observable<Wrapped>): Promise<void> {
     this.busy.set(true);
     try {
-      this.story.set(await firstValueFrom(this.api.wrapped(month)));
+      this.story.set(await firstValueFrom(story));
     } catch {
       this.toasts.show("Couldn't load your Wrapped. Try again.", { tone: 'penalty' });
     } finally {

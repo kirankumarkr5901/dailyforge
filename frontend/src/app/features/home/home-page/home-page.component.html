@@ -54,13 +54,6 @@
         <df-collapsible style="--o: 6" key="week-review" label="Weekly review" [today]="home.date">
           <df-week-review [today]="home.date" />
         </df-collapsible>
-        <df-collapsible style="--o: 7" key="future-you" label="Future you" [today]="home.date">
-          <df-future-you [today]="home.date" />
-        </df-collapsible>
-
-        <df-collapsible style="--o: 10" key="on-this-day" label="On this day" [today]="home.date">
-          <df-on-this-day [today]="home.date" />
-        </df-collapsible>
 
         <df-collapsible style="--o: 11" key="points" label="Points" [today]="home.date">
         <df-card class="home-page__score">
@@ -137,79 +130,92 @@
           <df-water-card style="--o: 12" />
         }
         <df-steps-card style="--o: 13" />
-        <df-collapsible style="--o: 16" key="activity" label="Activity" [today]="home.date">
-          <df-card class="home-page__heatmap-card">
-            <div class="home-page__card-head">
-              <h2 class="home-page__section-title">Activity</h2>
-              <df-collapse-toggle />
-            </div>
-            <df-heatmap [today]="home.date" (cellSelected)="openDay($event)" />
-          </df-card>
-        </df-collapsible>
 
-        @if (activeGoals().length > 0) {
-          <df-collapsible style="--o: 17" key="goals" label="Active goals" [today]="home.date">
-          <df-card class="home-page__goals">
-            <div class="home-page__card-head">
-              <h2 class="home-page__section-title">Active goals</h2>
-              <df-collapse-toggle />
-            </div>
-            <ul class="home-page__goal-list">
-              @for (goal of activeGoals(); track goal.id) {
-                <li class="home-page__goal">
-                  <div class="home-page__goal-header">
-                    <span class="home-page__goal-title">{{ goal.title }}</span>
-                    <span class="home-page__goal-reward">+{{ goal.rewardPoints }} pts</span>
-                  </div>
-                  @if (goal.targetValue != null) {
-                    <div class="home-page__goal-track">
-                      <div
-                        class="home-page__goal-fill"
-                        [style.width.%]="goal.progressFraction * 100"
-                      ></div>
-                    </div>
-                  }
-                  @if (goalEndingText(goal); as ending) {
-                    <p class="home-page__goal-ending">{{ ending }}</p>
-                  }
-                </li>
-              }
-            </ul>
-          </df-card>
-          </df-collapsible>
-        }
-
-        @if (weeklyVolume(); as volume) {
-          <df-weekly-volume-card style="--o: 18" [volume]="volume" />
-        }
       </div>
     </div>
 
-    <df-disclosure class="home-page__recent" heading="Recent activity">
-      @if (dayGroups().length === 0) {
-        <df-empty-state
-          title="Nothing logged yet"
-          body="Once you log something it shows up here."
-        />
-      } @else {
-        <df-card [flush]="true">
-          <div class="home-page__log">
-            @for (group of dayGroups(); track group.date) {
-              <div class="home-page__log-day">
-                <h3 class="home-page__log-date">{{ formatLong(group.date) }}</h3>
-                @for (entry of group.entries; track entry.id) {
-                  <p
-                    class="home-page__log-entry"
-                    [class.home-page__log-entry--reversed]="entry.reversed"
-                  >
-                    <span>{{ entry.description }}</span>
-                    <span>{{ entry.amount >= 0 ? '+' : '' }}{{ entry.amount }}</span>
-                  </p>
+    <!-- Everything that isn't about today (owner decision 2026-12-29). Built only when opened,
+         so a folded More costs nothing to load. -->
+    <df-disclosure class="home-page__more-line" heading="More" summary="Activity, goals, muscles, look back" [(open)]="moreOpen">
+      @if (moreOpen()) {
+        <div class="home-page__more">
+          <df-collapsible key="future-you" label="Future you" [today]="home.date">
+            <df-future-you [today]="home.date" />
+          </df-collapsible>
+          <df-collapsible key="on-this-day" label="On this day" [today]="home.date">
+            <df-on-this-day [today]="home.date" />
+          </df-collapsible>
+          <df-collapsible key="activity" label="Activity" [today]="home.date">
+            <df-card class="home-page__heatmap-card">
+              <div class="home-page__card-head">
+                <h2 class="home-page__section-title">Activity</h2>
+                <df-collapse-toggle />
+              </div>
+              <df-heatmap [today]="home.date" (cellSelected)="openDay($event)" />
+            </df-card>
+          </df-collapsible>
+          @if (activeGoals().length > 0) {
+            <df-collapsible key="goals" label="Active goals" [today]="home.date">
+            <df-card class="home-page__goals">
+              <div class="home-page__card-head">
+                <h2 class="home-page__section-title">Active goals</h2>
+                <df-collapse-toggle />
+              </div>
+              <ul class="home-page__goal-list">
+                @for (goal of activeGoals(); track goal.id) {
+                  <li class="home-page__goal">
+                    <div class="home-page__goal-header">
+                      <span class="home-page__goal-title">{{ goal.title }}</span>
+                      <span class="home-page__goal-reward">+{{ goal.rewardPoints }} pts</span>
+                    </div>
+                    @if (goal.targetValue != null) {
+                      <div class="home-page__goal-track">
+                        <div
+                          class="home-page__goal-fill"
+                          [style.width.%]="goal.progressFraction * 100"
+                        ></div>
+                      </div>
+                    }
+                    @if (goalEndingText(goal); as ending) {
+                      <p class="home-page__goal-ending">{{ ending }}</p>
+                    }
+                  </li>
+                }
+              </ul>
+            </df-card>
+            </df-collapsible>
+          }
+          @if (weeklyVolume(); as volume) {
+            <df-weekly-volume-card [volume]="volume" />
+          }
+        </div>
+        <df-disclosure class="home-page__recent" heading="Recent activity">
+          @if (dayGroups().length === 0) {
+            <df-empty-state
+              title="Nothing logged yet"
+              body="Once you log something it shows up here."
+            />
+          } @else {
+            <df-card [flush]="true">
+              <div class="home-page__log">
+                @for (group of dayGroups(); track group.date) {
+                  <div class="home-page__log-day">
+                    <h3 class="home-page__log-date">{{ formatLong(group.date) }}</h3>
+                    @for (entry of group.entries; track entry.id) {
+                      <p
+                        class="home-page__log-entry"
+                        [class.home-page__log-entry--reversed]="entry.reversed"
+                      >
+                        <span>{{ entry.description }}</span>
+                        <span>{{ entry.amount >= 0 ? '+' : '' }}{{ entry.amount }}</span>
+                      </p>
+                    }
+                  </div>
                 }
               </div>
-            }
-          </div>
-        </df-card>
+            </df-card>
+          }
+        </df-disclosure>
       }
     </df-disclosure>
   }

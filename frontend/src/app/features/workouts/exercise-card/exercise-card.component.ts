@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, inject, signal } from '@angular/core';
 import {
+  ChevronDown,
   CircleCheck,
   Crosshair,
   History,
@@ -54,6 +55,11 @@ export class ExerciseCardComponent {
 
   /** Sets on the server plus the ones waiting on the phone. */
   private readonly setCount = computed(() => this.entry().sets.length + this.pendingSets().length);
+
+  /** One line instead of the whole card; tapping the name switches. */
+  readonly folded = input(false);
+  readonly foldToggled = output<void>();
+  protected readonly chevronIcon = ChevronDown;
 
   readonly logRequested = output<void>();
   readonly editSetRequested = output<WorkoutSet>();
@@ -173,6 +179,16 @@ export class ExerciseCardComponent {
     }
     if (rest !== null) parts.push(`rest ${this.restLabel(rest)}`);
     return parts.join(' · ');
+  });
+
+  /** The folded line: "0 / 3 · 8–12 reps", or how a finished one ended. */
+  protected readonly foldedSummary = computed(() => {
+    const { targetSets, targetReps, targetRepsMax, skipped, measure } = this.entry();
+    if (skipped) return 'Skipped';
+    const done = this.setCount();
+    if (this.state() === 'done') return `${done} ${done === 1 ? 'set' : 'sets'}`;
+    const sets = targetSets ? `${done} / ${targetSets}` : done > 0 ? `${done} ${done === 1 ? 'set' : 'sets'}` : '';
+    return [sets, targetReps ? rangeText(targetReps, targetRepsMax, measure) : ''].filter(Boolean).join(' · ');
   });
 
   private restLabel(seconds: number): string {

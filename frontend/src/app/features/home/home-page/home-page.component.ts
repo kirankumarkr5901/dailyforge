@@ -111,6 +111,8 @@ export class HomePageComponent {
   private readonly api = inject(HomeApi);
   private readonly workouts = inject(WorkoutsApi);
   /** Sets per muscle for the current Monday-to-Sunday week. */
+  /** "More" starts folded on every visit. */
+  protected readonly moreOpen = signal(false);
   protected readonly weeklyVolume = signal<WeeklyVolume | null>(null);
 
   private readonly sync = inject(SyncStore);

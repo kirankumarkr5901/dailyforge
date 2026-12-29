@@ -6,14 +6,17 @@ import {
   OnDestroy,
   computed,
   effect,
+  inject,
   input,
   output,
   signal,
   viewChild,
 } from '@angular/core';
-import { LucideAngularModule, X } from 'lucide-angular';
+import { LucideAngularModule, Share2, X } from 'lucide-angular';
 
-import { Wrapped } from '../../core/fun/fun.types';
+import { Wrapped, WrappedCard } from '../../core/fun/fun.types';
+import { ToastService } from '../ui/df-toast/toast.service';
+import { sharePicture, shareOrSave } from './share-picture';
 
 const CARD_MS = 5000;
 
@@ -36,7 +39,15 @@ export class WrappedStoryComponent implements OnDestroy {
   protected readonly closeIcon = X;
   protected readonly index = signal(0);
   protected readonly paused = signal(false);
-  protected readonly cards = computed(() => this.wrapped()?.cards ?? []);
+  /** The year's story ends on the numbers that can be shared. */
+  protected readonly cards = computed<WrappedCard[]>(() => {
+    const w = this.wrapped();
+    const cards = w?.cards ?? [];
+    return w?.share?.length ? [...cards, { key: 'share', eyebrow: 'To share', headline: w.title, detail: '' }] : cards;
+  });
+  protected readonly shareIcon = Share2;
+  protected readonly sharing = signal(false);
+  private readonly toasts = inject(ToastService);
   protected readonly card = computed(() => this.cards()[this.index()] ?? null);
   protected readonly last = computed(() => this.index() >= this.cards().length - 1);
 
@@ -72,6 +83,22 @@ export class WrappedStoryComponent implements OnDestroy {
 
   protected prev(): void {
     this.index.update((i) => Math.max(0, i - 1));
+  }
+
+  protected async share(event: Event): Promise<void> {
+    event.stopPropagation();
+    const w = this.wrapped();
+    if (!w?.share || this.sharing()) return;
+    this.sharing.set(true);
+    try {
+      const name = `dailyforge-${w.month.slice(0, 4)}.png`;
+      const done = await shareOrSave(await sharePicture(w.title, w.share), name, w.title);
+      if (done === 'saved') this.toasts.show('Picture saved to your downloads.');
+    } catch {
+      this.toasts.show("Couldn't make the picture. Try again.", { tone: 'penalty' });
+    } finally {
+      this.sharing.set(false);
+    }
   }
 
   protected onTap(event: MouseEvent): void {
